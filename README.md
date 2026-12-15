@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/img/fluxora.webp" alt="FLUXORA" width="320"></p>
 <h1 align="center">FLUXORA</h1>
-<p align="center">Dotykowy instrument na Androida. Palce grają syntezą na żywo i malują płynem.</p>
+<p align="center">Zamień telefon w instrument. Dotknij ekranu, a pod palcami popłyną dźwięk i kolory.</p>
 <p align="center"><a href="../../releases/latest"><b>Pobierz APK</b></a> · <a href="docs/INSTRUKCJA.md">Instrukcja</a> · <a href="CHANGELOG.md">Lista zmian</a></p>
 
 <p align="center">
@@ -11,13 +11,13 @@
 
 ## Co potrafi
 
-- **Cały ekran jest instrumentem.** W bok zmieniasz wysokość, w górę barwę albo głośność. Kilka palców gra akord.
-- **140 instrumentów i 30 gotowych zestawów**, do 4 warstw naraz, 9 trybów gry, 14 skal.
-- **Kreator w sześciu krokach.** Każdy wybór od razu słychać.
-- **Własne sample** z pliku albo z mikrofonu, także granularnie.
-- **Pętla, nagrywanie, dogrywanie warstw** i zapis do WAV, filmu albo pliku sesji.
-- **Obraz reaguje na dźwięk:** symulacja płynu, fale i cząsteczki.
-- **Pomoc ⓘ** przy każdej funkcji, po polsku.
+- **Grasz na całym ekranie.** Przesuwasz palec w bok i zmieniasz wysokość dźwięku, a w górę barwę albo głośność. Kilkoma palcami zagrasz akord.
+- **140 instrumentów i 30 gotowych zestawów**, do 4 warstw jednocześnie, 9 trybów gry i 14 skal.
+- **Własne brzmienie w sześciu krokach.** Każdą zmianę od razu słychać.
+- **Własne sample** z pliku albo nagrane mikrofonem.
+- **Pętle i nagrywanie.** Dogrywasz kolejne warstwy i zapisujesz całość jako WAV albo film.
+- **Obraz, który żyje muzyką.** Kolory płyną, falują i rozpryskują się w rytm tego, co grasz.
+- **Pomoc pod ręką.** Dotknij ⓘ przy dowolnej funkcji, a dowiesz się, do czego służy.
 
 ## Instalacja
 
