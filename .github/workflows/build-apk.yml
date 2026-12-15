@@ -1,0 +1,211 @@
+# Buduje testowy APK po każdej zmianie w repozytorium i na żądanie (zakładka Actions, „Run workflow").
+# Potrafi też sam rozpakować plik sonic-flow*.zip wgrany do głównego katalogu repozytorium,
+# dzięki czemu cały projekt można wdrożyć i aktualizować z telefonu.
+name: Zbuduj APK
+
+on:
+  push:
+    branches: [main, master]
+    paths-ignore: ['docs/**', '*.md']
+  workflow_dispatch:
+    inputs:
+      opis:
+        description: Krótki opis tej wersji (opcjonalnie)
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FORCE_COLOR: '0'
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Pobierz repozytorium
+        uses: actions/checkout@v7
+
+      - name: Rozpakuj wgrany projekt
+        id: projekt
+        run: |
+          shopt -s nullglob
+          zips=(sonic-flow*.zip)
+          if [ ${#zips[@]} -gt 0 ]; then
+            zip=$(ls -1 -v "${zips[@]}" | tail -n 1)
+            echo "Rozpakowuję: $zip"
+            unzip -q "$zip" -d "$RUNNER_TEMP/nowy"
+            pkg=$(find "$RUNNER_TEMP/nowy" -maxdepth 3 -name package.json -not -path '*/node_modules/*' -print -quit)
+            [ -n "$pkg" ] || { echo "::error::W pliku $zip nie ma projektu Sonic Flow"; exit 1; }
+            dir=$(dirname "$pkg")
+            rm -rf src native scripts tests docs
+            # Pliku .github/workflows nie może zmienić sam workflow, więc zostaje bez zmian.
+            rm -rf "$dir/.github"
+            cp -a "$dir/." .
+            rm -f "${zips[@]}"
+          fi
+          if [ -f package.json ]; then echo "jest=tak" >> "$GITHUB_OUTPUT"; else
+            echo "jest=nie" >> "$GITHUB_OUTPUT"
+            echo "Workflow działa. Teraz wgraj plik sonic-flow-android.zip do głównego katalogu repozytorium." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Zainstaluj Node.js
+        if: steps.projekt.outputs.jest == 'tak'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Zainstaluj JDK
+        if: steps.projekt.outputs.jest == 'tak'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Zainstaluj pakiety projektu
+        if: steps.projekt.outputs.jest == 'tak'
+        run: |
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          else npm install --no-audit --no-fund; fi
+
+      - name: Przygotuj klucz podpisu
+        if: steps.projekt.outputs.jest == 'tak'
+        env:
+          KEY_BASE64: ${{ secrets.SONIC_KEYSTORE_BASE64 }}
+          KEY_PASSWORD: ${{ secrets.SONIC_KEYSTORE_PASSWORD }}
+        run: |
+          # Klucz z sekretów ma pierwszeństwo. Bez nich powstaje klucz testowy, zapisany w repozytorium:
+          # stały podpis sprawia, że nowy APK instaluje się jako aktualizacja i nie kasuje nagrań.
+          if [ -n "$KEY_BASE64" ]; then
+            echo "$KEY_BASE64" | base64 -d > "$RUNNER_TEMP/klucz.p12"
+            key="$RUNNER_TEMP/klucz.p12"; pass="$KEY_PASSWORD"
+          else
+            key="$GITHUB_WORKSPACE/signing/test.p12"; pass=sonicflow-test
+            if [ ! -f "$key" ]; then
+              mkdir -p signing
+              keytool -genkeypair -keystore "$key" -storetype PKCS12 -storepass "$pass" -alias sonicflow \
+                -keyalg RSA -keysize 2048 -validity 10950 -dname "CN=Sonic Flow test, O=karlbyte"
+            fi
+          fi
+          echo "SONIC_KEYSTORE=$key" >> "$GITHUB_ENV"
+          echo "SONIC_KEYSTORE_PASSWORD=$pass" >> "$GITHUB_ENV"
+
+      - name: Zapisz rozpakowany projekt w repozytorium
+        if: steps.projekt.outputs.jest == 'tak'
+        run: |
+          git add -A
+          git reset -q -- .github/workflows
+          if git diff --cached --quiet; then echo "Bez zmian"; else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -q -m "Projekt z pliku ZIP [skip ci]"
+            git pull -q --rebase --autostash origin "$GITHUB_REF_NAME"
+            git push -q origin "HEAD:$GITHUB_REF_NAME"
+          fi
+
+      - name: Sprawdź typy
+        id: typy
+        if: steps.projekt.outputs.jest == 'tak'
+        continue-on-error: true
+        run: npm run typecheck
+
+      - name: Uruchom testy
+        if: steps.projekt.outputs.jest == 'tak'
+        run: npm test
+
+      - name: Ustal wersję
+        if: steps.projekt.outputs.jest == 'tak'
+        run: |
+          echo "SONIC_VERSION=$(node -p "require('./package.json').version").${{ github.run_number }}" >> "$GITHUB_ENV"
+          echo "SONIC_VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
+
+      - name: Zbuduj aplikację
+        if: steps.projekt.outputs.jest == 'tak'
+        run: npm run build
+
+      - name: Przygotuj projekt Android
+        if: steps.projekt.outputs.jest == 'tak'
+        run: |
+          npx cap add android
+          node scripts/android.mjs
+          npx cap sync android
+          chmod +x android/gradlew
+
+      - name: Zainstaluj Android SDK
+        if: steps.projekt.outputs.jest == 'tak'
+        run: |
+          sdk=$(grep -oP 'compileSdkVersion\s*=\s*\K[0-9]+' android/variables.gradle)
+          mgr=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n 1)
+          set +o pipefail
+          yes 2>/dev/null | "$mgr" --licenses > /dev/null || true
+          # Od API 37 pakiet platformy ma w nazwie wersję poboczną, np. android-37.0.
+          "$mgr" "platform-tools" "platforms;android-$sdk.0" || "$mgr" "platforms;android-$sdk" ||
+            echo "::warning::Brakujący pakiet SDK pobierze Gradle"
+          ls "$ANDROID_HOME/platforms"
+
+      - name: Pamięć podręczna Gradle
+        if: steps.projekt.outputs.jest == 'tak'
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/variables.gradle', 'android/build.gradle') }}
+
+      - name: Skompiluj APK
+        if: steps.projekt.outputs.jest == 'tak'
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Sprawdź APK
+        if: steps.projekt.outputs.jest == 'tak'
+        run: |
+          mkdir -p out
+          apk="out/sonic-flow-$SONIC_VERSION.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$apk"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$tools/apksigner" verify "$apk" && echo "Podpis poprawny"
+          "$tools/aapt2" dump badging "$apk" > out/info.txt
+          grep -q "package: name='pl.karlbyte.sonicflow' versionCode='$SONIC_VERSION_CODE'" out/info.txt
+          unzip -l "$apk" > out/lista.txt
+          grep -q 'assets/public/index.html' out/lista.txt
+          rm out/info.txt out/lista.txt
+          echo "APK=$apk" >> "$GITHUB_ENV"
+
+      - name: Dołącz APK do tego uruchomienia
+        if: steps.projekt.outputs.jest == 'tak'
+        uses: actions/upload-artifact@v7
+        with:
+          name: sonic-flow-apk
+          path: ${{ env.APK }}
+          retention-days: 30
+
+      - name: Opublikuj wersję do pobrania
+        if: steps.projekt.outputs.jest == 'tak'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPIS: ${{ inputs.opis }}
+          ZMIANA: ${{ github.event.head_commit.message }}
+          TYPY: ${{ steps.typy.outcome }}
+        run: |
+          {
+            echo "${OPIS:-${ZMIANA:-Wersja testowa}}"
+            echo
+            echo "Dotknij pliku .apk poniżej, aby go pobrać i zainstalować."
+            if [ "$TYPY" != success ]; then echo; echo "Uwaga dla programisty: kontrola typów zgłosiła błędy."; fi
+          } > "$RUNNER_TEMP/opis.md"
+          gh release create "test-$SONIC_VERSION_CODE" "$APK" --title "Sonic Flow $SONIC_VERSION" \
+            --notes-file "$RUNNER_TEMP/opis.md" --target "$(git rev-parse HEAD)" --latest
+          echo "## [Pobierz APK](https://github.com/$GITHUB_REPOSITORY/releases/latest)" >> "$GITHUB_STEP_SUMMARY"
+          # zostaje 15 ostatnich wersji testowych
+          gh release list --limit 100 --json tagName --jq '.[].tagName | select(startswith("test-"))' | sort -t- -k2 -rn | tail -n +16 |
+            while read -r tag; do gh release delete "$tag" --yes --cleanup-tag; done
