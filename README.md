@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/img/fluxora.webp" alt="FLUXORA" width="320"></p>
 <h1 align="center">FLUXORA</h1>
 <p align="center">Zamień telefon w instrument. Dotknij ekranu, a pod palcami popłyną dźwięk i kolory.</p>
-<p align="center"><a href="../../releases/latest"><b>Pobierz APK</b></a> · <a href="docs/INSTRUKCJA.md">Instrukcja</a> · <a href="CHANGELOG.md">Lista zmian</a></p>
+<p align="center"><a href="../../releases/latest"><b>Pobierz APK</b></a> · <a href="docs/INSTRUKCJA.md">Instrukcja</a> · <a href="CHANGELOG.md">Historia zmian</a></p>
 
 <p align="center">
   <img src="docs/img/start.webp" alt="Ekran startowy" width="220">
@@ -10,33 +10,60 @@
   <br><sub>Zrzuty z wersji 0.8.2</sub>
 </p>
 
-## Co potrafi
+## O aplikacji
 
-- **Grasz na całym ekranie.** Przesuwasz palec w bok i zmieniasz wysokość dźwięku, a w górę barwę albo głośność. Kilkoma palcami zagrasz akord.
-- **140 instrumentów i 30 gotowych zestawów**, do 4 warstw jednocześnie, 9 trybów gry i 14 skal.
-- **Własne brzmienie w sześciu krokach.** Każdą zmianę od razu słychać.
-- **Własne sample** z pliku albo nagrane mikrofonem.
-- **Pętle i nagrywanie.** Dogrywasz kolejne warstwy i zapisujesz całość jako WAV albo film.
-- **Obraz, który żyje muzyką.** Kolory płyną, falują i rozpryskują się w rytm tego, co grasz.
-- **Pomoc pod ręką.** Dotknij ⓘ przy dowolnej funkcji, a dowiesz się, do czego służy.
+<!-- opis -->
+FLUXORA to instrument muzyczny na telefony i tablety z Androidem. Łączy syntezator, studio nagrań i żywy obraz w jednej aplikacji, w której gra się po prostu palcami. Przesuwasz palec w bok, aby zmienić wysokość dźwięku, i w górę, aby zmienić jego barwę lub głośność. Każdemu ruchowi towarzyszą barwy, które płyną po ekranie w takt muzyki.
+
+Nie musisz znać nut. Dźwięki dopasowują się do wybranej skali, samouczek prowadzi przez pierwsze kroki, a każda funkcja ma krótkie objaśnienie. Doświadczeni muzycy znajdą w trybie zaawansowanym dziewięć technik syntezy, warstwy, modulację i pełną kontrolę nad efektami.
+<!-- /opis -->
+
+## Najważniejsze możliwości
+
+| | |
+|---|---|
+| **Brzmienia** | 140 instrumentów i 30 gotowych zestawów, do 4 warstw jednocześnie |
+| **Gra** | 9 trybów gry, 14 skal, akordy grane kilkoma palcami |
+| **Tworzenie** | Kreator własnego brzmienia w sześciu krokach, z podglądem każdej zmiany |
+| **Sample** | Własne dźwięki z pliku albo nagrane mikrofonem |
+| **Nagrania** | Pętle, dogrywanie kolejnych warstw, zapis do WAV i filmu |
+| **Obraz** | 21 motywów, które reagują na dźwięk i ruch palców |
+| **Prywatność** | Działa bez internetu i nie wysyła żadnych danych |
+
+## Co nowego
+
+### 0.8.2
+
+- Uporządkowany kod, pliki projektu i teksty pomocy.
+- Nowy opis aplikacji i czytelniejsza historia zmian.
+
+### 0.8.1
+
+- Nowy, bogatszy dźwięk otwarcia.
+- Falujące wstęgi wokół przycisku Play, które reagują na dźwięk.
+
+### 0.8.0
+
+- Nowa nazwa, znak i ikona: FLUXORA.
+- Pętla włączana i wyłączana jednym przyciskiem.
+- Nagrywanie sampli mikrofonem i tryb „Ziarna”.
+- Więcej parametrów na ekranie i lepszy układ na małych telefonach oraz tabletach.
+
+[Pełna historia zmian](CHANGELOG.md)
 
 ## Instalacja
 
-1. Otwórz [najnowsze wydanie](../../releases/latest) na telefonie i dotknij pliku `.apk`. Przy prywatnym repozytorium musisz być zalogowany.
+1. Otwórz na telefonie [najnowsze wydanie](../../releases/latest) i dotknij pliku `.apk`. Dopóki repozytorium jest prywatne, trzeba się zalogować.
 2. Otwórz pobrany plik i zgódź się na instalowanie aplikacji z przeglądarki.
-3. Play Protect może ostrzec, że nie zna twórcy, bo aplikacja nie pochodzi ze sklepu.
+3. Play Protect może ostrzec, że nie zna twórcy, ponieważ aplikacja nie pochodzi ze sklepu.
 
-Wymagania: Android 8.0 lub nowszy i aktualny składnik Android System WebView. Nowszy APK instaluje się jako aktualizacja i zachowuje nagrania.
+**Wymagania:** Android 8.0 lub nowszy i aktualny składnik Android System WebView. Nowsza wersja instaluje się jako aktualizacja i zachowuje nagrania.
 
-To wersja testowa. Opóźnienie dźwięku, płynność i nagrzewanie trzeba jeszcze sprawdzić na telefonach.
+FLUXORA jest w fazie testów. Mikrofonu używa tylko wtedy, gdy nagrywasz własny sampel.
 
-## Prywatność
+## Dla programistów
 
-Aplikacja działa offline i nie wysyła żadnych danych. Mikrofonu używa tylko wtedy, gdy nagrywasz własny sampel.
-
-## Dla programisty
-
-React, TypeScript, Vite, Capacitor. Dźwięk: Web Audio. Obraz: WebGL2. Część natywna: Java. Każda zmiana na gałęzi `main` buduje APK w GitHub Actions i publikuje go w zakładce Releases.
+React, TypeScript, Vite i Capacitor. Dźwięk: Web Audio. Obraz: WebGL2. Część natywna: Java. Każda zmiana na gałęzi `main` buduje APK w GitHub Actions i publikuje go w zakładce Releases.
 
 ```
 npm install

@@ -1,9 +1,9 @@
-# Lista zmian
+# Historia zmian
 
 ## 0.8.2 (15.12.2026)
 
-- Porządki: dawna nazwa zniknęła z kodu, plików projektu i pomocy.
-- Naturalniejsze opisy po polsku.
+- Uporządkowany kod, pliki projektu i teksty pomocy.
+- Nowy opis aplikacji i czytelniejsza historia zmian.
 
 ## 0.8.1 (15.12.2026)
 

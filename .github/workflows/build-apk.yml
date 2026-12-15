@@ -199,10 +199,13 @@ jobs:
         run: |
           {
             if [ -n "$OPIS" ]; then echo "$OPIS"; echo; fi
-            # opis wydania: najnowszy rozdział z listy zmian
-            if [ -f CHANGELOG.md ]; then awk '/^## /{n++} n==1' CHANGELOG.md; else echo "${ZMIANA:-Wersja testowa}"; fi
+            # opis aplikacji z README i najnowszy rozdział z historii zmian
+            [ -f README.md ] && sed -n '/<!-- opis -->/,/<!-- \/opis -->/p' README.md | grep -v '^<!--'
+            echo; echo "## Co nowego"; echo
+            if [ -f CHANGELOG.md ]; then awk '/^## /{n++} n==1 && !/^## /' CHANGELOG.md; else echo "${ZMIANA:-Wersja testowa}"; fi
             echo
-            echo "Dotknij pliku .apk poniżej, aby go pobrać i zainstalować."
+            echo "## Instalacja"; echo
+            echo "Dotknij pliku .apk poniżej, pobierz go i otwórz. Wymagany jest Android 8.0 lub nowszy."
             if [ "$TYPY" != success ]; then echo; echo "Uwaga dla programisty: kontrola typów zgłosiła błędy."; fi
           } > "$RUNNER_TEMP/opis.md"
           gh release create "test-$FLUXORA_VERSION_CODE" "$APK" --title "FLUXORA $FLUXORA_VERSION" \
