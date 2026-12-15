@@ -9,7 +9,7 @@ import { clone, Emitter } from './util.ts';
 export class LocalStorageAdapter implements KeyValueStorage {
   private p: string;
 
-  constructor(prefix = 'sonicflow.') {
+  constructor(prefix = 'fluxora.') {
     this.p = prefix;
   }
   get<T>(k: string, d: T): T {

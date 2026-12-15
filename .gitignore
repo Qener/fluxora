@@ -4,3 +4,7 @@ dist/
 .gradle/
 *.apk
 .DS_Store
+*.p12
+*.jks
+*.keystore
+signing/

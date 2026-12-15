@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 0.9.0 (15.12.2026)
+
+- Pierwsza wersja przygotowana do publicznego udostępnienia.
+- Nowy identyfikator aplikacji i nowy, chroniony klucz podpisu.
+- Instaluje się obok wcześniejszych wersji testowych. Nagrania przeniesiesz jako pliki sesji.
+
 ## 0.8.2 (15.12.2026)
 
 - Uporządkowany kod, pliki projektu i teksty pomocy.

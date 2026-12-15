@@ -32,6 +32,12 @@ Nie musisz znać nut. Dźwięki dopasowują się do wybranej skali, samouczek pr
 
 ## Co nowego
 
+### 0.9.0
+
+- Pierwsza wersja przygotowana do publicznego udostępnienia.
+- Nowy identyfikator aplikacji i nowy, chroniony klucz podpisu.
+- Instaluje się obok wcześniejszych wersji testowych. Nagrania przeniesiesz jako pliki sesji.
+
 ### 0.8.2
 
 - Uporządkowany kod, pliki projektu i teksty pomocy.
@@ -53,7 +59,7 @@ Nie musisz znać nut. Dźwięki dopasowują się do wybranej skali, samouczek pr
 
 ## Instalacja
 
-1. Otwórz na telefonie [najnowsze wydanie](../../releases/latest) i dotknij pliku `.apk`. Dopóki repozytorium jest prywatne, trzeba się zalogować.
+1. Otwórz na telefonie [najnowsze wydanie](../../releases/latest) i dotknij pliku `.apk`.
 2. Otwórz pobrany plik i zgódź się na instalowanie aplikacji z przeglądarki.
 3. Play Protect może ostrzec, że nie zna twórcy, ponieważ aplikacja nie pochodzi ze sklepu.
 

@@ -25,6 +25,8 @@ interface FluxoraNative {
 export const isNative: boolean = Capacitor.isNativePlatform();
 /** Gdzie działa aplikacja. Wersja w artefakcie Claude podmienia ten plik na claude.ts. */
 export const host: 'android' | 'web' | 'claude' = isNative ? 'android' : 'web';
+/** Czynności przed startem aplikacji. Na telefonie nic nie trzeba robić. */
+export const prepare = async () => {};
 export const canSave = () => true;
 const plugin = registerPlugin<FluxoraNative>('FluxoraNative');
 

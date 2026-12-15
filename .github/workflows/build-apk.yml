@@ -83,18 +83,22 @@ jobs:
           KEY_BASE64: ${{ secrets.FLUXORA_KEYSTORE_BASE64 }}
           KEY_PASSWORD: ${{ secrets.FLUXORA_KEYSTORE_PASSWORD }}
         run: |
-          # Klucz z sekretów ma pierwszeństwo. Bez nich powstaje klucz testowy, zapisany w repozytorium:
-          # stały podpis sprawia, że nowy APK instaluje się jako aktualizacja i nie kasuje nagrań.
+          # Klucz podpisu jest tylko w sekretach repozytorium. Bez niego kompilacja jest próbna:
+          # sprawdza, czy wszystko się buduje, ale niczego nie publikuje.
+          key="$RUNNER_TEMP/klucz.p12"
           if [ -n "$KEY_BASE64" ]; then
-            echo "$KEY_BASE64" | base64 -d > "$RUNNER_TEMP/klucz.p12"
-            key="$RUNNER_TEMP/klucz.p12"; pass="$KEY_PASSWORD"
+            printf '%s' "$KEY_BASE64" | tr -d '[:space:]' | base64 -d > "$key"
+            pass=$(printf '%s' "$KEY_PASSWORD" | tr -d '[:space:]')
+            echo "::add-mask::$pass"
+            keytool -list -keystore "$key" -storepass "$pass" -alias fluxora > /dev/null ||
+              { echo "::error::Klucz albo hasło w sekretach są niepełne. Wklej je jeszcze raz."; exit 1; }
+            echo "WYDANIE=tak" >> "$GITHUB_ENV"
           else
-            key="$GITHUB_WORKSPACE/signing/test.p12"; pass=sonicflow-test
-            if [ ! -f "$key" ]; then
-              mkdir -p signing
-              keytool -genkeypair -keystore "$key" -storetype PKCS12 -storepass "$pass" -alias sonicflow \
-                -keyalg RSA -keysize 2048 -validity 10950 -dname "CN=FLUXORA test, O=karlbyte"
-            fi
+            pass=$(openssl rand -hex 16)
+            echo "::add-mask::$pass"
+            keytool -genkeypair -keystore "$key" -storetype PKCS12 -storepass "$pass" -alias fluxora \
+              -keyalg RSA -keysize 2048 -validity 1 -dname "CN=proba"
+            echo "::warning::Brak klucza w sekretach: kompilacja próbna, bez publikacji."
           fi
           echo "FLUXORA_KEYSTORE=$key" >> "$GITHUB_ENV"
           echo "FLUXORA_KEYSTORE_PASSWORD=$pass" >> "$GITHUB_ENV"
@@ -164,25 +168,25 @@ jobs:
       - name: Skompiluj APK
         if: steps.projekt.outputs.jest == 'tak'
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Sprawdź APK
         if: steps.projekt.outputs.jest == 'tak'
         run: |
           mkdir -p out
           apk="out/FLUXORA-$FLUXORA_VERSION.apk"
-          cp android/app/build/outputs/apk/debug/app-debug.apk "$apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$apk"
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           "$tools/apksigner" verify "$apk" && echo "Podpis poprawny"
           "$tools/aapt2" dump badging "$apk" > out/info.txt
-          grep -q "package: name='pl.karlbyte.sonicflow' versionCode='$FLUXORA_VERSION_CODE'" out/info.txt
+          grep -q "package: name='pl.karlbyte.fluxora' versionCode='$FLUXORA_VERSION_CODE'" out/info.txt
           unzip -l "$apk" > out/lista.txt
           grep -q 'assets/public/index.html' out/lista.txt
           rm out/info.txt out/lista.txt
           echo "APK=$apk" >> "$GITHUB_ENV"
 
       - name: Dołącz APK do tego uruchomienia
-        if: steps.projekt.outputs.jest == 'tak'
+        if: steps.projekt.outputs.jest == 'tak' && env.WYDANIE == 'tak'
         uses: actions/upload-artifact@v7
         with:
           name: fluxora-apk
@@ -190,7 +194,7 @@ jobs:
           retention-days: 30
 
       - name: Opublikuj wersję do pobrania
-        if: steps.projekt.outputs.jest == 'tak'
+        if: steps.projekt.outputs.jest == 'tak' && env.WYDANIE == 'tak'
         env:
           GH_TOKEN: ${{ github.token }}
           OPIS: ${{ inputs.opis }}

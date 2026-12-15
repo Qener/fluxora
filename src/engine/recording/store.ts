@@ -17,7 +17,7 @@ export class SessionStore {
 
   async open(storage: KeyValueStorage): Promise<Session[]> {
     try {
-      const r = indexedDB.open('sonicflow', 1);
+      const r = indexedDB.open('fluxora', 1);
       r.onupgradeneeded = () => {
         r.result.createObjectStore('sessions', { keyPath: 'id' });
         r.result.createObjectStore('media');

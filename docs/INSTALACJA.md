@@ -25,9 +25,9 @@ Nowy APK instaluje się jako aktualizacja i zachowuje nagrania oraz presety.
 
 ## Podpis aplikacji
 
-Pierwsza kompilacja tworzy klucz testowy `signing/test.p12` i zapisuje go w repozytorium. Dlatego repozytorium powinno być prywatne. Nie usuwaj tego pliku: APK z innym kluczem wymaga odinstalowania poprzedniej wersji, a to kasuje nagrania.
+Klucz podpisu jest zapisany w **Settings → Secrets and variables → Actions** jako dwa sekrety: `FLUXORA_KEYSTORE_BASE64` (plik klucza PKCS12 w formacie base64, alias `fluxora`) i `FLUXORA_KEYSTORE_PASSWORD`. Nigdy nie dodawaj klucza do plików repozytorium.
 
-Do wydania publicznego użyj osobnego klucza i podaj go w **Settings → Secrets and variables → Actions** jako `FLUXORA_KEYSTORE_BASE64` i `FLUXORA_KEYSTORE_PASSWORD`. Alias klucza jest zapisany w `native/android/fluxora.gradle`.
+Bez sekretów kompilacja jest próbna: sprawdza projekt, ale niczego nie publikuje. Kopię klucza trzymaj w bezpiecznym miejscu. Bez niego nie da się wydać aktualizacji już zainstalowanej aplikacji.
 
 ## Gdy kompilacja się nie uda
 
@@ -37,10 +37,11 @@ W **Actions** otwórz uruchomienie z czerwonym znakiem i krok, który się zatrz
 |---|---|
 | Brak uruchomienia | Plik z kroku 2 ma inną nazwę lub folder |
 | Rozpakuj wgrany projekt | Nazwa ZIP nie zaczyna się od `fluxora` albo plik nie leży w głównym katalogu |
+| Przygotuj klucz podpisu | Sekret wklejono niepełny albo z literówką |
 | Zapisz rozpakowany projekt | W **Settings → Actions → General** wyłączono prawo zapisu |
 | Zainstaluj pakiety, Skompiluj APK | Chwilowy błąd pobierania: użyj **Re-run jobs** |
 
-Prywatne repozytoria mają miesięczny limit darmowych minut GitHub Actions. Aktualny stan widać w ustawieniach konta, w części **Billing**.
+W publicznym repozytorium kompilacja jest bezpłatna. Prywatne mają miesięczny limit darmowych minut GitHub Actions. Aktualny stan widać w ustawieniach konta, w części **Billing**.
 
 ## Gdzie są nagrania
 

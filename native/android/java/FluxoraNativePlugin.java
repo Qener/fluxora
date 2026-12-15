@@ -1,4 +1,4 @@
-package pl.karlbyte.sonicflow;
+package pl.karlbyte.fluxora;
 
 import android.app.Activity;
 import android.content.ClipData;

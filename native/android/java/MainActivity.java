@@ -1,4 +1,4 @@
-package pl.karlbyte.sonicflow;
+package pl.karlbyte.fluxora;
 
 import android.media.AudioManager;
 import android.os.Build;

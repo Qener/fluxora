@@ -6,7 +6,7 @@ import { join } from 'node:path';
 const main = 'android/app/src/main';
 if (!existsSync(main)) throw Error('Najpierw uruchom: npx cap add android');
 
-const java = join(main, 'java/pl/karlbyte/sonicflow');
+const java = join(main, 'java/pl/karlbyte/fluxora');
 mkdirSync(java, { recursive: true });
 cpSync('native/android/java', java, { recursive: true });
 

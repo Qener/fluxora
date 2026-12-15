@@ -39,7 +39,7 @@ export class SampleBank {
   }
   async open() {
     try {
-      const r = indexedDB.open('sonicflow-samples', 1);
+      const r = indexedDB.open('fluxora-samples', 1);
       r.onupgradeneeded = () => r.result.createObjectStore('samples', { keyPath: 'id' });
       this.db = await ask(r);
       for (const s of await ask<Sample[]>(this.db.transaction('samples').objectStore('samples').getAll()))

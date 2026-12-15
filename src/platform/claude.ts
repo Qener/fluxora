@@ -46,3 +46,56 @@ export const micAllowed = () => {
   const ok = (d.permissionsPolicy ?? d.featurePolicy)?.allowsFeature?.('microphone') ?? false;
   return ok && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined';
 };
+
+const ask = <T>(r: IDBRequest<T>): Promise<T> =>
+  new Promise((ok, no) => {
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => no(r.error);
+  });
+const openDb = (name: string, stores: [string, boolean][]) => {
+  const r = indexedDB.open(name, 1);
+  r.onupgradeneeded = () =>
+    stores.forEach(([s, id]) => r.result.createObjectStore(s, id ? { keyPath: 'id' } : undefined));
+  return ask(r);
+};
+/** Jednorazowo przenosi dane podglądu zapisane pod poprzednimi nazwami pamięci. Stare zostają jako kopia. */
+async function move(from: string, to: string) {
+  if (localStorage.getItem(to + '.moved')) return;
+  for (const k of Object.keys(localStorage))
+    if (k.startsWith(from + '.')) {
+      const n = to + k.slice(from.length);
+      if (localStorage.getItem(n) === null) localStorage.setItem(n, localStorage.getItem(k)!);
+    }
+  const have = (await indexedDB.databases()).map((d) => d.name);
+  const bases: [string, [string, boolean][]][] = [
+    [
+      '',
+      [
+        ['sessions', true],
+        ['media', false]
+      ]
+    ],
+    ['-samples', [['samples', true]]]
+  ];
+  for (const [tail, stores] of bases) {
+    if (!have.includes(from + tail)) continue;
+    const a = await openDb(from + tail, stores);
+    const b = await openDb(to + tail, stores);
+    for (const [s, id] of stores) {
+      const src = a.transaction(s).objectStore(s);
+      const [keys, rows] = await Promise.all([ask(src.getAllKeys()), ask<unknown[]>(src.getAll())]);
+      const dst = b.transaction(s, 'readwrite').objectStore(s);
+      await Promise.all(rows.map((v, i) => ask(id ? dst.put(v) : dst.put(v, keys[i]))));
+    }
+    a.close();
+    b.close();
+  }
+  localStorage.setItem(to + '.moved', '1');
+}
+export async function prepare() {
+  try {
+    await Promise.race([move('sonicflow', 'fluxora'), new Promise((ok) => setTimeout(ok, 5000))]);
+  } catch {
+    // bez dostępu do pamięci aplikacja startuje z ustawieniami domyślnymi
+  }
+}

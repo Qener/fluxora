@@ -5,7 +5,10 @@ import '@fontsource/sora/latin-ext-600.css';
 import './styles.css';
 import { createRoot } from 'react-dom/client';
 import { App } from './ui/App.tsx';
+import { prepare } from './platform/native.ts';
 import { AppController } from './ui/controller.ts';
+
+await prepare();
 
 const app = new AppController(
   document.querySelector<HTMLCanvasElement>('#cv')!,

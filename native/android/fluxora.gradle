@@ -4,15 +4,23 @@ android {
         versionCode = (System.getenv('FLUXORA_VERSION_CODE') ?: '1').toInteger()
         versionName = System.getenv('FLUXORA_VERSION') ?: '0.0.0'
     }
-    // Stały klucz testowy: kolejne APK instalują się jako aktualizacja i zachowują nagrania.
+    // Stały klucz: kolejne APK instalują się jako aktualizacja i zachowują nagrania. Nigdy nie trafia do repozytorium.
     if (System.getenv('FLUXORA_KEYSTORE')) {
         signingConfigs {
-            debug {
+            release {
                 storeFile = file(System.getenv('FLUXORA_KEYSTORE'))
                 storePassword = System.getenv('FLUXORA_KEYSTORE_PASSWORD')
-                keyAlias = 'sonicflow'
+                keyAlias = 'fluxora'
                 keyPassword = System.getenv('FLUXORA_KEYSTORE_PASSWORD')
             }
         }
+        buildTypes {
+            release {
+                signingConfig = signingConfigs.release
+            }
+        }
+    }
+    lint {
+        checkReleaseBuilds = false
     }
 }

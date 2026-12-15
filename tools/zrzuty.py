@@ -32,7 +32,7 @@ async def main():
         cx = await b.new_context(viewport={'width': 360, 'height': 740}, device_scale_factor=2, has_touch=True, is_mobile=True)
         pg = await cx.new_page()
         await pg.add_init_script(
-            "localStorage.getItem('sonicflow.settings')||localStorage.setItem('sonicflow.settings',"
+            "localStorage.getItem('fluxora.settings')||localStorage.setItem('fluxora.settings',"
             "JSON.stringify({taught:true,preview:false,quality:'medium',welcomeAnim:false,panel:.56}))")
 
         async def shot(name):
