@@ -1,0 +1,11 @@
+{
+  "appId": "pl.karlbyte.sonicflow",
+  "appName": "Sonic Flow",
+  "webDir": "dist",
+  "backgroundColor": "#020A10",
+  "zoomEnabled": false,
+  "android": { "backgroundColor": "#020A10" },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "native", "initialViewportFitValueHint": "cover", "style": "DARK", "hidden": true }
+  }
+}
