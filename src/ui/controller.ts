@@ -1,7 +1,7 @@
 import { Audition } from '../engine/audition.ts';
 import { PHRASES } from '../engine/preview.ts';
 import { makeSample, PREFIX, SAMPLES } from '../engine/samples.ts';
-import { SonicCore } from '../engine/core.ts';
+import { FluxoraCore } from '../engine/core.ts';
 import { GestureEngine } from '../engine/gestures.ts';
 import { autoLevel, generate, type LockId, randomName, type StyleId, tame } from '../engine/generator.ts';
 import { allGroups, MOODS } from '../engine/library/moods.ts';
@@ -57,7 +57,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
   readonly lib: Library;
   readonly settings: SettingsManager;
   readonly visual: VisualEngine;
-  readonly core: SonicCore;
+  readonly core: FluxoraCore;
   readonly gestures: GestureEngine;
   readonly help: HelpSystem;
   readonly audition: Audition;
@@ -112,7 +112,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     this.settings = new SettingsManager(storage, this.lib);
     this.visual = new VisualEngine(canvas, this.small);
     this.visual.quality(this.settings.state.quality, this.small);
-    this.core = new SonicCore(this.settings, this.visual, storage);
+    this.core = new FluxoraCore(this.settings, this.visual, storage);
     this.gestures = new GestureEngine(stage);
 
     this.core.onFreeze = () => this.gestures.releaseAll();

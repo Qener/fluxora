@@ -1,0 +1,18 @@
+// Dołączane na końcu android/app/build.gradle przez scripts/android.mjs.
+android {
+    defaultConfig {
+        versionCode = (System.getenv('FLUXORA_VERSION_CODE') ?: '1').toInteger()
+        versionName = System.getenv('FLUXORA_VERSION') ?: '0.0.0'
+    }
+    // Stały klucz testowy: kolejne APK instalują się jako aktualizacja i zachowują nagrania.
+    if (System.getenv('FLUXORA_KEYSTORE')) {
+        signingConfigs {
+            debug {
+                storeFile = file(System.getenv('FLUXORA_KEYSTORE'))
+                storePassword = System.getenv('FLUXORA_KEYSTORE_PASSWORD')
+                keyAlias = 'sonicflow'
+                keyPassword = System.getenv('FLUXORA_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+}

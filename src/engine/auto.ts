@@ -1,4 +1,4 @@
-import type { SonicCore } from './core.ts';
+import type { FluxoraCore } from './core.ts';
 import type { Program } from './types.ts';
 import { clamp, lerp, pick, rnd } from './util.ts';
 import { perfOf } from './sound.ts';
@@ -32,7 +32,7 @@ interface Ghost extends GhostInit {
 }
 
 export class AutoPlayer {
-  private c: SonicCore;
+  private c: FluxoraCore;
   on = false;
   relax = false;
   private v: Ghost[] = [];
@@ -44,7 +44,7 @@ export class AutoPlayer {
   private deg = 4;
   private root = 0;
 
-  constructor(core: SonicCore) {
+  constructor(core: FluxoraCore) {
     this.c = core;
     this.on = false;
     this.relax = false;

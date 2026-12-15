@@ -1,6 +1,6 @@
 {
-  "name": "sonic-flow",
-  "version": "0.8.1",
+  "name": "fluxora",
+  "version": "0.8.2",
   "private": true,
   "type": "module",
   "description": "FLUXORA: dotykowy instrument XY z symulacją płynu i studiem nagrań. Producent: karlbyte.",

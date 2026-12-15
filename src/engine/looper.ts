@@ -1,4 +1,4 @@
-import type { SonicCore } from './core.ts';
+import type { FluxoraCore } from './core.ts';
 import type { GestureEvent, GesturePoint, Program } from './types.ts';
 import { perfOf } from './sound.ts';
 import { Emitter } from './util.ts';
@@ -41,7 +41,7 @@ interface LoopPlayer {
 export type LooperState = 'empty' | 'armed' | 'rec' | 'over' | 'play' | 'stop';
 
 export class Looper extends Emitter<{ change: void }> {
-  private c: SonicCore;
+  private c: FluxoraCore;
   private players: LoopPlayer[] = [];
   private seq = 0;
   private epoch = 0;
@@ -50,7 +50,7 @@ export class Looper extends Emitter<{ change: void }> {
   len = 0;
   state: LooperState = 'empty';
 
-  constructor(core: SonicCore) {
+  constructor(core: FluxoraCore) {
     super();
     this.c = core;
     this.players = [];
@@ -122,7 +122,7 @@ export class Looper extends Emitter<{ change: void }> {
     this.set('play');
   }
   capture(ev: GestureEvent) {
-    // wołane przez SonicCore dla gestów na żywo
+    // wołane przez FluxoraCore dla gestów na żywo
     const c = this.cur;
     if (!c) return;
     if (this.state === 'armed' && ev.type === 'down') {

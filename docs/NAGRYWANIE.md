@@ -6,7 +6,7 @@
 |---|---|---|
 | Audio Recorder | Bezstratny WAV 16 bit oraz plik skompresowany | Wyjście Effects Engine za limiterem, bez mikrofonu i bez metronomu |
 | Visual Recorder | Film z dźwiękiem, bez interfejsu | Płótno WebGL i ten sam sygnał audio |
-| Gesture Recorder | Współrzędne, czas, prędkość, skręt, nacisk, parametry syntezatora, zmiany ustawień | Szyna `SonicCore.input()` i zdarzenia Settings Managera |
+| Gesture Recorder | Współrzędne, czas, prędkość, skręt, nacisk, parametry syntezatora, zmiany ustawień | Szyna `FluxoraCore.input()` i zdarzenia Settings Managera |
 
 Żaden rejestrator nie wie o pozostałych. Łączy je `Studio` (`studio.ts`), które trzyma wspólną oś czasu opartą na zegarze audio.
 

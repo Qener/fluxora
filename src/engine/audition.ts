@@ -1,4 +1,4 @@
-import type { SonicCore } from './core.ts';
+import type { FluxoraCore } from './core.ts';
 import { perfOf } from './sound.ts';
 import type { Program } from './types.ts';
 import { clamp } from './util.ts';
@@ -16,7 +16,7 @@ interface Note {
   next: number;
 }
 export class Audition {
-  private c: SonicCore;
+  private c: FluxoraCore;
   private note: Note | null = null;
   private left = 0;
   private i = 0;
@@ -24,7 +24,7 @@ export class Audition {
   /** Wysokość na ekranie (0–1 od dołu), na której widać smugę nad otwartym menu. */
   y = 0.7;
 
-  constructor(core: SonicCore) {
+  constructor(core: FluxoraCore) {
     this.c = core;
   }
   get on() {

@@ -19,7 +19,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        registerPlugin(SonicNativePlugin.class);
+        registerPlugin(FluxoraNativePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
@@ -48,7 +48,7 @@ public class MainActivity extends BridgeActivity {
                     }
                     bridge
                         .getWebView()
-                        .evaluateJavascript("window.sonicBack ? window.sonicBack() : false", (handled) -> {
+                        .evaluateJavascript("window.fluxoraBack ? window.fluxoraBack() : false", (handled) -> {
                             if (!"true".equals(handled)) moveTaskToBack(true);
                         });
                 }

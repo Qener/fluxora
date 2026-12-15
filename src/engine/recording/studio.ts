@@ -1,4 +1,4 @@
-import type { SonicCore } from '../core.ts';
+import type { FluxoraCore } from '../core.ts';
 import type {
   ExportFile,
   Fx,
@@ -41,7 +41,7 @@ export class Studio extends Emitter<StudioEvents> {
   list: Session[] = [];
   busy: { label: string; p: number } | null = null;
   ready: Promise<void>;
-  private c: SonicCore;
+  private c: FluxoraCore;
   private gestures = new GestureRecorder();
   private undoStack: { s: Session; keep: Session }[] = [];
   private target!: Session;
@@ -50,7 +50,7 @@ export class Studio extends Emitter<StudioEvents> {
   private bpm0 = 0;
   private sv?: ReturnType<typeof setTimeout>;
 
-  constructor(core: SonicCore, storage: KeyValueStorage) {
+  constructor(core: FluxoraCore, storage: KeyValueStorage) {
     super();
     this.c = core;
     this.audio = new AudioRecorder();

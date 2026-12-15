@@ -5,7 +5,7 @@
 ```
 palec / mysz ─ Gesture Engine ─┐
 looper ────────────────────────┤
-odtwarzana sesja ──────────────┼─► SonicCore.input(gest) ─► Mapping Engine ─┬─► Audio Engine ─► Effects Engine ─► głośnik
+odtwarzana sesja ──────────────┼─► FluxoraCore.input(gest) ─► Mapping Engine ─┬─► Audio Engine ─► Effects Engine ─► głośnik
 tryb Auto ─────────────────────┘                                            └─► Visual Engine ◄─ poziomy pasm (FFT)
 ```
 
@@ -25,21 +25,21 @@ Gest to `{type, id, x, y, speed, swirl, press, src, prog}`. Ponieważ wszystkie 
 | Odsłuch | `src/engine/preview.ts` | Krótka fraza renderowana poza głównym silnikiem. |
 | Prosty widok | `src/ui/Simple.tsx`, `Tutor.tsx`, `src/engine/macros.ts`, `library/moods.ts` | Makra ustawiają prawdziwe parametry silnika, więc oba widoki pokazują to samo brzmienie. |
 | Podgląd na żywo | `src/engine/audition.ts` | Gra frazę po każdej zmianie przez główny silnik ze źródłem `play`, które nie trafia do nagrań ani loopera. |
-| Sample | `src/engine/samples.ts`, `src/ui/SampleEditor.tsx` | Pliki i nagrania z mikrofonu w osobnej bazie IndexedDB `sonicflow-samples`. Eksport sesji dołącza użyte sample. |
+| Sample | `src/engine/samples.ts`, `src/ui/SampleEditor.tsx` | Pliki i nagrania z mikrofonu w osobnej bazie IndexedDB. Eksport sesji dołącza użyte sample. |
 | Help System | `src/help/` | `content.ts`: opisy według identyfikatorów, `manual.ts`: instrukcja i słownik, `system.ts`: okno i odsłuch A/B. |
 | Studio | `src/engine/recording/` | Audio, Visual i Gesture Recorder, sesje wielościeżkowe, odtwarzacz, render, eksport. Opis: `NAGRYWANIE.md`. |
 | Ekran startowy | `src/ui/WelcomeScreen.tsx`, `ribbons.ts` | Osobne warstwy: wstęgi (jeden shader), znak, napis SVG, przycisk. Po wejściu znika z drzewa i zwalnia kontekst GPU. Do tego czasu symulacja stoi. |
-| Motyw powitalny | `src/engine/welcome-sound.ts` | Krople, powiew i rozkwit akordu we własnym AudioContext, więc poza nagraniem i looperem. Raz na uruchomienie. Zgodę daje `SonicNative.audioFocus`. |
+| Motyw powitalny | `src/engine/welcome-sound.ts` | Krople, powiew i rozkwit akordu we własnym AudioContext, więc poza nagraniem i looperem. Raz na uruchomienie. Zgodę daje `FluxoraNative.audioFocus`. |
 | Looper | `src/engine/looper.ts` | Pętla na żywo z warstwami. `toggle()` włącza i wyłącza, `dub()` dogrywa, `cancel()` porzuca bieżące nagranie. W nagraniu każda warstwa jest osobną ścieżką. |
 | Settings Manager | `src/engine/settings.ts` | Stan aplikacji, zdarzenia zmian, wymienny magazyn danych. |
 | UI Controller | `src/ui/controller.ts` | Stan aplikacji i akcje. Komponenty React w `src/ui/*.tsx` tylko go rysują. |
 | Most do Androida | `src/platform/native.ts`, `native/android/java/` | Zapis plików, udostępnianie, blokada wygaszania, dane o torze audio. |
-| SonicCore | `src/engine/core.ts` | Szyna gestów łącząca moduły. |
+| FluxoraCore | `src/engine/core.ts` | Szyna gestów łącząca moduły. |
 | Transport, Auto Player | `src/engine/transport.ts`, `auto.ts` | Zegar BPM oparty na zegarze audio. Samogrająca muzyka. |
 
 ## Zasady
 
-1. Każde źródło gestów przechodzi przez `SonicCore.input()`. Nie wywołuj głosów ani obrazu bezpośrednio.
+1. Każde źródło gestów przechodzi przez `FluxoraCore.input()`. Nie wywołuj głosów ani obrazu bezpośrednio.
 2. Silnik (`src/engine`) nie importuje Reacta ani Capacitora. `mapping.ts`, `library/`, `transport.ts` i `recording/model.ts` nie używają też DOM ani Web Audio.
 3. Zmiany parametrów audio idą przez `setTargetAtTime`. Bezpośredni zapis do `.value` grającego głosu powoduje trzaski.
 4. Nowy parametr dodaj do typu w `types.ts`, do `BASE_*` w `sound.ts`, do rejestru w `src/ui/params.ts` i do opisów w `src/help/content.ts`. Brak opisu to błąd typów i błąd testu, więc kompilacja APK się zatrzyma.
@@ -69,7 +69,7 @@ Gest to `{type, id, x, y, speed, swirl, press, src, prog}`. Ponieważ wszystkie 
 
 - `MainActivity` ukrywa paski systemowe, rysuje pod wycięciem ekranu, wybiera najwyższe odświeżanie i przekazuje przycisk „wstecz” do aplikacji.
 - `RECORD_AUDIO` służy tylko do nagrywania sampli. Zgodę pokazuje WebView przy pierwszym użyciu.
-- Nazwy techniczne (`sonicflow`, `SonicNative`, klucze pamięci) zostają po zmianie nazwy: zależą od nich dane użytkowników.
-- `SonicNativePlugin` zapisuje pliki porcjami przez MediaStore. Nie wymaga żadnych uprawnień do pamięci.
+- Nie zmieniaj identyfikatora aplikacji, nazw baz i przedrostka pamięci: zależą od nich dane użytkowników.
+- `FluxoraNativePlugin` zapisuje pliki porcjami przez MediaStore. Nie wymaga żadnych uprawnień do pamięci.
 - Grafika i dźwięk działają w Android System WebView z akceleracją sprzętową. Kontekst audio prosi o najniższe opóźnienie, a strona **Więcej → System** pokazuje wartość zgłaszaną przez system.
 - Szablon Capacitora zawiera uprawnienie INTERNET. Aplikacja z niego nie korzysta: wszystkie pliki, także kroje pisma, są w APK.

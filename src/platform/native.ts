@@ -1,7 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { ExportFile } from '../engine/types.ts';
 
-// Most do Androida. Kod natywny: native/android/java/SonicNativePlugin.java.
+// Most do Androida. Kod natywny: native/android/java/FluxoraNativePlugin.java.
 // W przeglądarce (npm run dev) zapis działa jako zwykłe pobranie pliku.
 
 export interface DeviceAudio {
@@ -11,7 +11,7 @@ export interface DeviceAudio {
   framesPerBuffer: number;
   webView: string;
 }
-interface SonicNative {
+interface FluxoraNative {
   begin(o: { name: string; mime: string }): Promise<{ id: string }>;
   write(o: { id: string; data: string }): Promise<void>;
   finish(o: { id: string }): Promise<{ uri: string; place: string }>;
@@ -26,7 +26,7 @@ export const isNative: boolean = Capacitor.isNativePlatform();
 /** Gdzie działa aplikacja. Wersja w artefakcie Claude podmienia ten plik na claude.ts. */
 export const host: 'android' | 'web' | 'claude' = isNative ? 'android' : 'web';
 export const canSave = () => true;
-const plugin = registerPlugin<SonicNative>('SonicNative');
+const plugin = registerPlugin<FluxoraNative>('FluxoraNative');
 
 export interface SavedFile {
   filename: string;

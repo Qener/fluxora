@@ -1,4 +1,4 @@
-import type { SonicCore } from '../core.ts';
+import type { FluxoraCore } from '../core.ts';
 import type { TimelineItem, TimelineNote } from './model.ts';
 import type { GestureEvent, Scene, Session } from '../types.ts';
 import { Emitter } from '../util.ts';
@@ -14,14 +14,14 @@ export class SessionPlayer extends Emitter<{ change: void; end: void; seek: void
   pos = 0;
   len = 0;
   open = new Map<string, GestureEvent>();
-  private c: SonicCore;
+  private c: FluxoraCore;
   private q: TimelineItem[] = [];
   private i = 0;
   private t0 = 0;
   private wrapped = false;
   private scene: Scene | null = null;
 
-  constructor(core: SonicCore) {
+  constructor(core: FluxoraCore) {
     super();
     this.c = core;
     this.state = 'stop';

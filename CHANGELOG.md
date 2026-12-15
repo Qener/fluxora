@@ -1,5 +1,10 @@
 # Lista zmian
 
+## 0.8.2 (15.12.2026)
+
+- Porządki: dawna nazwa zniknęła z kodu, plików projektu i pomocy.
+- Naturalniejsze opisy po polsku.
+
 ## 0.8.1 (15.12.2026)
 
 - Nowy, bogatszy dźwięk otwarcia: krople, narastający powiew i rozkwit akordu.
@@ -9,7 +14,7 @@
 
 ## 0.8.0 (15.12.2026)
 
-- Aplikacja nazywa się FLUXORA (dawniej Sonic Flow). Nagrania, brzmienia i sample zostają.
+- Nowa nazwa: FLUXORA. Nagrania, brzmienia i sample zostają.
 - Ekran startowy z nowym znakiem, nowa ikona.
 - Pętla: ten sam przycisk ją wyłącza i włącza. Do tego „Dograj”, „Cofnij” i „Usuń”.
 - Trzymana nuta od razu reaguje na filtr, obwiednię, poziom i transpozycję.

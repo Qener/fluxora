@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = resolve(process.argv[2] ?? join(root, 'dist-artifact'));
 const dev = process.argv.includes('--dev');
-const modules = process.env.SONIC_MODULES ?? join(root, 'node_modules');
+const modules = process.env.FLUXORA_MODULES ?? join(root, 'node_modules');
 const esbuild = createRequire(join(modules, 'x.js'))('esbuild');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 
@@ -42,7 +42,7 @@ const r = await esbuild.build({
 const text = (ext) => r.outputFiles.find((f) => f.path.endsWith(ext)).text;
 const fonts = 'https://fonts.googleapis.com/css2?family=Sora:wght@400;600&display=swap';
 const about =
-  'FLUXORA (dawniej Sonic Flow) to dotykowy instrument muzyczno-wizualny po polsku: cały ekran jest przestrzenią XY, w której palce grają syntezą na żywo i malują symulację płynu. 140 instrumentów, 4 warstwy, tryby gry, efekty, generator brzmień, looper, studio nagrań i pomoc kontekstowa. Theremin, syntezator, fluid simulation, generative art.';
+  'FLUXORA zamienia telefon w instrument: dotykasz ekranu, a pod palcami płyną dźwięk i kolory. 140 instrumentów, warstwy, efekty, skale, losowanie brzmień, pętle, studio nagrań i pomoc po polsku. Theremin, syntezator, symulacja płynu, fluid simulation, generative art.';
 const html = readFileSync(join(root, 'index.html'), 'utf8')
   .replace(
     '</title>',

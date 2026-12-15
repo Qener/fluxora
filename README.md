@@ -46,7 +46,7 @@ npm run typecheck    # kontrola typów
 npm run android:apk  # APK, wymaga JDK 21 i Android SDK
 ```
 
-Folder `android/` powstaje z szablonu Capacitora przy każdej kompilacji. Własny kod natywny, ikona i style są w `native/android/`. Identyfikator `pl.karlbyte.sonicflow` pochodzi od dawnej nazwy Sonic Flow i zostaje, żeby aktualizacje zachowały dane.
+Folder `android/` powstaje z szablonu Capacitora przy każdej kompilacji. Własny kod natywny, ikona i style są w `native/android/`.
 
 - [Budowanie APK z telefonu](docs/INSTALACJA.md)
 - [Architektura](docs/ARCHITEKTURA.md)

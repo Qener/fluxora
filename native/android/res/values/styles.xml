@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="sonic_background">#03050F</color>
+    <color name="fluxora_background">#03050F</color>
 
     <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
         <item name="colorAccent">#28C9FF</item>
-        <item name="android:windowBackground">@color/sonic_background</item>
+        <item name="android:windowBackground">@color/fluxora_background</item>
     </style>
 
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="colorAccent">#28C9FF</item>
-        <item name="android:windowBackground">@color/sonic_background</item>
+        <item name="android:windowBackground">@color/fluxora_background</item>
     </style>
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/sonic_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/sonic_icon_foreground</item>
+        <item name="windowSplashScreenBackground">@color/fluxora_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/fluxora_icon_foreground</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>

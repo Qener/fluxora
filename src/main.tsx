@@ -16,9 +16,9 @@ createRoot(document.querySelector('#ui')!).render(<App app={app} />);
 // Wołane przez MainActivity po naciśnięciu „wstecz".
 declare global {
   interface Window {
-    sonicBack?: () => boolean;
-    SONIC?: AppController;
+    fluxoraBack?: () => boolean;
+    FLUXORA?: AppController;
   }
 }
-window.sonicBack = () => app.back();
-if (import.meta.env.DEV) window.SONIC = app;
+window.fluxoraBack = () => app.back();
+if (import.meta.env.DEV) window.FLUXORA = app;

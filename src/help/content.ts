@@ -1509,7 +1509,7 @@ export const HELP: HelpBase = {
     'Po zmianach WAV powstaje od nowa z gestów, szybciej niż trwa utwór.'
   ),
   import: c(
-    'Otwiera plik sesji zapisany w FLUXORA, także pod dawną nazwą Sonic Flow.',
+    'Otwiera plik sesji zapisany w FLUXORA.',
     'Dodaje sesję do listy.',
     'Tak przeniesiesz nagrania między przeglądarką i aplikacją na telefonie.',
     'Obsługuje też pliki ze starszych wersji od 0.2.'

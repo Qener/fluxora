@@ -334,7 +334,7 @@ export class VisualEngine {
     this.bg = hexRgb(v.bg);
   }
 
-  // --- wejście z SonicCore ---
+  // --- wejście z FluxoraCore ---
   color(t: number, pal?: Rgb[]) {
     const p = pal || this.pal,
       x = clamp(t) * (p.length - 1),

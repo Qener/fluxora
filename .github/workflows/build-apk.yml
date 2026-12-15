@@ -1,5 +1,5 @@
 # Buduje testowy APK po każdej zmianie w repozytorium i na żądanie (zakładka Actions, „Run workflow").
-# Potrafi też sam rozpakować plik sonic-flow*.zip albo fluxora*.zip wgrany do głównego katalogu repozytorium,
+# Potrafi też sam rozpakować plik fluxora*.zip wgrany do głównego katalogu repozytorium,
 # dzięki czemu cały projekt można wdrożyć i aktualizować z telefonu.
 name: Zbuduj APK
 
@@ -39,7 +39,7 @@ jobs:
         id: projekt
         run: |
           shopt -s nullglob
-          zips=(sonic-flow*.zip fluxora*.zip FLUXORA*.zip)
+          zips=(fluxora*.zip FLUXORA*.zip)
           if [ ${#zips[@]} -gt 0 ]; then
             zip=$(ls -1 -v "${zips[@]}" | tail -n 1)
             echo "Rozpakowuję: $zip"
@@ -80,8 +80,8 @@ jobs:
       - name: Przygotuj klucz podpisu
         if: steps.projekt.outputs.jest == 'tak'
         env:
-          KEY_BASE64: ${{ secrets.SONIC_KEYSTORE_BASE64 }}
-          KEY_PASSWORD: ${{ secrets.SONIC_KEYSTORE_PASSWORD }}
+          KEY_BASE64: ${{ secrets.FLUXORA_KEYSTORE_BASE64 }}
+          KEY_PASSWORD: ${{ secrets.FLUXORA_KEYSTORE_PASSWORD }}
         run: |
           # Klucz z sekretów ma pierwszeństwo. Bez nich powstaje klucz testowy, zapisany w repozytorium:
           # stały podpis sprawia, że nowy APK instaluje się jako aktualizacja i nie kasuje nagrań.
@@ -93,11 +93,11 @@ jobs:
             if [ ! -f "$key" ]; then
               mkdir -p signing
               keytool -genkeypair -keystore "$key" -storetype PKCS12 -storepass "$pass" -alias sonicflow \
-                -keyalg RSA -keysize 2048 -validity 10950 -dname "CN=Sonic Flow test, O=karlbyte"
+                -keyalg RSA -keysize 2048 -validity 10950 -dname "CN=FLUXORA test, O=karlbyte"
             fi
           fi
-          echo "SONIC_KEYSTORE=$key" >> "$GITHUB_ENV"
-          echo "SONIC_KEYSTORE_PASSWORD=$pass" >> "$GITHUB_ENV"
+          echo "FLUXORA_KEYSTORE=$key" >> "$GITHUB_ENV"
+          echo "FLUXORA_KEYSTORE_PASSWORD=$pass" >> "$GITHUB_ENV"
 
       - name: Zapisz rozpakowany projekt w repozytorium
         if: steps.projekt.outputs.jest == 'tak'
@@ -125,8 +125,8 @@ jobs:
       - name: Ustal wersję
         if: steps.projekt.outputs.jest == 'tak'
         run: |
-          echo "SONIC_VERSION=$(node -p "require('./package.json').version").${{ github.run_number }}" >> "$GITHUB_ENV"
-          echo "SONIC_VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
+          echo "FLUXORA_VERSION=$(node -p "require('./package.json').version").${{ github.run_number }}" >> "$GITHUB_ENV"
+          echo "FLUXORA_VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
 
       - name: Zbuduj aplikację
         if: steps.projekt.outputs.jest == 'tak'
@@ -170,12 +170,12 @@ jobs:
         if: steps.projekt.outputs.jest == 'tak'
         run: |
           mkdir -p out
-          apk="out/FLUXORA-$SONIC_VERSION.apk"
+          apk="out/FLUXORA-$FLUXORA_VERSION.apk"
           cp android/app/build/outputs/apk/debug/app-debug.apk "$apk"
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           "$tools/apksigner" verify "$apk" && echo "Podpis poprawny"
           "$tools/aapt2" dump badging "$apk" > out/info.txt
-          grep -q "package: name='pl.karlbyte.sonicflow' versionCode='$SONIC_VERSION_CODE'" out/info.txt
+          grep -q "package: name='pl.karlbyte.sonicflow' versionCode='$FLUXORA_VERSION_CODE'" out/info.txt
           unzip -l "$apk" > out/lista.txt
           grep -q 'assets/public/index.html' out/lista.txt
           rm out/info.txt out/lista.txt
@@ -205,7 +205,7 @@ jobs:
             echo "Dotknij pliku .apk poniżej, aby go pobrać i zainstalować."
             if [ "$TYPY" != success ]; then echo; echo "Uwaga dla programisty: kontrola typów zgłosiła błędy."; fi
           } > "$RUNNER_TEMP/opis.md"
-          gh release create "test-$SONIC_VERSION_CODE" "$APK" --title "FLUXORA $SONIC_VERSION" \
+          gh release create "test-$FLUXORA_VERSION_CODE" "$APK" --title "FLUXORA $FLUXORA_VERSION" \
             --notes-file "$RUNNER_TEMP/opis.md" --target "$(git rev-parse HEAD)" --latest
           echo "## [Pobierz APK](https://github.com/$GITHUB_REPOSITORY/releases/latest)" >> "$GITHUB_STEP_SUMMARY"
           # zostaje 15 ostatnich wersji testowych

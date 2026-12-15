@@ -7,10 +7,10 @@ import { Transport } from './transport.ts';
 import { Looper } from './looper.ts';
 import { Studio } from './recording/studio.ts';
 import { AutoPlayer } from './auto.ts';
-// SonicCore: jedna szyna gestów. Palec, looper, sesja i tryb Auto wołają to samo input(),
+// FluxoraCore: jedna szyna gestów. Palec, looper, sesja i tryb Auto wołają to samo input(),
 // a każdy gest trafia równocześnie do dźwięku i obrazu.
 
-export class SonicCore {
+export class FluxoraCore {
   settings: SettingsManager;
   visual: VisualEngine;
   mapping = new MappingEngine();

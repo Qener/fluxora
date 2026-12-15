@@ -39,9 +39,9 @@ writeFileSync(manifest, xml);
 
 const gradle = join('android/app/build.gradle');
 const build = readFileSync(gradle, 'utf8');
-const mark = '// --- Sonic Flow ---';
+const mark = '// --- FLUXORA ---';
 writeFileSync(
   gradle,
-  build.split(mark)[0].trimEnd() + `\n\n${mark}\n` + readFileSync('native/android/sonic.gradle', 'utf8')
+  build.split(mark)[0].trimEnd() + `\n\n${mark}\n` + readFileSync('native/android/fluxora.gradle', 'utf8')
 );
 console.log('Projekt Android gotowy.');

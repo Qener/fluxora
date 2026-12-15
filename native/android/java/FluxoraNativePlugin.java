@@ -38,8 +38,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * Android 10+ : MediaStore (Muzyka, Filmy, Pobrane) bez żadnych uprawnień.
  * Android 8-9 : systemowe okno wyboru miejsca zapisu, też bez uprawnień.
  */
-@CapacitorPlugin(name = "SonicNative")
-public class SonicNativePlugin extends Plugin {
+@CapacitorPlugin(name = "FluxoraNative")
+public class FluxoraNativePlugin extends Plugin {
 
     private static final String FOLDER = "FLUXORA";
 
