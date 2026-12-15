@@ -7,7 +7,7 @@
   <img src="docs/img/start.webp" alt="Ekran startowy" width="220">
   <img src="docs/img/granie.webp" alt="Gra trzema palcami" width="220">
   <img src="docs/img/kreator.webp" alt="Kreator brzmienia" width="220">
-  <br><sub>Zrzuty z wersji 0.8.1</sub>
+  <br><sub>Zrzuty z wersji 0.8.2</sub>
 </p>
 
 ## Co potrafi
