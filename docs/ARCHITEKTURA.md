@@ -15,7 +15,7 @@ Gest to `{type, id, x, y, speed, swirl, press, src, prog}`. Ponieważ wszystkie 
 
 | Moduł | Plik | Rola |
 |---|---|---|
-| Audio Engine | `src/engine/audio.ts` | Polifonia do 18 głosów. Każda ścieżka ma własny kanał z LFO, vibratem i poziomem. Głos: 3 oscylatory, szum strojony do nuty, FM, filtr, ADSR. |
+| Audio Engine | `src/engine/audio.ts` | Dziewięć technik syntezy i sample użytkownika, do 4 warstw na nutę. Liczbę głosów ogranicza budżet mocy (oszczędny, normalny, maksymalny). Każda warstwa ścieżki ma własny kanał z LFO, rezonansem korpusu i poziomem. |
 | Effects Engine | `src/engine/effects.ts` | HP, LP, przester, chorus, delay ping-pong w tempie, echo taśmowe, pogłos splotowy, tremolo, limiter. |
 | Visual Engine | `src/engine/visual.ts`, `shaders.ts` | Symulacja płynu, równanie falowe, cząsteczki na GPU, bloom, style presetów. |
 | Gesture Engine | `src/engine/gestures.ts` | Wielodotyk, prędkość, kręcenie kółek, nacisk, podtrzymanie nut. |
@@ -25,7 +25,7 @@ Gest to `{type, id, x, y, speed, swirl, press, src, prog}`. Ponieważ wszystkie 
 | Odsłuch | `src/engine/preview.ts` | Krótka fraza renderowana poza głównym silnikiem. |
 | Prosty widok | `src/ui/Simple.tsx`, `Tutor.tsx`, `src/engine/macros.ts`, `library/moods.ts` | Makra ustawiają prawdziwe parametry silnika, więc oba widoki pokazują to samo brzmienie. |
 | Podgląd na żywo | `src/engine/audition.ts` | Gra frazę po każdej zmianie przez główny silnik ze źródłem `play`, które nie trafia do nagrań ani loopera. |
-| Sample | `src/engine/samples.ts`, `src/ui/SampleEditor.tsx` | Pliki użytkownika w osobnej bazie IndexedDB `sonicflow-samples`. Eksport sesji dołącza użyte sample. |
+| Sample | `src/engine/samples.ts`, `src/ui/SampleEditor.tsx` | Pliki i nagrania z mikrofonu w osobnej bazie IndexedDB `sonicflow-samples`. Eksport sesji dołącza użyte sample. |
 | Help System | `src/help/` | `content.ts`: opisy według identyfikatorów, `manual.ts`: instrukcja i słownik, `system.ts`: okno i odsłuch A/B. |
 | Studio | `src/engine/recording/` | Audio, Visual i Gesture Recorder, sesje wielościeżkowe, odtwarzacz, render, eksport. Opis: `NAGRYWANIE.md`. |
 | Ekran startowy | `src/ui/WelcomeScreen.tsx`, `ribbons.ts` | Osobne warstwy: wstęgi (jeden shader), znak, napis SVG, przycisk. Po wejściu znika z drzewa i zwalnia kontekst GPU. Do tego czasu symulacja stoi. |
@@ -71,5 +71,5 @@ Gest to `{type, id, x, y, speed, swirl, press, src, prog}`. Ponieważ wszystkie 
 - `RECORD_AUDIO` służy tylko do nagrywania sampli. Zgodę pokazuje WebView przy pierwszym użyciu.
 - Nazwy techniczne (`sonicflow`, `SonicNative`, klucze pamięci) zostają po zmianie nazwy: zależą od nich dane użytkowników.
 - `SonicNativePlugin` zapisuje pliki porcjami przez MediaStore. Nie wymaga żadnych uprawnień do pamięci.
-- Grafika i dźwięk działają w Android System WebView z akceleracją sprzętową. Kontekst audio prosi o najniższe opóźnienie, a zakładka Telefon pokazuje wartość zgłaszaną przez system.
+- Grafika i dźwięk działają w Android System WebView z akceleracją sprzętową. Kontekst audio prosi o najniższe opóźnienie, a strona **Więcej → System** pokazuje wartość zgłaszaną przez system.
 - Szablon Capacitora zawiera uprawnienie INTERNET. Aplikacja z niego nie korzysta: wszystkie pliki, także kroje pisma, są w APK.

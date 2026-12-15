@@ -1,10 +1,12 @@
 # Budowanie APK z samego telefonu
 
+Ten opis dotyczy zakładania projektu od zera. W tym repozytorium automat już działa, a gotowy plik jest w zakładce **Releases**.
+
 Potrzebujesz konta GitHub i przeglądarki Chrome. Aplikacja GitHub nie wystarczy, bo nie wgrywa plików.
 
 ## Pierwszy raz
 
-1. **Utwórz repozytorium.** Otwórz `github.com/new`. Nazwa: `sonic-flow`. Zaznacz **Private** i **Add a README file**, potem **Create repository**.
+1. **Utwórz repozytorium.** Otwórz `github.com/new`. Nazwa: `fluxora`. Zaznacz **Private** i **Add a README file**, potem **Create repository**.
 2. **Dodaj plik kompilacji.** W repozytorium wybierz **Add file → Create new file**. Jako nazwę wpisz dokładnie `.github/workflows/build-apk.yml`. Wklej całą zawartość pliku `build-apk.yml` i naciśnij **Commit changes**.
 3. **Wgraj projekt.** Wybierz **Add file → Upload files**, wskaż `sonic-flow-FLUXORA.zip` i naciśnij **Commit changes**. Nie rozpakowuj go: kompilacja zrobi to sama i zapisze pliki w repozytorium.
 4. **Poczekaj.** Zakładka **Actions** pokazuje postęp. Pierwsza kompilacja trwa dłużej, bo pobiera wszystkie narzędzia.

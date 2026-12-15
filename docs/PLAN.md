@@ -27,6 +27,12 @@ Interfejs i silnik przetestowano w Chromium z emulacją ekranu telefonu. Na fizy
 6. Nagrywanie mikrofonem i okno zgody Androida.
 7. Brzmienie na słuch: instrumenty zmierzono, ale nikt ich jeszcze nie ocenił muzycznie.
 
+## Przy każdym wydaniu
+
+1. Podnieś wersję w `package.json` i dopisz rozdział w `CHANGELOG.md`. Test pilnuje, żeby się zgadzały.
+2. Zaktualizuj opis i liczby w `README.md` oraz `docs/`.
+3. Po zbudowaniu APK odśwież zrzuty: `python3 tools/zrzuty.py plik.apk`. Powstają z wydanej wersji.
+
 ## Dalsze kroki
 
 1. **Natywny silnik audio**, jeśli opóźnienie przekracza ok. 40 ms. `audio.ts` i `effects.ts` przechodzą do C++ z biblioteką Oboe jako wtyczka Capacitora. Metody `on`, `move`, `off`, `step` i `apply` zostają, więc reszta aplikacji się nie zmienia.
