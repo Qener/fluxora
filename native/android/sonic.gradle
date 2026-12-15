@@ -1,0 +1,18 @@
+// Dołączane na końcu android/app/build.gradle przez scripts/android.mjs.
+android {
+    defaultConfig {
+        versionCode = (System.getenv('SONIC_VERSION_CODE') ?: '1').toInteger()
+        versionName = System.getenv('SONIC_VERSION') ?: '0.0.0'
+    }
+    // Stały klucz testowy: kolejne APK instalują się jako aktualizacja i zachowują nagrania.
+    if (System.getenv('SONIC_KEYSTORE')) {
+        signingConfigs {
+            debug {
+                storeFile = file(System.getenv('SONIC_KEYSTORE'))
+                storePassword = System.getenv('SONIC_KEYSTORE_PASSWORD')
+                keyAlias = 'sonicflow'
+                keyPassword = System.getenv('SONIC_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+}
