@@ -273,6 +273,7 @@ class Voice {
       b.Q.value = p.res * q;
       b.frequency.value = p.cut;
       b.detune.value = v.cut * 1200;
+      if (!en.fine) for (const a of [b.frequency, b.detune, b.Q]) a.automationRate = 'k-rate';
       kt.connect(b.detune);
       ch.lfoF.connect(b.detune);
       return b;
@@ -310,6 +311,7 @@ class Voice {
     else o.type = type;
     o.frequency.value = 440 * ratio;
     o.detune.value = cents;
+    if (!this.en.fine) o.detune.automationRate = 'k-rate';
     this.pb.connect(o.detune);
     if (level === 1) o.connect(to);
     else o.connect(this.G(level)).connect(to);
@@ -350,7 +352,9 @@ class Voice {
   private subtractive(t: number, out: AudioNode = this.mix) {
     const p = this.p,
       ac = this.en.ac;
-    if (p.fmI > 0 || this.f.swirl > 0.9) this.osc('sine', p.fmR, 0, t, this.fm);
+    // modulacja podłączona tylko wtedy, gdy ma źródło: pusta i tak kosztowałaby pełne liczenie
+    const fm = p.fmI > 0 || this.f.swirl > 0.9 || p.mx.some((m) => m[1] === 'fm' && m[2]);
+    if (fm) this.osc('sine', p.fmR, 0, t, this.fm);
     const list: [Wave, number, number, number][] = [
       [p.o1, p.l1, 0, 0],
       [p.o2, p.l2, p.s2, p.d2],
@@ -380,8 +384,11 @@ class Voice {
           o.connect(b);
           a.connect(sides[0]);
           b.connect(sides[1]);
-          this.fm.connect(o.frequency);
-        } else this.fm.connect(this.osc(type, 1, s * 100 + d + drift + u * p.spr, t, g, lv).frequency);
+          if (fm) this.fm.connect(o.frequency);
+        } else {
+          const o = this.osc(type, 1, s * 100 + d + drift + u * p.spr, t, g, lv);
+          if (fm) this.fm.connect(o.frequency);
+        }
       }
       g.connect(out);
       const lvl = level * WAVE_LEVEL[type];
@@ -392,7 +399,10 @@ class Voice {
   private additive(t: number) {
     const p = this.p,
       table = PARTIALS[p.set],
-      n = Math.max(1, Math.min(table.length, Math.round(p.aN * (this.en.thrift < 1 ? 0.7 : 1)))),
+      n = Math.max(
+        1,
+        Math.min(table.length, Math.round(p.aN * (this.en.thrift < 1 ? 0.35 + this.en.thrift * 0.6 : 1)))
+      ),
       tilt = (i: number, morph: number) => table[i][1] * (i + 1) ** -(p.aT * 1.3 - (morph - 0.5) * 1.4);
     let norm = 0;
     for (let i = 0; i < n; i++) norm += tilt(i, 0.5) ** 2;
@@ -473,8 +483,7 @@ class Voice {
         sh = ac.createWaveShaper();
       sh.curve = FRAME_CURVES[i];
       pos.connect(sh).connect(g.gain);
-      for (let k = 0; k < n; k++)
-        this.fm.connect(this.osc(w, 1, n > 1 ? (k ? p.spr : -p.spr) * 0.6 : 0, t, g, n > 1 ? 0.72 : 1).frequency);
+      for (let k = 0; k < n; k++) this.osc(w, 1, n > 1 ? (k ? p.spr : -p.spr) * 0.6 : 0, t, g, n > 1 ? 0.72 : 1);
       g.connect(this.mix);
     });
     if (p.l2 > 0.005) this.osc(p.o2, 1, p.s2 * 100 + p.d2, t, this.mix, p.l2 * WAVE_LEVEL[p.o2]);
@@ -828,7 +837,8 @@ class Voice {
       g.cancelScheduledValues(t);
       g.setTargetAtTime(0, t, r / 4);
     }
-    this.kill(t + r * 2.2 + 0.1 + (this.f.gate ? Math.min(this.p.d, 0.9) * 3 : 0));
+    // ogon poniżej progu słyszalności: na słabszym telefonie nuta zwalnia moc wcześniej
+    this.kill(t + r * (this.en.thrift < 1 ? 1.6 : 2.2) + 0.1 + (this.f.gate ? Math.min(this.p.d, 0.9) * 3 : 0));
   }
   steal(t: number) {
     this.dead = true;
@@ -858,8 +868,18 @@ class Voice {
   }
 }
 
-/** Budżet głosów: suma kosztów, nie ich liczba. Jeden głos unisono kosztuje więcej niż prosty sinus. */
-const BUDGET = { eco: 44, normal: 84, max: 170 };
+/**
+ * Poziomy mocy. budget = suma kosztów głosów (unisono kosztuje więcej niż prosty sinus), thrift = oszczędność w głosie,
+ * room = najdłuższy pogłos w sekundach, fine = filtry i strojenie liczone dla każdej próbki zamiast co 128.
+ */
+export const POWER = {
+  mini: { budget: 22, thrift: 0.4, room: 1.1, fine: false },
+  eco: { budget: 38, thrift: 0.55, room: 2, fine: false },
+  mid: { budget: 60, thrift: 0.8, room: 5, fine: false },
+  normal: { budget: 84, thrift: 1, room: 12, fine: false },
+  max: { budget: 170, thrift: 1, room: 12, fine: true }
+};
+export type PowerLevel = keyof typeof POWER;
 
 export class AudioEngine {
   ac: BaseAudioContext;
@@ -871,7 +891,9 @@ export class AudioEngine {
   tanh: Float32Array<ArrayBuffer>;
   /** Oszczędzanie: mniejsze unisono, mniej składowych i ziaren. */
   thrift = 1;
-  private budget = BUDGET.normal;
+  private budget = POWER.normal.budget;
+  /** Parametry filtrów i strojenia co 128 próbek: ten sam dźwięk za ułamek mocy. */
+  fine = false;
   private laneLevel = new Map<string, number>();
   private noises = new Map<NoiseKind, AudioBuffer>();
   private tables = new Map<Wavetable, PeriodicWave[]>();
@@ -930,9 +952,13 @@ export class AudioEngine {
     }
     return s;
   }
-  power(p: 'eco' | 'normal' | 'max') {
-    this.budget = BUDGET[p];
-    this.thrift = p === 'eco' ? 0.55 : 1;
+  power(p: PowerLevel) {
+    const l = POWER[p];
+    this.budget = l.budget;
+    this.thrift = l.thrift;
+    this.fine = l.fine;
+    this.fx.limitRoom(l.room);
+    this.trim(this.ac.currentTime, []);
   }
   channel(key: string) {
     let c = this.channels.get(key);

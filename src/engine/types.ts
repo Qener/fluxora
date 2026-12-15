@@ -28,7 +28,7 @@ export type ModSlot = [ModSource, ModTarget, number];
 export type Zone = 'all' | 'left' | 'right' | 'low' | 'high' | 'f1' | 'f2' | 'f3' | 'f4';
 export type Power = 'auto' | 'eco' | 'normal' | 'max';
 export type Density = 'compact' | 'standard' | 'large';
-export type Quality = 'low' | 'medium' | 'high' | 'ultra';
+export type Quality = 'mini' | 'low' | 'medium' | 'high' | 'ultra';
 export type QualitySetting = Quality | 'auto';
 export type Rgb = number[];
 
@@ -316,7 +316,7 @@ export interface AppState extends SoundSet {
   /** Samouczek był już pokazany. */
   taught: boolean;
   panel: number;
-  latency: 'interactive' | 'balanced';
+  latency: 'auto' | 'interactive' | 'balanced';
   film: boolean;
   dirty: boolean;
 }

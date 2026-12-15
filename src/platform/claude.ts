@@ -1,6 +1,6 @@
 import { zip } from '../engine/recording/export.ts';
 import type { ExportFile } from '../engine/types.ts';
-import type { DeviceAudio, SavedFile } from './native.ts';
+import type { DeviceAudio, ExitInfo, SavedFile } from './native.ts';
 
 // Warstwa platformy dla artefaktu Claude. Ten sam interfejs co native.ts, podmieniana przez tools/artifact.mjs.
 
@@ -10,7 +10,7 @@ interface Downloads {
 interface ClaudeHost {
   use?(name: 'downloads'): Promise<Downloads>;
 }
-export type { DeviceAudio, SavedFile };
+export type { DeviceAudio, ExitInfo, SavedFile };
 export const isNative: boolean = false;
 export const host: 'android' | 'web' | 'claude' = 'claude';
 
@@ -99,3 +99,5 @@ export async function prepare() {
     // bez dostępu do pamięci aplikacja startuje z ustawieniami domyślnymi
   }
 }
+export function refreshRate(_high: boolean) {}
+export const exitInfo = async (): Promise<ExitInfo | null> => null;

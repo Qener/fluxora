@@ -30,6 +30,7 @@ Gest to `{type, id, x, y, speed, swirl, press, src, prog}`. Ponieważ wszystkie 
 | Studio | `src/engine/recording/` | Audio, Visual i Gesture Recorder, sesje wielościeżkowe, odtwarzacz, render, eksport. Opis: `NAGRYWANIE.md`. |
 | Ekran startowy | `src/ui/WelcomeScreen.tsx`, `ribbons.ts` | Osobne warstwy: wstęgi (jeden shader), znak, napis SVG, przycisk. Po wejściu znika z drzewa i zwalnia kontekst GPU. Do tego czasu symulacja stoi. |
 | Motyw powitalny | `src/engine/welcome-sound.ts` | Krople, powiew i rozkwit akordu we własnym AudioContext, więc poza nagraniem i looperem. Raz na uruchomienie. Zgodę daje `FluxoraNative.audioFocus`. |
+| Dobór mocy | `src/engine/device.ts`, `bench.ts` | Pomiar silnika daje poziom 0–3 osobno dla dźwięku i obrazu. Zacięcia, wolne klatki i awarie go obniżają, trzy spokojne uruchomienia podnoszą. |
 | Looper | `src/engine/looper.ts` | Pętla na żywo z warstwami. `toggle()` włącza i wyłącza, `dub()` dogrywa, `cancel()` porzuca bieżące nagranie. W nagraniu każda warstwa jest osobną ścieżką. |
 | Settings Manager | `src/engine/settings.ts` | Stan aplikacji, zdarzenia zmian, wymienny magazyn danych. |
 | UI Controller | `src/ui/controller.ts` | Stan aplikacji i akcje. Komponenty React w `src/ui/*.tsx` tylko go rysują. |
@@ -67,6 +68,8 @@ Gest to `{type, id, x, y, speed, swirl, press, src, prog}`. Ponieważ wszystkie 
 
 ## Android
 
+- Awarię silnika strony przejmuje `MainActivity.restart`. Aplikacja startuje od nowa, a `Device` obniża poziom.
+- Odświeżanie 90 i 120 Hz włącza się tylko na najwyższym poziomie mocy.
 - `MainActivity` ukrywa paski systemowe, rysuje pod wycięciem ekranu, wybiera najwyższe odświeżanie i przekazuje przycisk „wstecz” do aplikacji.
 - `RECORD_AUDIO` służy tylko do nagrywania sampli. Zgodę pokazuje WebView przy pierwszym użyciu.
 - Nie zmieniaj identyfikatora aplikacji, nazw baz i przedrostka pamięci: zależą od nich dane użytkowników.

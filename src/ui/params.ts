@@ -455,6 +455,7 @@ export const FEATURES = {
   view: 'Tryb zaawansowany',
   listen: 'Podgląd dźwięku',
   welcomeSound: 'Dźwięk powitalny',
+  report: 'Raport techniczny',
   welcomeAnim: 'Animacja startowa',
   mic: 'Nagrywanie mikrofonem',
   wizard: 'Kreator brzmienia',

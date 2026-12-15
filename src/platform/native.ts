@@ -10,6 +10,12 @@ export interface DeviceAudio {
   sampleRate: number;
   framesPerBuffer: number;
   webView: string;
+  model?: string;
+}
+/** renderer = padł sam silnik strony i aplikacja podniosła go od nowa. */
+export interface ExitInfo {
+  text: string;
+  renderer: boolean;
 }
 interface FluxoraNative {
   begin(o: { name: string; mime: string }): Promise<{ id: string }>;
@@ -19,6 +25,8 @@ interface FluxoraNative {
   share(o: { uri: string; mime: string; title: string }): Promise<void>;
   keepAwake(o: { on: boolean }): Promise<void>;
   deviceAudio(): Promise<DeviceAudio>;
+  refreshRate(o: { high: boolean }): Promise<void>;
+  exitInfo(): Promise<ExitInfo>;
   audioFocus(o: { on: boolean }): Promise<{ granted: boolean }>;
 }
 
@@ -98,3 +106,15 @@ export async function welcomeFocus(on: boolean): Promise<boolean> {
 }
 /** Czy to środowisko w ogóle pozwala nagrywać mikrofonem. */
 export const micAllowed = () => !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined';
+/** Pełne odświeżanie ekranu (90, 120 Hz) tylko na telefonach, które mają na nie zapas mocy. */
+export function refreshRate(high: boolean) {
+  if (isNative) plugin.refreshRate({ high }).catch(() => {});
+}
+export async function exitInfo(): Promise<ExitInfo | null> {
+  if (!isNative) return null;
+  try {
+    return await plugin.exitInfo();
+  } catch {
+    return null;
+  }
+}

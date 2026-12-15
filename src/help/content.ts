@@ -1261,13 +1261,13 @@ export const HELP: HelpBase = {
   ),
   power: c(
     'Ile głosów może grać naraz.',
-    'Oszczędna ogranicza Unison, składowe i ziarna. Maksymalna pozwala na gęste akordy z czterema warstwami.',
+    'Auto mierzy telefon i dobiera poziom, a przy zacięciach sam go obniża. Oszczędna ogranicza Unison, składowe, ziarna i długość pogłosu. Maksymalna pozwala na gęste akordy z czterema warstwami.',
     'Jeśli dźwięk trzeszczy, wybierz Oszczędną.',
     'Gdy zabraknie mocy, najstarsze wybrzmiewające nuty cichną wcześniej.'
   ),
   latency: c(
     'Wielkość bufora dźwięku.',
-    'Najniższe reaguje najszybciej, Stabilne lepiej znosi obciążenie.',
+    'Auto dobiera zapas do mocy telefonu. Najniższe reaguje najszybciej, Stabilne lepiej znosi obciążenie.',
     'Wybierz Stabilne, jeśli słychać przerwy.',
     'Zmiana działa po ponownym uruchomieniu. Słuchawki Bluetooth zawsze dodają opóźnienie.'
   ),
@@ -1288,6 +1288,12 @@ export const HELP: HelpBase = {
     'Aplikacja usuwa ciszę z brzegów, wyrównuje głośność i próbuje rozpoznać nutę.',
     'Wczytaj krótki dźwięk, przeciągnij brzegi na wykresie, włącz pętlę i dodaj efekt.',
     'Do 30 sekund, mono. Zostaje w pamięci tego urządzenia i w pliku sesji. Działają filtr, obwiednie, efekty i warstwy.'
+  ),
+  report: c(
+    'Krótki opis telefonu i ostatniej awarii.',
+    'Zawiera model, wersję WebView, kartę graficzną, zmierzoną moc i powód ostatniego zamknięcia. Nie ma w nim nagrań ani danych osobistych.',
+    'Jeśli aplikacja się zacina albo zamyka, skopiuj raport i wyślij go razem z opisem.',
+    'Raport trafia tylko do schowka. Aplikacja sama niczego nie wysyła.'
   ),
   welcomeSound: c(
     'Krótki motyw przy uruchomieniu aplikacji.',

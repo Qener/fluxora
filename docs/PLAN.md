@@ -1,6 +1,6 @@
 # FLUXORA: stan i plan
 
-## Działa w wersji 0.9.0
+## Działa w wersji 0.9.1
 
 - Instrument XY: wielodotyk, prędkość, kręcenie kółek, nacisk (gdy ekran go podaje), podtrzymanie nut.
 - Dziewięć technik syntezy, 140 instrumentów, do 4 warstw ze strefami, macierz modulacji, 9 trybów, 14 skal.
@@ -19,6 +19,7 @@
 
 Interfejs i silnik przetestowano w Chromium z emulacją ekranu telefonu. Na fizycznych urządzeniach trzeba zmierzyć:
 
+0. Wersja 0.9.1 na Redmi Note 13 Pro 5G: zacięcia dźwięku i awarie zgłoszone w 0.9.0. Przyczyny awarii nie znamy, dopóki nie będzie raportu z telefonu.
 1. Czas od dotyku do dźwięku. Najprościej nagrać stuknięcie i dźwięk drugim telefonem.
 2. Płynność obrazu oraz nagrzewanie po 10 minutach grania.
 3. Nagrywanie filmu: dostępność i format zależą od wersji WebView.

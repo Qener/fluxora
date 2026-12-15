@@ -41,7 +41,8 @@ export function WelcomeScreen() {
         cv.current,
         () => play.current?.getBoundingClientRect(),
         still,
-        () => app.welcome.level
+        () => app.welcome.level,
+        app.core.device.visual
       );
     let bloom: ReturnType<typeof setTimeout>;
     const flash = () => {

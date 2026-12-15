@@ -65,7 +65,8 @@ export function ribbons(
   cv: HTMLCanvasElement,
   play: () => DOMRect | undefined,
   still: boolean,
-  level: () => number = () => 0
+  level: () => number = () => 0,
+  tier = 3
 ): Ribbons | null {
   const gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, powerPreference: 'low-power' });
   if (!gl) return null;
@@ -87,7 +88,9 @@ export function ribbons(
   gl.bindAttribLocation(pr, 0, 'p');
   gl.vertexAttribPointer(gl.getAttribLocation(pr, 'p'), 2, gl.FLOAT, false, 0, 0);
   const U = Object.fromEntries(['R', 'T', 'G', 'S', 'B', 'K', 'A'].map((k) => [k, gl.getUniformLocation(pr, k)]));
-  let scale = 0.8;
+  // słabszy telefon: mniej pikseli od początku i najwyżej 60 klatek
+  let scale = [0.45, 0.6, 0.7, 0.8][tier];
+  const gap = tier > 2 ? 0 : tier ? 13 : 28;
   let raf = 0;
   let last = 0;
   let time = 7;
@@ -118,12 +121,16 @@ export function ribbons(
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
   const frame = (now: number) => {
+    if (gap && last && now - last < gap) {
+      raf = requestAnimationFrame(frame);
+      return;
+    }
     const dt = last ? now - last : 16;
     last = now;
     time += Math.min(dt, 120) / 1000;
     // telefon nie nadąża: mniej pikseli, ten sam ruch
     avg += (Math.min(dt, 120) - avg) * 0.08;
-    if (avg > 24 && scale > 0.5) {
+    if (avg > Math.max(24, gap * 1.5) && scale > 0.4) {
       scale *= 0.75;
       avg = 16;
       fit();
@@ -152,7 +159,9 @@ export function ribbons(
       cancelAnimationFrame(raf);
       removeEventListener('resize', size);
       document.removeEventListener('visibilitychange', visible);
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      // bez wymuszania utraty kontekstu: na części telefonów zamykało to cały proces grafiki
+      gl.deleteProgram(pr);
+      cv.width = cv.height = 1;
     }
   };
 }

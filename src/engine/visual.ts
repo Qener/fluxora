@@ -6,12 +6,13 @@ import { SH, N_SPLAT } from './shaders.ts';
 // Nie wie nic o Web Audio: dostaje dotyki, poziomy pasm i programy.
 
 export const QUALITY = {
+  mini: { sim: 72, dye: 256, iter: 7, part: 32, scale: 0.42, bloom: 3 },
   low: { sim: 96, dye: 384, iter: 10, part: 48, scale: 0.6, bloom: 4 },
   medium: { sim: 128, dye: 560, iter: 18, part: 80, scale: 0.85, bloom: 5 },
   high: { sim: 176, dye: 800, iter: 22, part: 120, scale: 1.1, bloom: 5 },
   ultra: { sim: 256, dye: 1100, iter: 24, part: 190, scale: 1.6, bloom: 6 }
 };
-const ORDER: Quality[] = ['low', 'medium', 'high', 'ultra'];
+const ORDER: Quality[] = ['mini', 'low', 'medium', 'high', 'ultra'];
 
 interface Tex {
   t: WebGLTexture;
@@ -508,7 +509,22 @@ export class VisualEngine {
     }
     return out.slice(0, N_SPLAT * 3);
   }
+  /** Najkrótszy odstęp klatek w ms: 0 = pełne odświeżanie ekranu. */
+  gap = 0;
+  /** Wołane, gdy jakość automatyczna musiała zejść niżej. */
+  onSlow?: () => void;
+  private faults = 0;
   frame(now: number, levels: Levels | null, bpm: number) {
+    if (this.gap && now - this.lastT < this.gap - 3) return;
+    try {
+      this.paint(now, levels, bpm);
+    } catch (e) {
+      // błąd sterownika grafiki nie może zatrzymać dźwięku
+      console.warn('obraz:', e);
+      if (++this.faults > 3) this.ok = this.on = false;
+    }
+  }
+  private paint(now: number, levels: Levels | null, bpm: number) {
     const raw = Math.min(0.1, (now - (this.lastT || now)) / 1000);
     this.lastT = now;
     if (this.frozen || !this.on || this.lost || !this.v || !raw || !this.resize()) return;
@@ -570,7 +586,7 @@ export class VisualEngine {
     this.pass('advect', dye.b, { u: vel.a, s: dye.a, k: Math.exp(-dt / (v.life * 0.42 * tail)) });
     dye.swap();
 
-    this.wt = Math.min(4, (this.wt || 0) + dt * 120);
+    this.wt = Math.min(2, (this.wt || 0) + dt * 120);
     const WP = new Float32Array(64),
       WA = new Float32Array(16),
       we = E.slice(0, 16);
@@ -655,17 +671,25 @@ export class VisualEngine {
     // tryb "Auto": schodzi poziom niżej, gdy klatki trwają zbyt długo
     this.avg += (Math.min(ms, 80) - this.avg) * 0.04;
     if (!this.auto || this.locked) return;
-    this.slow = this.avg > 24 ? this.slow + ms : 0;
+    this.slow = this.avg > Math.max(21, this.gap * 1.35) ? this.slow + ms : 0;
     const i = ORDER.indexOf(this.q);
-    if (this.slow > 1800 && i > 0) {
+    if (this.slow > 1100 && i === 0 && this.gap < 30) {
+      this.gap = 33;
+      this.slow = 0;
+      this.avg = 33;
+      this.onSlow?.();
+    } else if (this.slow > 1100 && i > 0) {
       this.q = ORDER[i - 1];
+      this.onSlow?.();
       this.slow = 0;
       this.avg = 16;
     }
   }
-  quality(q: QualitySetting, small: boolean) {
+  /** tier = moc telefonu (0–3); liczy się tylko przy jakości automatycznej. */
+  quality(q: QualitySetting, small: boolean, tier = 3) {
     this.auto = q === 'auto';
-    this.q = q === 'auto' ? (small ? 'medium' : 'high') : q;
+    this.q = q !== 'auto' ? q : tier > 2 ? (small ? 'medium' : 'high') : tier > 1 ? 'medium' : tier ? 'low' : 'mini';
+    this.gap = tier > 2 ? 0 : tier ? 16.6 : 33;
     this.slow = 0;
   }
   draw2d(E: Emission[], dt: number) {

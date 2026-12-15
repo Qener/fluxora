@@ -4,6 +4,8 @@ export class Transport {
   origin: number;
   private clockFn: () => number;
   private next = 0;
+  /** Zapas planowania w sekundach. */
+  ahead = 0.15;
   private steps: ((step: number, t: number) => void)[] = [];
 
   constructor(clock: () => number, bpm: number) {
@@ -40,7 +42,7 @@ export class Transport {
     // wołane co ok. 25 ms
     const now = this.clock();
     if (this.timeAt(this.next / 4) < now - 0.2) this.resync();
-    while (this.timeAt(this.next / 4) < now + 0.11) {
+    while (this.timeAt(this.next / 4) < now + this.ahead) {
       const t = this.timeAt(this.next / 4);
       for (const f of this.steps) f(this.next, t);
       this.next++;

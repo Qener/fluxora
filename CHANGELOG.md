@@ -1,5 +1,13 @@
 # Historia zmian
 
+## 0.9.1 (16.12.2026)
+
+- Aplikacja mierzy moc telefonu i sama dobiera dźwięk, obraz i bufor.
+- Znacznie mniejsze obciążenie na średnich i słabszych telefonach.
+- Gdy dźwięk zaczyna się zacinać, aplikacja od razu przechodzi na lżejsze ustawienia.
+- Po awarii silnika grafiki aplikacja wraca sama, z lżejszym obrazem.
+- Raport techniczny do skopiowania w Więcej → System.
+
 ## 0.9.0 (15.12.2026)
 
 - Pierwsza wersja przygotowana do publicznego udostępnienia.

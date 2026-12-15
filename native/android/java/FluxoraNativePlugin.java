@@ -1,11 +1,14 @@
 package pl.karlbyte.fluxora;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
 import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
@@ -28,6 +31,7 @@ import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -209,6 +213,40 @@ public class FluxoraNativePlugin extends Plugin {
         });
     }
 
+    /** Najwyższe odświeżanie tylko dla mocnych telefonów; pozostałe dostają 60 Hz i zapas mocy na dźwięk. */
+    @PluginMethod
+    public void refreshRate(PluginCall call) {
+        boolean high = Boolean.TRUE.equals(call.getBoolean("high", false));
+        getActivity().runOnUiThread(() -> {
+            MainActivity.setRefresh(getActivity(), high);
+            call.resolve();
+        });
+    }
+
+    /** Dlaczego aplikacja zamknęła się ostatnim razem: awaria silnika strony albo powód zapisany przez system. */
+    @PluginMethod
+    public void exitInfo(PluginCall call) {
+        SharedPreferences store = getContext().getSharedPreferences(MainActivity.STORE, Context.MODE_PRIVATE);
+        String renderer = store.getString(MainActivity.RENDERER, "");
+        store.edit().remove(MainActivity.RENDERER).apply();
+        StringBuilder text = new StringBuilder(renderer);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            ActivityManager manager = (ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE);
+            List<ApplicationExitInfo> exits = manager.getHistoricalProcessExitReasons(null, 0, 1);
+            if (!exits.isEmpty()) {
+                ApplicationExitInfo last = exits.get(0);
+                if (text.length() > 0) text.append("; ");
+                text.append("powód ").append(last.getReason()).append(", stan ").append(last.getStatus());
+                if (last.getDescription() != null) text.append(", ").append(last.getDescription());
+                text.append(", pamięć ").append(last.getRss() / 1024).append(" MB");
+            }
+        }
+        JSObject result = new JSObject();
+        result.put("text", text.toString());
+        result.put("renderer", !renderer.isEmpty());
+        call.resolve(result);
+    }
+
     private AudioFocusRequest welcomeFocus;
 
     /** Motyw powitalny: milczy przy wyciszonym telefonie i gdy gra inna aplikacja, a po sobie oddaje dźwięk. */
@@ -247,6 +285,7 @@ public class FluxoraNativePlugin extends Plugin {
         result.put("proAudio", pm.hasSystemFeature(PackageManager.FEATURE_AUDIO_PRO));
         result.put("sampleRate", number(audio.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)));
         result.put("framesPerBuffer", number(audio.getProperty(AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER)));
+        result.put("model", Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE);
         result.put("webView", web == null ? "brak danych" : web.versionName);
         call.resolve(result);
     }

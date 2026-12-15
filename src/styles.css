@@ -2004,3 +2004,14 @@ body.simple[data-density='large'] {
 .chips.base {
   margin-bottom: 10px;
 }
+
+/* --- słabsze telefony: bez rozmywania tła, które przy ruchomym obrazie kosztuje więcej niż sama symulacja --- */
+.lite {
+  --pan: rgba(10, 12, 18, 0.93);
+}
+.lite #dock,
+.lite #deck,
+.lite #panel {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}

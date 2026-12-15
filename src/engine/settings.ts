@@ -96,7 +96,7 @@ export class SettingsManager extends Emitter<{ change: string }> {
       welcomeAnim: true,
       pinVis: false,
       panel: 0.5,
-      latency: 'interactive',
+      latency: 'auto',
       film: false,
       dirty: false
     } as Omit<AppState, 'layer' | 'patch'>;

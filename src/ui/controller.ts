@@ -15,7 +15,17 @@ import type { HelpId } from '../help/content.ts';
 import { clamp, Emitter, pick } from '../engine/util.ts';
 import { VisualEngine } from '../engine/visual.ts';
 import { WelcomeSound } from '../engine/welcome-sound.ts';
-import { type SavedFile, keepAwake, saveFile, shareFile, welcomeFocus } from '../platform/native.ts';
+import {
+  type ExitInfo,
+  type SavedFile,
+  deviceAudio,
+  exitInfo,
+  keepAwake,
+  refreshRate,
+  saveFile,
+  shareFile,
+  welcomeFocus
+} from '../platform/native.ts';
 
 // Sterownik aplikacji: łączy silnik z interfejsem React. Komponenty tylko rysują jego stan i wołają metody.
 
@@ -102,6 +112,8 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
   toastText = '';
   saved: SavedFile | null = null;
   saving: { name: string; p: number } | null = null;
+  /** Powód ostatniego zamknięcia według systemu Android. */
+  exit: ExitInfo | null = null;
   private toastTimer?: ReturnType<typeof setTimeout>;
 
   constructor(canvas: HTMLCanvasElement, stage: HTMLElement) {
@@ -111,8 +123,31 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     this.lib = new Library(storage);
     this.settings = new SettingsManager(storage, this.lib);
     this.visual = new VisualEngine(canvas, this.small);
-    this.visual.quality(this.settings.state.quality, this.small);
     this.core = new FluxoraCore(this.settings, this.visual, storage);
+    const { device } = this.core;
+    this.core.busy = () =>
+      this.fingers.size > 0 || ['waiting', 'playing'].includes(this.welcome.state) || this.micFrom !== null;
+    this.visual.onSlow = () => {
+      if (this.state.quality === 'auto') device.slowVisual();
+    };
+    let shown = -1;
+    device.onChange = () => {
+      // obraz zwalnia sam z siebie, więc poziom z urządzenia może go tylko zmienić, gdy naprawdę jest inny
+      if (shown === device.visual) return;
+      shown = device.visual;
+      document.body.classList.toggle('lite', shown < 3);
+      this.visual.quality(this.state.quality, this.small, shown);
+      refreshRate(shown > 2);
+    };
+    device.onChange();
+    device.alive(!document.hidden);
+    addEventListener('pagehide', () => device.alive(false));
+    void exitInfo().then((e) => {
+      this.exit = e;
+      // zamknięcie całego procesu widzi tylko system: strona mogła nie zdążyć nic zapisać
+      if (e?.renderer && !device.crashed) device.crash();
+      device.onChange?.();
+    });
     this.gestures = new GestureEngine(stage);
 
     this.core.onFreeze = () => this.gestures.releaseAll();
@@ -180,6 +215,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
 
   private onVisibility() {
     const ac = this.core.audio?.ac as AudioContext | undefined;
+    this.core.device.alive(!document.hidden);
     if (document.hidden) {
       this.gestures.releaseAll();
       this.studio.pause();
@@ -272,6 +308,31 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
       if (this.tutorFrom.size > 1) this.passTutor();
     } else if (from && (this.tutor === 0 ? Math.abs(g.x - from.x) > 0.3 : Math.abs(g.y - from.y) > 0.2))
       this.passTutor();
+  }
+
+  /** Opis telefonu i ostatniej awarii do wysłania twórcy. Bez nagrań i danych osobistych. */
+  async report() {
+    const d = this.core.device.info;
+    const ac = this.core.audio?.ac as AudioContext | undefined;
+    const a = await deviceAudio();
+    return [
+      `FLUXORA ${__APP_VERSION__}`,
+      `Telefon: ${a?.model ?? navigator.userAgent}`,
+      `WebView: ${a?.webView ?? '-'}, rdzenie: ${navigator.hardwareConcurrency}, ekran: ${innerWidth}x${innerHeight} @${devicePixelRatio}`,
+      `Grafika: ${this.visual.renderer}, jakość: ${this.visual.q}, odstęp: ${this.visual.gap}`,
+      `Pomiar: ${d.bench}, poziom: dźwięk ${d.audio}, obraz ${d.visual}, najwyższy ${d.top}`,
+      `Bufor: ${ac ? Math.round((ac.baseLatency + (ac.outputLatency || 0)) * 1000) : '-'} ms, zacięcia: ${this.core.watch.total}`,
+      `Awarie: ${d.crashes}, ostatnie zamknięcie: ${this.exit?.text || '-'}`
+    ].join('\n');
+  }
+  async copyReport() {
+    const text = await this.report();
+    try {
+      await navigator.clipboard.writeText(text);
+      this.toast('Skopiowano. Wklej w wiadomości');
+    } catch {
+      this.toast('Nie udało się skopiować');
+    }
   }
 
   // --- nawigacja ---
@@ -455,7 +516,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     if (keep) this.settings.set('panel', this.state.panel);
   }
   quality(q: QualitySetting) {
-    this.visual.quality(q, this.small);
+    this.visual.quality(q, this.small, this.core.device.visual);
     this.settings.set('quality', q);
   }
   hold(on: boolean) {

@@ -426,6 +426,7 @@ export function SetupTab() {
           label="Opóźnienie"
           value={s.latency}
           options={[
+            ['auto', 'Auto'],
             ['interactive', 'Najniższe'],
             ['balanced', 'Stabilne']
           ]}
@@ -485,12 +486,22 @@ export function SetupTab() {
         )}
         <dt>Grafika</dt>
         <dd>{app.visual.renderer}</dd>
+        <dt>Poziom telefonu</dt>
+        <dd>
+          dźwięk {app.core.device.audio + 1}/4, obraz {app.core.device.visual + 1}/4
+        </dd>
         <dt>Wersja</dt>
         <dd>
           FLUXORA {__APP_VERSION__}
           {host === 'claude' ? ', artefakt' : ''}, karlbyte
         </dd>
       </dl>
+      <div className="bar">
+        <Button className="grow" onClick={() => void app.copyReport()}>
+          Skopiuj raport dla twórcy
+        </Button>
+        <Info topic="report" name="Raport techniczny" />
+      </div>
     </>
   );
 }

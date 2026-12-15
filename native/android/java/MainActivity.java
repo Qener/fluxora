@@ -1,11 +1,15 @@
 package pl.karlbyte.fluxora;
 
+import android.app.Activity;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Display;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
@@ -13,9 +17,13 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
 
-/** Pełny ekran, najwyższe odświeżanie, dźwięk bez blokady autoodtwarzania i obsługa „wstecz". */
+/** Pełny ekran, odświeżanie dobrane do telefonu, powrót po awarii, dźwięk bez blokady autoodtwarzania i obsługa „wstecz". */
 public class MainActivity extends BridgeActivity {
+
+    static final String STORE = "fluxora";
+    static final String RENDERER = "renderer";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -28,10 +36,17 @@ public class MainActivity extends BridgeActivity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             attrs.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
-        attrs.preferredDisplayModeId = fastestMode();
         getWindow().setAttributes(attrs);
 
         if (bridge != null) {
+            bridge.addWebViewListener(
+                new WebViewListener() {
+                    @Override
+                    public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                        return restart(detail);
+                    }
+                }
+            );
             WebView web = bridge.getWebView();
             web.setOverScrollMode(View.OVER_SCROLL_NEVER);
             web.getSettings().setMediaPlaybackRequiresUserGesture(false);
@@ -69,15 +84,44 @@ public class MainActivity extends BridgeActivity {
         bars.hide(WindowInsetsCompat.Type.systemBars());
     }
 
-    /** Tryb ekranu o bieżącej rozdzielczości i najwyższym odświeżaniu (90, 120 Hz). */
-    private int fastestMode() {
-        Display display = getWindowManager().getDefaultDisplay();
-        Display.Mode best = display.getMode();
+    /**
+     * Silnik strony padł (brak pamięci albo błąd sterownika grafiki). Bez tej obsługi Android zamyka całą aplikację.
+     * Uruchamiamy ekran od nowa, a JavaScript startuje z lżejszymi ustawieniami. Trzecia awaria w ciągu minuty
+     * kończy próby, żeby telefon nie wpadł w pętlę.
+     */
+    private boolean restart(RenderProcessGoneDetail detail) {
+        SharedPreferences store = getSharedPreferences(STORE, MODE_PRIVATE);
+        long now = System.currentTimeMillis();
+        boolean fresh = now - store.getLong("firstCrash", 0) > 60_000;
+        int count = fresh ? 1 : store.getInt("crashes", 0) + 1;
+        SharedPreferences.Editor edit = store.edit().putInt("crashes", count);
+        if (fresh) edit.putLong("firstCrash", now);
+        edit.putString(RENDERER, detail.didCrash() ? "awaria silnika strony" : "system zabrał pamięć").commit();
+        if (count > 2) return false;
+        Intent intent = new Intent(this, MainActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
+        return true;
+    }
+
+    /** Odświeżanie przy bieżącej rozdzielczości: najwyższe albo najbliższe 60 Hz. */
+    static void setRefresh(Activity activity, boolean high) {
+        Display display = activity.getWindowManager().getDefaultDisplay();
+        Display.Mode now = display.getMode();
+        Display.Mode best = now;
         for (Display.Mode mode : display.getSupportedModes()) {
             boolean sameSize =
-                mode.getPhysicalWidth() == best.getPhysicalWidth() && mode.getPhysicalHeight() == best.getPhysicalHeight();
-            if (sameSize && mode.getRefreshRate() > best.getRefreshRate()) best = mode;
+                mode.getPhysicalWidth() == now.getPhysicalWidth() && mode.getPhysicalHeight() == now.getPhysicalHeight();
+            if (!sameSize) continue;
+            boolean better = high
+                ? mode.getRefreshRate() > best.getRefreshRate()
+                : Math.abs(mode.getRefreshRate() - 60f) < Math.abs(best.getRefreshRate() - 60f);
+            if (better) best = mode;
         }
-        return best.getModeId();
+        WindowManager.LayoutParams attrs = activity.getWindow().getAttributes();
+        if (attrs.preferredDisplayModeId == best.getModeId()) return;
+        attrs.preferredDisplayModeId = best.getModeId();
+        activity.getWindow().setAttributes(attrs);
     }
 }

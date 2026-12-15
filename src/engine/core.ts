@@ -1,7 +1,9 @@
 import type { GestureEvent, Mapped, Program, Scene, KeyValueStorage } from './types.ts';
 import type { SettingsManager } from './settings.ts';
 import type { VisualEngine } from './visual.ts';
-import { AudioEngine } from './audio.ts';
+import { AudioEngine, type PowerLevel } from './audio.ts';
+import { guess, measure } from './bench.ts';
+import { Device, GlitchWatch } from './device.ts';
 import { MappingEngine } from './mapping.ts';
 import { Transport } from './transport.ts';
 import { Looper } from './looper.ts';
@@ -19,6 +21,10 @@ export class FluxoraCore {
   looper: Looper;
   studio: Studio;
   auto: AutoPlayer;
+  readonly device: Device;
+  readonly watch = new GlitchWatch();
+  /** Dźwięk czeka na chwilę ciszy, żeby wystartować z większym buforem. */
+  private rebuild = false;
   frozen = false;
   scene: Scene | null = null;
   onLive?: (ev: GestureEvent, m: Mapped) => void;
@@ -27,6 +33,8 @@ export class FluxoraCore {
 
   constructor(settings: SettingsManager, visual: VisualEngine, storage: KeyValueStorage) {
     this.settings = settings;
+    this.device = new Device(storage);
+    if (!this.device.measured) this.device.guess(guess());
     this.visual = visual;
     this.mapping = new MappingEngine();
     this.audio = null;
@@ -49,9 +57,18 @@ export class FluxoraCore {
       this.resume();
       return;
     }
-    const ac = new AudioContext({ latencyHint: this.settings.state.latency });
     const was = this.auto.on;
     this.auto.stop();
+    this.open();
+    if (was) this.auto.start(this.auto.relax);
+  }
+  /** Bufor dźwięku: im słabszy telefon, tym większy zapas przed zacięciem. */
+  get latency(): AudioContextLatencyCategory | number {
+    const l = this.settings.state.latency;
+    return l === 'auto' ? ([0.12, 0.07, 0.035, 'interactive'] as const)[this.device.audio] : l;
+  }
+  private open() {
+    const ac = new AudioContext({ latencyHint: this.latency });
     this.audio = new AudioEngine(ac);
     this.setPower();
     ac.resume();
@@ -59,12 +76,61 @@ export class FluxoraCore {
     this.transport.resync();
     this.audio.apply(this.settings.state);
     this.studio.audio.prepare(ac);
-    if (was) this.auto.start(this.auto.relax);
+    this.watch.reset();
   }
-  /** Budżet głosów: „Auto” wybiera oszczędniejszy na telefonach z małą liczbą rdzeni. */
+  /** Moc dźwięku: „Auto” bierze poziom zmierzony na tym telefonie. */
   setPower() {
     const p = this.settings.state.power;
-    this.audio?.power(p === 'auto' ? ((navigator.hardwareConcurrency || 4) >= 8 ? 'normal' : 'eco') : p);
+    this.audio?.power(p === 'auto' ? (['mini', 'eco', 'mid', 'normal'] as PowerLevel[])[this.device.audio] : p);
+  }
+  /** Pełny pomiar telefonu: raz na uruchomienie, gdy nic nie gra i nikt nie dotyka ekranu. */
+  private still = 0;
+  private tested = false;
+  busy: () => boolean = () => false;
+  private probe() {
+    if (this.tested || document.hidden) return;
+    if (this.busy() || (this.audio && !this.quiet) || this.auto.on || this.looper.state === 'play') {
+      this.still = 0;
+      return;
+    }
+    if (++this.still < 100) return;
+    this.tested = true;
+    void measure(this.settings.lib)
+      .then((x) => {
+        this.device.bench(x);
+        this.setPower();
+      })
+      .catch(() => {});
+  }
+  /** Telefon nie nadąża: lżejszy dźwięk od zaraz, a większy bufor przy najbliższej ciszy. */
+  private guard() {
+    const ac = this.audio?.ac as (AudioContext & { playbackStats?: { underrunEvents?: number } }) | undefined;
+    if (!ac || ac.state !== 'running' || document.hidden) return this.watch.reset();
+    const u = ac.playbackStats?.underrunEvents;
+    if (this.watch.check(ac.currentTime, performance.now() / 1000, typeof u === 'number' ? u : undefined)) {
+      this.device.slowAudio();
+      this.setPower();
+      this.rebuild = this.settings.state.latency === 'auto';
+    }
+    if (this.rebuild && this.quiet) {
+      this.rebuild = false;
+      const beat = this.transport.beat;
+      this.open();
+      // pętla i metronom idą dalej od tego samego miejsca
+      this.transport.origin = this.transport.clock() - (beat * 60) / this.transport.bpm;
+      this.transport.resync();
+      this.render();
+      void ac.close().catch(() => {});
+    }
+  }
+  private get quiet() {
+    const a = this.audio!;
+    return (
+      !a.voices.size &&
+      this.studio.mode === 'idle' &&
+      this.studio.player.state !== 'play' &&
+      this.looper.state !== 'rec'
+    );
   }
   resume() {
     const a = this.audio?.ac as AudioContext | undefined;
@@ -143,11 +209,13 @@ export class FluxoraCore {
     );
   }
   tick() {
-    if (this.frozen) return;
+    if (this.frozen) return this.watch.reset();
+    this.guard();
+    this.probe();
     this.studio.tick();
     this.transport.tick();
     this.looper.tick();
     this.auto.tick();
-    this.audio?.tick();
+    this.audio?.tick(this.device.audio > 1 ? 0.1 : 0.2);
   }
 }

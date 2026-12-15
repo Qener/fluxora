@@ -19,7 +19,9 @@ export class EffectsEngine {
   mute: GainNode;
   /** Render offline: zmiana pogłosu bez opóźnienia. */
   instant = false;
-  private conv: { c: ConvolverNode; g: GainNode }[];
+  private conv: { c: ConvolverNode; g: GainNode; on: boolean }[];
+  private pre!: AudioNode;
+  private longest = 12;
   private ci = 0;
   private steps!: WaveShaperNode;
   private levelsN = 0;
@@ -151,9 +153,10 @@ export class EffectsEngine {
     this.conv = [0, 1].map(() => {
       const c = ac.createConvolver(),
         g = G(0);
-      pd.connect(c).connect(g).connect(this.sum);
-      return { c, g };
+      c.connect(g).connect(this.sum);
+      return { c, g, on: false };
     });
+    this.pre = pd;
     this.ci = 0;
     this.revT = 0;
 
@@ -221,6 +224,8 @@ export class EffectsEngine {
     return b;
   }
   apply(fx: Fx, bpm: number) {
+    this.fxNow = fx;
+    this.bpmNow = bpm;
     const n = this.n,
       to = this.to.bind(this);
     to(n.hp.frequency, fx.hp);
@@ -247,9 +252,14 @@ export class EffectsEngine {
     to(n.et.delayTime, fx.echoT, 0.15);
     to(n.efb.gain, Math.min(0.75, fx.echoFb) * 1.15);
     to(n.rev.gain, fx.rev * 1.5);
-    if (Math.abs(fx.revT - this.revT) > 0.05) {
+    const time = Math.min(this.longest, fx.revT);
+    if (fx.rev < 0.005) {
+      // bez pogłosu splot nie liczy się wcale
       clearTimeout(this.rt);
-      const f = () => this.swap(fx.revT);
+      if (this.revT) this.rt = setTimeout(() => this.rest(), 1500);
+    } else if (Math.abs(time - this.revT) > 0.05) {
+      clearTimeout(this.rt);
+      const f = () => this.swap(time);
       if (this.revT && !this.instant) this.rt = setTimeout(f, 180);
       else f();
     }
@@ -260,9 +270,35 @@ export class EffectsEngine {
     const a = this.conv[this.ci],
       b = this.conv[this.ci ^ 1];
     a.c.buffer = this.impulse(sec);
+    this.wire(a, true);
     this.to(a.g.gain, 1, 0.12);
     this.to(b.g.gain, 0, 0.12);
+    // wyciszona kopia przestaje liczyć: dwa sploty naraz to jedna trzecia kosztu całego dźwięku
+    if (this.instant) this.wire(b, false);
+    else {
+      clearTimeout(this.idle);
+      this.idle = setTimeout(() => this.conv[this.ci] === a && this.wire(b, false), 900);
+    }
   }
+  private idle?: ReturnType<typeof setTimeout>;
+  private wire(x: { c: ConvolverNode; on: boolean }, on: boolean) {
+    if (x.on === on) return;
+    x.on = on;
+    if (on) this.pre.connect(x.c);
+    else this.pre.disconnect(x.c);
+  }
+  private rest() {
+    this.revT = 0;
+    for (const x of this.conv) this.wire(x, false);
+  }
+  /** Najdłuższy dozwolony pogłos: na słabszym telefonie krótszy. */
+  limitRoom(max: number) {
+    if (max === this.longest) return;
+    this.longest = max;
+    this.fxNow && this.apply(this.fxNow, this.bpmNow);
+  }
+  private fxNow?: Fx;
+  private bpmNow = 100;
   levels(): Levels {
     // pasma 0..1 dla Visual Engine
     const a = this.analyser,
