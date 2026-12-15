@@ -4,12 +4,15 @@ import type {
   EventKind,
   GestureEvent,
   NoteEvent,
+  Perf,
   Program,
   Scene,
   Session,
   Snapshot,
   Track
 } from '../types.ts';
+
+import { perfOf } from '../sound.ts';
 
 // Model sesji: nieniszczący projekt wielościeżkowy. Bez DOM i audio.
 // Wykonanie (gesty) jest oddzielone od instrumentu, dlatego brzmienie można zmienić po nagraniu.
@@ -57,7 +60,18 @@ export function progFor(s: Session, t: Track, i: number): Program {
   let cache = resolved.get(ins);
   if (!cache) resolved.set(ins, (cache = new Map()));
   let r = cache.get(p);
-  if (!r) cache.set(p, (r = { name: ins.name, patch: ins.patch, pal: ins.pal, tonal: p.tonal }));
+  if (!r)
+    cache.set(
+      p,
+      (r = {
+        name: ins.name,
+        patch: ins.patch,
+        layers: ins.layers,
+        perf: ins.perf ?? perfOf(p),
+        pal: ins.pal ?? p.pal,
+        tonal: p.tonal
+      })
+    );
   return r;
 }
 
@@ -116,8 +130,8 @@ export function sceneAt(s: Session, scene: Scene | null, a: Automation): Scene {
       Object.assign(n, { [group]: { ...n[group], [key]: a.v } });
   }
   if (s.master) {
-    n.fx = s.master.fx;
-    n.vis = s.master.vis;
+    if (s.master.fx) n.fx = s.master.fx;
+    if (s.master.vis) n.vis = s.master.vis;
   }
   return n;
 }
@@ -133,13 +147,16 @@ export const toEvent = (x: TimelineNote, s: Session): GestureEvent & { prog: Pro
   y: x.e[4],
   speed: x.e[5],
   swirl: x.e[6],
-  press: x.e[7]
+  press: x.e[7],
+  finger: x.e[9] ?? 0
 });
 
 /** Pełne ćwierćnuty, a przy pulsach pełne takty: siatka rytmiczna nie przeskakuje na końcu pętli. */
 export function loopLength(s: Session) {
   const beat = 60 / s.bpm;
-  const gated = s.progs.some((p) => p.patch.gate) || s.tracks.some((t) => t.instrument?.patch.gate);
+  const gated =
+    s.progs.some((p) => perfOf(p).gate) ||
+    s.tracks.some((t) => t.instrument && (t.instrument.perf ?? (t.instrument.patch as Partial<Perf>)).gate);
   const n = gated ? s.meter : 1;
   return Math.max(1, Math.ceil(s.dur / beat / n - 0.04)) * n * beat;
 }

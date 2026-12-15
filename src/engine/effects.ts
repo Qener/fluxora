@@ -21,6 +21,8 @@ export class EffectsEngine {
   instant = false;
   private conv: { c: ConvolverNode; g: GainNode }[];
   private ci = 0;
+  private steps!: WaveShaperNode;
+  private levelsN = 0;
   private revT = 0;
   private rt?: ReturnType<typeof setTimeout>;
   private buf?: Uint8Array<ArrayBuffer>;
@@ -72,10 +74,28 @@ export class EffectsEngine {
     n.lp.connect(n.pre).connect(sh).connect(n.dirty).connect(bus);
 
     // chorus: dwie modulowane linie rozłożone w stereo
+    // redukcja rozdzielczości: schodkowa krzywa w równoległej ścieżce
+    n.cClean = G(1);
+    n.cDirty = G(0);
+    this.steps = ac.createWaveShaper();
+    const mid = G();
+    bus.connect(n.cClean).connect(mid);
+    bus.connect(this.steps).connect(n.cDirty).connect(mid);
+
     const dry = (n.dry = G());
-    bus.connect(dry);
+    // phaser: cztery filtry wszechprzepustowe z wolnym LFO, zmieszane z sygnałem czystym
+    n.ph = G(0);
+    let ap: AudioNode = n.ph;
+    for (const hz of [420, 780, 1500, 2700]) {
+      const a = F('allpass', hz, 0.6);
+      L(0.27, 1300, a.detune);
+      ap = ap.connect(a);
+    }
+    mid.connect(n.ph);
+    ap.connect(dry);
+    mid.connect(dry);
     n.cho = G(0);
-    bus.connect(n.cho);
+    mid.connect(n.cho);
     [
       [0.013, 0.6, -0.9],
       [0.021, 0.83, 0.9]
@@ -168,19 +188,34 @@ export class EffectsEngine {
     p.cancelScheduledValues(t);
     p.setTargetAtTime(v, t, tc);
   }
+  /** Ostatnie pogłosy zostają w pamięci: zmiana zestawu nie liczy ich od nowa w trakcie gry. */
+  private rooms = new Map<string, AudioBuffer>();
   impulse(sec: number) {
+    const key = sec.toFixed(1),
+      old = this.rooms.get(key);
+    if (old) return old;
+    const b = this.room(sec);
+    if (this.rooms.size > 5) this.rooms.delete(this.rooms.keys().next().value!);
+    this.rooms.set(key, b);
+    return b;
+  }
+  private room(sec: number) {
     const ac = this.ac,
       sr = ac.sampleRate,
       len = Math.floor(sr * sec),
       b = ac.createBuffer(2, len, sr);
     for (let ch = 0; ch < 2; ch++) {
       const d = b.getChannelData(ch);
-      let lp = 0;
+      const fall = Math.exp(-6.2 / len),
+        rise = sr * 0.006;
+      let lp = 0,
+        e = 1,
+        k = 0;
       for (let i = 0; i < len; i++) {
-        const u = i / len,
-          k = 0.75 * (1 - u) ** 1.5 + 0.06;
+        if (!(i & 63)) k = 0.75 * (1 - i / len) ** 1.5 + 0.06;
         lp += k * (Math.random() * 2 - 1 - lp);
-        d[i] = lp * Math.exp(-6.2 * u) * Math.min(1, i / (sr * 0.006));
+        d[i] = lp * e * (i < rise ? i / rise : 1);
+        e *= fall;
       }
     }
     return b;
@@ -193,15 +228,24 @@ export class EffectsEngine {
     to(n.clean.gain, 1 - fx.drive * 0.9);
     to(n.pre.gain, 1 + fx.drive ** 1.5 * 16);
     to(n.dirty.gain, fx.drive > 0.01 ? (fx.drive * 0.42) / (1 + fx.drive * 0.6) : 0);
+    const crush = fx.crush || 0,
+      levels = Math.round(2 ** (8 - crush * 6.2));
+    to(n.cClean.gain, crush > 0.01 ? Math.max(0, 1 - crush * 1.4) : 1);
+    to(n.cDirty.gain, crush > 0.01 ? Math.min(1, crush * 1.4) : 0);
+    if (crush > 0.01 && levels !== this.levelsN) {
+      this.levelsN = levels;
+      this.steps.curve = curve((x) => Math.round(x * levels) / levels);
+    }
+    to(n.ph.gain, (fx.phas || 0) * 0.95);
     to(n.cho.gain, fx.chorus * 0.75);
     to(n.del.gain, fx.delay * 0.85);
     const t = Math.min(2.9, (fx.delDiv * 60) / bpm);
     to(n.dl.delayTime, t, 0.12);
     to(n.dr.delayTime, t, 0.12);
-    to(n.dfb.gain, fx.delFb * 0.92);
+    to(n.dfb.gain, Math.min(0.9, fx.delFb) * 0.92);
     to(n.echo.gain, fx.echo * 0.85);
     to(n.et.delayTime, fx.echoT, 0.15);
-    to(n.efb.gain, fx.echoFb * 1.15);
+    to(n.efb.gain, Math.min(0.75, fx.echoFb) * 1.15);
     to(n.rev.gain, fx.rev * 1.5);
     if (Math.abs(fx.revT - this.revT) > 0.05) {
       clearTimeout(this.rt);

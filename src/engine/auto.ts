@@ -1,6 +1,7 @@
 import type { SonicCore } from './core.ts';
 import type { Program } from './types.ts';
 import { clamp, lerp, pick, rnd } from './util.ts';
+import { perfOf } from './sound.ts';
 import { INSET } from './mapping.ts';
 // Auto Player: gra "palcami-duchami" przez to samo wejście co człowiek, więc obraz i dźwięk powstają identycznie.
 
@@ -109,7 +110,7 @@ export class AutoPlayer {
       this.nextPad += len;
       if (this.chord % 8 === 0) this.seqc = pick(PROG);
       this.root = root;
-      for (const k of pr.patch.gate ? [0] : [0, n > 5 ? 4 : 3]) {
+      for (const k of perfOf(pr).gate ? [0] : [0, n > 5 ? 4 : 3]) {
         const d = root + k;
         if (d <= N)
           this.add({
@@ -123,7 +124,7 @@ export class AutoPlayer {
       }
     }
     if (b >= this.nextMel) {
-      const step = R ? pick([2, 3, 4]) : pick(pr.patch.gate ? [2, 2, 4] : [0.5, 1, 1, 1.5, 2, 2]);
+      const step = R ? pick([2, 3, 4]) : pick(perfOf(pr).gate ? [2, 2, 4] : [0.5, 1, 1, 1.5, 2, 2]);
       this.nextMel += step;
       if (Math.random() < (R ? 0.7 : 0.78)) {
         const tones = [0, 2, 4].map((k) => ((this.root || 0) + k) % n);

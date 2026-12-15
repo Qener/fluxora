@@ -1,4 +1,4 @@
-// Nakłada kod i zasoby Sonic Flow na projekt wygenerowany przez „npx cap add android".
+// Nakłada kod i zasoby FLUXORA na projekt wygenerowany przez „npx cap add android".
 // Folder android/ powstaje przy każdej kompilacji, więc nie trzeba trzymać go w repozytorium.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -25,6 +25,17 @@ if (!xml.includes('hardwareAccelerated')) {
   );
   writeFileSync(manifest, xml);
 }
+
+// Mikrofon służy wyłącznie do nagrywania własnych sampli. System pyta o zgodę przy pierwszym użyciu.
+for (const name of ['RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS'])
+  if (!xml.includes(`android.permission.${name}"`))
+    xml = xml.replace('</manifest>', `    <uses-permission android:name="android.permission.${name}" />\n</manifest>`);
+if (!xml.includes('android.hardware.microphone'))
+  xml = xml.replace(
+    '</manifest>',
+    '    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n</manifest>'
+  );
+writeFileSync(manifest, xml);
 
 const gradle = join('android/app/build.gradle');
 const build = readFileSync(gradle, 'utf8');

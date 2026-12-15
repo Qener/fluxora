@@ -1,8 +1,10 @@
-import type { AppState, KeyValueStorage, Program, Snapshot, SoundSet } from './types.ts';
-import type { PresetManager } from './presets.ts';
-import { Emitter, clone } from './util.ts';
-import { MODES } from './presets.ts';
-// Settings Manager: jedno źródło prawdy + trwały zapis. Storage można podmienić (np. Capacitor Preferences).
+import { Library } from './library/index.ts';
+import { BASE_FX, BASE_LAYER, BASE_PATCH, BASE_PERF, BASE_VIS } from './sound.ts';
+import { type MacroId, setMacro } from './macros.ts';
+import type { AppState, Fx, KeyValueStorage, Layer, Patch, Perf, Program, SoundSet, Tonal, Vis } from './types.ts';
+import { clone, Emitter } from './util.ts';
+
+// Settings Manager: jedno źródło prawdy + trwały zapis + historia zmian zestawu.
 
 export class LocalStorageAdapter implements KeyValueStorage {
   private p: string;
@@ -28,25 +30,56 @@ export class LocalStorageAdapter implements KeyValueStorage {
   }
 }
 
-/** Klucze zapamiętywane między uruchomieniami. */
-const KEEP: (keyof AppState)[] = ['bpm', 'master', 'quality', 'guides', 'tonal', 'latency'];
+/** Ustawienia aplikacji zapamiętywane osobno od brzmienia. */
+const PREFS = [
+  'master',
+  'quality',
+  'guides',
+  'latency',
+  'density',
+  'panel',
+  'power',
+  'ui',
+  'taught',
+  'preview',
+  'pinVis',
+  'welcomeSound',
+  'welcomeAnim',
+  'sound'
+] as const;
+const SOUND = ['layers', 'perf', 'fx', 'vis', 'mode', 'rack', 'theme', 'presetId', 'tonal', 'bpm'] as const;
+export const MAX_LAYERS = 4;
 
 export class SettingsManager extends Emitter<{ change: string }> {
   private storage: KeyValueStorage;
-  private presets: PresetManager;
+  readonly lib: Library;
   state: AppState;
   prog!: Program;
   private tm?: ReturnType<typeof setTimeout>;
+  private past: SoundSet[] = [];
+  private base?: SoundSet;
+  private future: SoundSet[] = [];
 
-  constructor(storage: KeyValueStorage, presets: PresetManager) {
+  constructor(storage: KeyValueStorage, lib: Library) {
     super();
     this.storage = storage;
-    this.presets = presets;
-    const s = storage.get<Partial<AppState>>('settings', {});
-    this.state = {
-      ...presets.load(presets.find(s.presetId) ? s.presetId : 'aurora')!,
-      tonal: { root: 9, scale: 'lydian', oct: 3, octs: 2 },
-      bpm: 104,
+    this.lib = lib;
+    const tonal: Tonal = { root: 9, scale: 'lydian', oct: 3, octs: 2 };
+    const old = storage.get<Partial<AppState>>('settings', {});
+    const kept = storage.get<SoundSet | null>('sound', null);
+    const start =
+      kept?.layers?.length && kept.perf && kept.fx && kept.vis
+        ? this.complete(kept)
+        : this.lib.load(old.presetId && lib.name(old.presetId) ? old.presetId : 'aurora', {
+            tonal: { ...tonal, ...old.tonal },
+            bpm: old.bpm ?? 104
+          })!;
+    // Skala i tempo wybrane w starszej wersji są ważniejsze niż te z zestawu.
+    if (!kept && old.tonal) Object.assign(start.tonal, old.tonal);
+    if (!kept && old.bpm) start.bpm = old.bpm;
+    const state = {
+      ...start,
+      sel: 0,
       master: 0.8,
       metro: false,
       sound: true,
@@ -54,60 +87,210 @@ export class SettingsManager extends Emitter<{ change: string }> {
       hold: false,
       guides: true,
       quality: 'auto',
+      power: 'auto',
+      density: 'compact',
+      ui: 'simple',
+      taught: false,
+      preview: true,
+      welcomeSound: true,
+      welcomeAnim: true,
+      pinVis: false,
+      panel: 0.5,
       latency: 'interactive',
       film: false,
       dirty: false
-    };
-    if (this.state.scale) this.state.tonal.scale = this.state.scale;
-    for (const k of KEEP)
-      if (s[k] !== undefined)
-        Object.assign(this.state, { [k]: k === 'tonal' ? { ...this.state.tonal, ...s.tonal } : s[k] });
+    } as Omit<AppState, 'layer' | 'patch'>;
+    Object.defineProperties(state, {
+      layer: { enumerable: true, get: () => state.layers[state.sel] ?? state.layers[0] },
+      patch: { enumerable: true, get: () => (state.layers[state.sel] ?? state.layers[0]).patch }
+    });
+    this.state = state as AppState;
+    for (const k of PREFS) if (old[k] !== undefined) Object.assign(this.state, { [k]: old[k] });
+    if ((this.state.ui as string) !== 'pro') this.state.ui = 'simple'; // „full” z wersji 0.5 zastąpił nowy układ
+    this.base = this.snapshot();
     this.refresh();
+  }
+  /** Uzupełnia pola, których nie znała wersja zapisująca dane. */
+  complete(s: SoundSet): SoundSet {
+    return {
+      ...s,
+      layers: s.layers.slice(0, MAX_LAYERS).map((l) => ({ ...BASE_LAYER, ...l, patch: { ...BASE_PATCH, ...l.patch } })),
+      perf: { ...BASE_PERF, ...s.perf },
+      fx: { ...BASE_FX, ...s.fx },
+      vis: { ...BASE_VIS, ...s.vis }
+    };
   }
   title() {
     const s = this.state;
-    return this.presets.find(s.presetId)?.name || MODES[s.mode].name;
+    return this.lib.name(s.presetId) ?? s.layers[0].name + (s.layers.length > 1 ? ` +${s.layers.length - 1}` : '');
   }
-  // Niezmienny zestaw (głos + skala) przypinany do każdego gestu: warstwy loopera pamiętają swoje brzmienie.
-  refresh() {
+  // Niezmienny zestaw (warstwy + sposób gry + skala) przypinany do każdego gestu:
+  // warstwy loopera i ścieżki nagrań pamiętają swoje brzmienie.
+  private refresh() {
+    const s = this.state,
+      layers = clone(s.layers);
     this.prog = {
       name: this.title(),
-      patch: clone(this.state.patch),
-      tonal: clone(this.state.tonal),
-      pal: [...this.state.vis.pal]
+      patch: (layers.find((l) => !l.mute) ?? layers[0]).patch,
+      layers,
+      perf: clone(s.perf),
+      tonal: clone(s.tonal),
+      pal: [...s.vis.pal]
     };
   }
-  set(path: string, v: unknown) {
-    const [a, b] = path.split('.');
-    if (b) {
-      (this.state[a as 'patch' | 'fx' | 'vis' | 'tonal'] as unknown as Record<string, unknown>)[b] = v;
-      if (a !== 'tonal') this.state.dirty = true;
-    } else Object.assign(this.state, { [a]: v });
+  private done(path: string) {
     this.refresh();
     this.emit('change', path);
     this.later();
   }
-  apply(p: SoundSet & Partial<Pick<AppState, 'tonal' | 'bpm'>>) {
-    const { scale, ...r } = clone(p);
-    Object.assign(this.state, r, { dirty: false });
-    if (scale) this.state.tonal.scale = scale;
-    this.refresh();
-    this.emit('change', 'program');
-    this.later();
+  get(path: string): unknown {
+    return path.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], this.state);
   }
-  snapshot(): Snapshot {
-    const { mode, presetId, patch, fx, vis, tonal, bpm } = this.state;
-    return clone({ mode, presetId, patch, fx, vis, tonal, bpm });
+  set(path: string, v: unknown) {
+    const [a, b] = path.split('.');
+    if (b) {
+      const g = this.state[a as 'patch' | 'layer' | 'perf' | 'fx' | 'vis' | 'tonal'] as unknown as Record<
+        string,
+        unknown
+      >;
+      g[b] = v;
+      if (a !== 'tonal') this.state.dirty = true;
+    } else Object.assign(this.state, { [a]: v });
+    this.done(path);
   }
-  later() {
+  /** Wartość domyślna parametru: taka, jaką ma wybrany instrument, tryb, zestaw efektów albo motyw. */
+  original(path: string): unknown {
+    const [a, b] = path.split('.'),
+      s = this.state;
+    const src: Record<string, () => object> = {
+      patch: () => (s.layer.inst && this.lib.instrument(s.layer.inst) ? this.lib.patch(s.layer.inst) : BASE_PATCH),
+      layer: () => BASE_LAYER,
+      perf: () => this.lib.perf(s.mode),
+      fx: () => (s.rack ? this.lib.fx(s.rack) : BASE_FX),
+      vis: () => (s.theme ? this.lib.vis(s.theme) : BASE_VIS)
+    };
+    if (!b) return { master: 0.8, bpm: 104 }[a];
+    return (src[a]?.() as Record<string, unknown> | undefined)?.[b];
+  }
+
+  // --- niezależne wybory ---
+  setInstrument(id: string) {
+    this.mark();
+    const l = this.state.layer;
+    Object.assign(l, { inst: id, name: this.lib.instrument(id)?.name ?? id, patch: clone(this.lib.patch(id)) });
+    this.state.dirty = true;
+    this.done('program');
+  }
+  /** Jeden instrument zamiast wszystkich warstw (prosty widok). */
+  solo(id: string) {
+    this.mark();
+    const s = this.state;
+    const l = this.lib.layer(id);
+    Object.assign(s, { layers: [l], sel: 0, presetId: null, dirty: false });
+    // Tryby z powolnym narastaniem prawie wyciszają dźwięki uderzane, więc dostają zwykły sposób gry.
+    if (s.perf.att > 0.1 && (l.patch.s < 0.2 || l.patch.a < 0.03))
+      Object.assign(s, { mode: 'harmonic', perf: this.lib.perf('harmonic') });
+    this.base = this.snapshot();
+    this.done('program');
+  }
+  macro(id: MacroId, v: number) {
+    setMacro(id, this.state, v);
+    this.state.dirty = true;
+    this.done('program');
+  }
+  /** Brzmienie sprzed ręcznych zmian: ostatnio wybrany zestaw lub instrument. */
+  restore() {
+    if (this.base) this.apply(this.base, true, true);
+  }
+  setMode(id: string) {
+    this.mark();
+    Object.assign(this.state, { mode: id, perf: this.lib.perf(id), dirty: true });
+    this.done('program');
+  }
+  setRack(id: string) {
+    this.mark();
+    Object.assign(this.state, { rack: id, fx: this.lib.fx(id), dirty: true });
+    this.done('program');
+  }
+  setTheme(id: string) {
+    this.mark();
+    Object.assign(this.state, { theme: id, vis: this.lib.vis(id), pinVis: true });
+    this.done('program');
+  }
+  /** Obraz znów dobierany do zestawu. */
+  autoTheme() {
+    this.mark();
+    const m = this.lib.load(this.state.presetId ?? '', this.state);
+    Object.assign(this.state, { pinVis: false }, m ? { vis: m.vis, theme: m.theme } : {});
+    this.done('program');
+  }
+  addLayer(id: string) {
+    if (this.state.layers.length >= MAX_LAYERS) return;
+    this.mark();
+    this.state.layers.push(this.lib.layer(id, { gain: 0.7 }));
+    this.state.sel = this.state.layers.length - 1;
+    this.state.dirty = true;
+    this.done('program');
+  }
+  removeLayer(i: number) {
+    if (this.state.layers.length < 2) return;
+    this.mark();
+    this.state.layers.splice(i, 1);
+    this.state.sel = Math.min(this.state.sel, this.state.layers.length - 1);
+    this.state.dirty = true;
+    this.done('program');
+  }
+  select(i: number) {
+    this.state.sel = i;
+    this.emit('change', 'sel');
+  }
+  editLayer(i: number, o: Partial<Layer>) {
+    Object.assign(this.state.layers[i], o);
+    this.state.dirty = true;
+    this.done('program');
+  }
+  /** keepVis: zostaw obraz wybrany ręcznie. */
+  apply(p: SoundSet, remember = true, keepVis = false) {
+    if (remember) this.mark();
+    if (keepVis && this.state.pinVis) p = { ...p, vis: this.state.vis, theme: this.state.theme };
+    Object.assign(this.state, clone(this.complete(p)), { dirty: false, sel: 0 });
+    this.base = this.snapshot();
+    this.done('program');
+  }
+  snapshot(): SoundSet {
+    return clone(Object.fromEntries(SOUND.map((k) => [k, this.state[k]]))) as unknown as SoundSet;
+  }
+
+  // --- historia ---
+  mark() {
+    this.past.push(this.snapshot());
+    if (this.past.length > 40) this.past.shift();
+    this.future = [];
+  }
+  get canUndo() {
+    return this.past.length > 0;
+  }
+  get canRedo() {
+    return this.future.length > 0;
+  }
+  undo() {
+    const p = this.past.pop();
+    if (!p) return;
+    this.future.push(this.snapshot());
+    this.apply(p, false);
+  }
+  redo() {
+    const p = this.future.pop();
+    if (!p) return;
+    this.past.push(this.snapshot());
+    this.apply(p, false);
+  }
+  private later() {
     clearTimeout(this.tm);
-    this.tm = setTimeout(
-      () =>
-        this.storage.set(
-          'settings',
-          Object.fromEntries(([...KEEP, 'presetId'] as (keyof AppState)[]).map((k) => [k, this.state[k]]))
-        ),
-      400
-    );
+    this.tm = setTimeout(() => {
+      this.storage.set('settings', Object.fromEntries(PREFS.map((k) => [k, this.state[k]])));
+      this.storage.set('sound', this.snapshot());
+    }, 400);
   }
 }
+export type { Fx, Patch, Perf, Vis };

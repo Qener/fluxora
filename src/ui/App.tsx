@@ -1,22 +1,69 @@
 import { type JSX, useEffect, useLayoutEffect, useRef } from 'react';
 import { AppContext, useApp } from './context.ts';
-import type { AppController, TabId } from './controller.ts';
-import { Deck, Dock } from './Dock.tsx';
+import { type AppController, HOME, type TabId } from './controller.ts';
+import { Deck, Dock, usePanelDrag } from './Dock.tsx';
 import { accent, orb } from './format.ts';
-import { IconButton } from './Icon.tsx';
-import { DeviceTab, FxTab, LooperTab, ModeTab, PresetsTab, SoundTab, VisTab } from './SoundTabs.tsx';
+import { Icon, IconButton } from './Icon.tsx';
+import { Menu, ValueEditor } from './controls.tsx';
+import { HelpCard, Manual } from './HelpUi.tsx';
+import { LayersTab } from './LayersTab.tsx';
+import { FxTab, LooperTab, PlayTab, RandomTab, SetupTab, SoundTab, VisTab } from './SoundTabs.tsx';
 import { StageOverlay } from './StageOverlay.tsx';
+import { EasyLook, EasyMore, EasySounds, Wizard } from './Simple.tsx';
 import { StudioTab } from './StudioTab.tsx';
+import { Tutor } from './Tutor.tsx';
+import { WelcomeScreen } from './WelcomeScreen.tsx';
 
-const TABS: [TabId, string, () => JSX.Element][] = [
-  ['presets', 'Presety', PresetsTab],
-  ['studio', 'Studio', StudioTab],
-  ['mode', 'Tryb i skala', ModeTab],
-  ['sound', 'Dźwięk', SoundTab],
-  ['fx', 'Efekty', FxTab],
-  ['vis', 'Obraz', VisTab],
-  ['looper', 'Looper i tempo', LooperTab],
-  ['device', 'Telefon', DeviceTab]
+interface Page {
+  id: TabId;
+  name: string;
+  /** Pasek „Przed / Teraz” i podgląd. */
+  listen: boolean;
+  /** Pierwsza zakładka jest zawsze, pozostałe tylko w trybie zaawansowanym. */
+  tabs: [TabId, string, () => JSX.Element][];
+}
+const PAGES: Page[] = [
+  {
+    id: 'library',
+    name: 'Brzmienia',
+    listen: true,
+    tabs: [
+      ['library', 'Wybierz', EasySounds],
+      ['random', 'Losuj', RandomTab]
+    ]
+  },
+  {
+    id: 'easy',
+    name: 'Stwórz',
+    listen: true,
+    tabs: [
+      ['easy', 'Kreator', Wizard],
+      ['layers', 'Warstwy', LayersTab],
+      ['sound', 'Synteza', SoundTab],
+      ['fx', 'Efekty', FxTab],
+      ['play', 'Gra', PlayTab]
+    ]
+  },
+  {
+    id: 'look',
+    name: 'Obraz',
+    listen: true,
+    tabs: [
+      ['look', 'Motywy', EasyLook],
+      ['vis', 'Szczegóły', VisTab]
+    ]
+  },
+  {
+    id: 'more',
+    name: 'Więcej',
+    listen: false,
+    tabs: [
+      ['more', 'Menu', EasyMore],
+      ['studio', 'Nagrania', StudioTab],
+      ['looper', 'Looper', LooperTab],
+      ['setup', 'System', SetupTab]
+    ]
+  }
 ];
 
 export function App({ app }: { app: AppController }) {
@@ -29,7 +76,7 @@ export function App({ app }: { app: AppController }) {
 
 function Shell() {
   const app = useApp();
-  const { vis, visual } = app.state;
+  const { vis, visual, density, panel } = app.state;
   useLayoutEffect(() => {
     const root = document.documentElement.style;
     root.setProperty('--a', accent(vis.pal));
@@ -37,17 +84,23 @@ function Shell() {
     root.setProperty('--bg', vis.bg);
   }, [vis.pal.join(), vis.bg]);
   useLayoutEffect(() => {
+    document.body.dataset.density = density;
+    document.documentElement.style.setProperty('--ph', panel * 100 + '%');
+  }, [density, panel]);
+  useLayoutEffect(() => {
     const c = document.body.classList;
     c.toggle('intro', !app.started);
     c.toggle('open', app.open);
     c.toggle('clean', app.clean);
     c.toggle('relax', app.relax);
+    c.toggle('looping', app.looping);
+    c.toggle('simple', app.state.ui === 'simple');
+    document.body.dataset.tutor = app.tutor === null || app.tutorDone ? '' : String(app.tutor);
     document.querySelector('#stage')?.classList.toggle('flat', !visual);
   });
   return (
     <>
       <StageOverlay />
-      <Intro />
       <div id="breath" aria-hidden="true" />
       <Dock />
       {app.clean && <button id="back" type="button" aria-label="Pokaż interfejs" onClick={() => app.setClean(false)} />}
@@ -56,65 +109,101 @@ function Shell() {
         {app.toastText}
       </div>
       <Panel />
+      <Tutor />
+      <Manual />
+      <Menu />
+      <ValueEditor />
+      <HelpCard />
+      <WelcomeScreen />
     </>
   );
 }
 
-function Intro() {
+/** Cofanie, porównanie „Przed / Teraz” i wyłącznik podglądu. Mieści się w jednym rzędzie z nazwą brzmienia. */
+function Listen() {
   const app = useApp();
+  const { help, settings, state } = app;
+  const busy = !app.canHear;
   return (
-    <button id="intro" type="button" inert={app.started} onClick={() => app.start()}>
-      <span>
-        <span className="logo">
-          <span>SONIC</span>
-          <span>FLOW</span>
-        </span>
-        <span className="by">karlbyte</span>
+    <>
+      <span className="duo">
+        <button
+          type="button"
+          className={help.playing === 'Przed' ? 'on' : help.loading === 'Przed' ? 'wait' : ''}
+          disabled={!app.before || busy}
+          aria-label="Zagraj brzmienie sprzed zmiany"
+          onClick={() => app.hearBefore()}
+        >
+          Przed
+        </button>
+        <button type="button" disabled={busy} aria-label="Zagraj bieżące brzmienie" onClick={() => app.hear()}>
+          Teraz
+        </button>
       </span>
-      <span>
-        <span className="how">
-          <span>
-            <b>W bok</b> wysokość dźwięku
-          </span>
-          <span>
-            <b>W górę</b> jaśniej lub głośniej
-          </span>
-          <span>
-            <b>Kilka palców</b> akord
-          </span>
-          <span>
-            <b>Kółka</b> modulacja
-          </span>
-        </span>
-        <span className="go">Dotknij i zagraj</span>
-      </span>
-    </button>
+      <button
+        type="button"
+        className={'del' + (state.preview ? ' lit' : '')}
+        role="switch"
+        aria-checked={state.preview}
+        aria-label="Podgląd po każdej zmianie"
+        onClick={() => {
+          settings.set('preview', !state.preview);
+          app.toast(state.preview ? 'Każda zmiana od razu gra' : 'Zmiany są ciche');
+          if (state.preview) app.hear();
+          else app.audition.stop();
+        }}
+      >
+        <Icon name={state.preview ? 'ear' : 'mute'} />
+      </button>
+    </>
   );
 }
 
 function Panel() {
   const app = useApp();
   const body = useRef<HTMLDivElement>(null);
-  const tabs = useRef<HTMLDivElement>(null);
+  const drag = usePanelDrag();
   useEffect(() => {
     if (body.current) body.current.scrollTop = 0;
-    const w = tabs.current;
-    const t = w?.querySelector<HTMLElement>('[aria-selected=true]');
-    if (w && t) w.scrollLeft = t.offsetLeft - w.clientWidth / 2 + t.offsetWidth / 2;
-  }, [app.tab, app.view, app.open]);
-  const Tab = TABS.find(([id]) => id === app.tab)![2];
+  }, [app.tab, app.mood, app.view, app.step, app.family]);
+  const page = PAGES.find((p) => p.id === HOME[app.tab])!;
+  const pro = app.state.ui === 'pro';
+  const [, name, Tab] = page.tabs.find(([id]) => id === app.tab) ?? page.tabs[0];
+  const sub = !pro && app.tab !== page.id;
   return (
-    <aside id="panel" aria-label="Ustawienia" inert={!app.open}>
-      <div id="head">
-        <div id="tabs" role="tablist" ref={tabs}>
-          {TABS.map(([id, name]) => (
+    <aside id="panel" aria-label="Menu" inert={!app.open}>
+      <div id="head" {...drag}>
+        {page.listen && (
+          <>
+            <IconButton
+              icon="undo"
+              label="Cofnij zmianę"
+              disabled={!app.settings.canUndo}
+              onClick={() => app.settings.undo()}
+            />
+            <IconButton
+              icon="redo"
+              label="Ponów zmianę"
+              disabled={!app.settings.canRedo}
+              onClick={() => app.settings.redo()}
+            />
+          </>
+        )}
+        {sub && <IconButton icon="back" label="Wróć" onClick={() => app.show(page.id)} />}
+        <h1 className={page.listen ? 'sr' : ''}>{sub ? name : page.name}</h1>
+        <small>{page.listen ? app.soundName() : ''}</small>
+        {page.listen && <Listen />}
+        <IconButton icon="help" label="Pomoc" onClick={() => app.help.showManual(true)} />
+      </div>
+      {pro && (
+        <div id="tabs" role="tablist">
+          {page.tabs.map(([id, n]) => (
             <button key={id} type="button" role="tab" aria-selected={id === app.tab} onClick={() => app.show(id)}>
-              {name}
+              {n}
             </button>
           ))}
         </div>
-        <IconButton icon="down" label="Zamknij panel" onClick={() => app.close()} />
-      </div>
+      )}
       <div id="body" ref={body}>
         {app.open && <Tab />}
       </div>

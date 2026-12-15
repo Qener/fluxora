@@ -1,0 +1,40 @@
+# Lista zmian
+
+## 0.8.1 (15.12.2026)
+
+- Nowy, bogatszy dźwięk otwarcia: krople, narastający powiew i rozkwit akordu.
+- Falujące wstęgi krążą wokół przycisku Play i reagują na dźwięk.
+- „BY KARLBYTE” na samym dole ekranu startowego.
+- Strona projektu: logo, instrukcja i lista zmian.
+
+## 0.8.0 (15.12.2026)
+
+- Aplikacja nazywa się FLUXORA (dawniej Sonic Flow). Nagrania, brzmienia i sample zostają.
+- Ekran startowy z nowym znakiem, nowa ikona.
+- Pętla: ten sam przycisk ją wyłącza i włącza. Do tego „Dograj”, „Cofnij” i „Usuń”.
+- Trzymana nuta od razu reaguje na filtr, obwiednię, poziom i transpozycję.
+- Sample z mikrofonu i tryb „Ziarna”, w którym palec wybiera miejsce w nagraniu.
+- Więcej parametrów na ekranie, lepszy układ na małych telefonach i tabletach.
+- Wyrównana głośność ośmiu najcichszych brzmień.
+
+## 0.7
+
+- Kreator brzmienia w sześciu krokach.
+- Własne sample: wycinek, pętla, kierunek, strojenie.
+- Podgląd dźwięku po każdej zmianie i porównanie „Przed / Teraz”.
+- Muzyczne nazwy parametrów i jednoliniowe etykiety.
+
+## 0.6
+
+- Prosty widok dla początkujących i samouczek. Szczegóły w trybie zaawansowanym.
+
+## 0.4–0.5
+
+- 140 instrumentów, warstwy ze strefami, dziewięć technik syntezy, generator brzmień.
+- Pomoc kontekstowa ⓘ z odsłuchem, instrukcja i słownik.
+
+## 0.1–0.3
+
+- Instrument XY z symulacją płynu, efekty, skale, looper.
+- Studio: nagrywanie dźwięku, gestów i filmu, warstwy, eksport.
+- Projekt aplikacji na Androida i automatyczne budowanie APK.

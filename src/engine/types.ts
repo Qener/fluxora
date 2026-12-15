@@ -1,13 +1,57 @@
-// Wspólne typy Sonic Flow. Opisują dane płynące między modułami.
+// Wspólne typy FLUXORA. Opisują dane płynące między modułami.
 
 export type Wave = 'sine' | 'triangle' | 'sawtooth' | 'square';
 export type YTarget = 'volume' | 'filter' | 'timbre' | 'vibrato';
+/** Technika syntezy źródła dźwięku. */
+export type EngineId = 'sub' | 'add' | 'fm' | 'ring' | 'wave' | 'grain' | 'string' | 'perc' | 'noise' | 'sample';
+export type PartialSet =
+  | 'harm'
+  | 'odd'
+  | 'organ'
+  | 'reed'
+  | 'bell'
+  | 'bar'
+  | 'glass'
+  | 'bowl'
+  | 'skin'
+  | 'gong'
+  | 'piano'
+  | 'cluster';
+export type Wavetable = 'pwm' | 'vocal' | 'digital' | 'metal' | 'sweep' | 'organic';
+export type GrainSource = 'choir' | 'glass' | 'strings' | 'air' | 'signal';
+export type NoiseKind = 'white' | 'pink' | 'brown' | 'dust' | 'crackle' | 'static';
+export type BodyId = 'none' | 'vowel' | 'violin' | 'guitar' | 'box' | 'tube' | 'plate' | 'radio' | 'horn';
+export type ModSource = 'env' | 'lfo' | 'lfo2' | 'y' | 'speed' | 'swirl' | 'press' | 'key' | 'rand';
+export type ModTarget = 'pitch' | 'cut' | 'res' | 'amp' | 'pan' | 'fm' | 'pos';
+/** Połączenie w macierzy modulacji: skąd, dokąd, ile (-1..1). */
+export type ModSlot = [ModSource, ModTarget, number];
+export type Zone = 'all' | 'left' | 'right' | 'low' | 'high' | 'f1' | 'f2' | 'f3' | 'f4';
+export type Power = 'auto' | 'eco' | 'normal' | 'max';
+export type Density = 'compact' | 'standard' | 'large';
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 export type QualitySetting = Quality | 'auto';
 export type Rgb = number[];
 
-/** Brzmienie głosu: oscylatory, filtr, ADSR, modulacje i reakcja na gest. */
+/** Sposób gry: jak gest zamienia się w dźwięk. Niezależny od instrumentu. */
+export interface Perf {
+  /** Przyciąganie do skali: 0 = theremin, 1 = zawsze czysta nuta. */
+  snap: number;
+  y: YTarget;
+  dyn: number;
+  swirl: number;
+  glide: number;
+  gate: boolean;
+  beat: number;
+  /** Przesunięcie palca na kolejną nutę uderza ją od nowa. */
+  strum: boolean;
+  /** Dodatkowe narastanie i wybrzmiewanie w sekundach. */
+  att: number;
+  rel: number;
+}
+/** Instrument: źródło dźwięku, filtr, obwiednie, rezonans i modulacje jednego głosu. */
 export interface Patch {
+  eng: EngineId;
+  // oscylatory (subtraktywna, pierścieniowa)
   o1: Wave;
   o2: Wave;
   o3: Wave;
@@ -19,18 +63,92 @@ export interface Patch {
   s3: number;
   d2: number;
   d3: number;
-  noise: number;
+  uni: number;
+  spr: number;
+  wid: number;
+  // addytywna
+  set: PartialSet;
+  aN: number;
+  aT: number;
+  aS: number;
+  aD: number;
+  aB: number;
+  // FM
+  alg: number;
   fmR: number;
   fmI: number;
+  fm2R: number;
+  fm2I: number;
+  c2R: number;
+  /** Ile głębokości FM zanika z obwiednią modulacji. */
+  fmE: number;
+  // AM i modulacja pierścieniowa
+  rmM: 'am' | 'ring';
+  rmR: number;
+  rmD: number;
+  // tablice fal
+  wt: Wavetable;
+  pos: number;
+  // granularna
+  gs: GrainSource;
+  gD: number;
+  gS: number;
+  gJ: number;
+  gO: number;
+  // struna
+  sB: number;
+  sD: number;
+  sP: number;
+  // perkusyjna
+  pD: number;
+  pT: number;
+  pN: number;
+  pC: number;
+  pM: number;
+  // sampel użytkownika
+  smp: string;
+  /** Odtwarzanie od początku wycinka albo ziarna z miejsca wskazanego palcem. */
+  smM: 'once' | 'grain';
+  /** Początek i koniec wycinka (0–1). */
+  smS: number;
+  smE: number;
+  /** Nuta, na której nagrano sampel (MIDI), oraz poprawka w półtonach i centach. */
+  smR: number;
+  smT: number;
+  smC: number;
+  smL: boolean;
+  smV: boolean;
+  /** Czy wysokość idzie za palcem. */
+  smK: boolean;
+  // szum
+  noise: number;
+  nk: NoiseKind;
+  nQ: number;
+  nR: number;
+  // obwiednie: amplituda, filtr, modulacja
   a: number;
   d: number;
   s: number;
   r: number;
+  fenv: number;
+  fa: number;
+  fd: number;
+  fs: number;
+  ma: number;
+  md: number;
+  ms: number;
+  // filtr głosu
+  ft: BiquadFilterType;
+  f24: boolean;
   cut: number;
   res: number;
   track: number;
-  fenv: number;
-  glide: number;
+  // rezonans korpusu i przesterowanie warstwy
+  body: BodyId;
+  bm: number;
+  vow: number;
+  drv: number;
+  // modulatory
   vibR: number;
   vibD: number;
   lfoT: Wave;
@@ -38,15 +156,27 @@ export interface Patch {
   lfoF: number;
   lfoA: number;
   lfoP: number;
-  /** Przyciąganie do skali: 0 = theremin, 1 = zawsze czysta nuta. */
-  snap: number;
-  y: YTarget;
-  dyn: number;
-  swirl: number;
+  l2T: Wave;
+  l2R: number;
+  mx: ModSlot[];
   shift: number;
-  gate: boolean;
-  beat: number;
   gain: number;
+}
+/** Warstwa: instrument z własnym miejscem w miksie i na ekranie. */
+export interface Layer {
+  inst: string | null;
+  name: string;
+  patch: Patch;
+  gain: number;
+  pan: number;
+  trans: number;
+  /** Przesunięcie filtra w oktawach. */
+  cut: number;
+  /** Mnożniki narastania i wybrzmiewania. */
+  att: number;
+  rel: number;
+  mute: boolean;
+  zone: Zone;
 }
 /** Parametry wspólnego toru efektów. */
 export interface Fx {
@@ -62,6 +192,8 @@ export interface Fx {
   echoFb: number;
   rev: number;
   revT: number;
+  phas: number;
+  crush: number;
 }
 /** Charakter obrazu. */
 export interface Vis {
@@ -93,41 +225,77 @@ export interface Tonal {
 /** Niezmienny zestaw przypinany do nuty w chwili dotknięcia. */
 export interface Program {
   name: string;
+  /** Pierwsza słyszalna warstwa. Nagrania sprzed wersji 0.4 mają tylko ją, razem z polami gry. */
   patch: Patch;
+  layers?: Layer[];
+  perf?: Perf;
   tonal: Tonal;
   pal: string[];
 }
-/** Pełne brzmienie z obrazem, złożone z trybu i presetu. */
-export interface SoundSet {
+/** Pozycja biblioteki. Opis jest obowiązkowy: trafia do pomocy. */
+export interface LibraryItem {
+  id: string;
+  name: string;
+  /** Charakter brzmienia lub działania. */
+  d: string;
+  /** Proponowane zastosowanie. */
+  u: string;
+}
+export interface InstrumentDef extends LibraryItem {
+  cat: string;
+  p: Partial<Patch>;
+}
+export interface PerfDef extends LibraryItem {
+  perf: Partial<Perf>;
+}
+export interface RackDef extends LibraryItem {
+  fx: Partial<Fx>;
+}
+export interface ThemeDef extends LibraryItem {
+  vis: Partial<Vis>;
+}
+/** Zestaw (Master Preset): komplet instrumentów, trybu gry, efektów i obrazu. */
+export interface MasterDef extends LibraryItem {
+  inst: (string | [string, Partial<Layer>])[];
   mode: string;
-  presetId: string | null;
+  perf?: Partial<Perf>;
+  fx: string;
+  vis: string;
   scale?: string;
-  patch: Patch;
+  bpm?: number;
+}
+/** Komplet ustawień brzmienia i obrazu: jednostka zapisu, losowania i cofania. */
+export interface SoundSet {
+  layers: Layer[];
+  perf: Perf;
   fx: Fx;
   vis: Vis;
+  mode: string;
+  rack: string | null;
+  theme: string | null;
+  presetId: string | null;
+  tonal: Tonal;
+  bpm: number;
 }
-export interface Preset {
+export interface UserPreset {
+  id: string;
+  name: string;
+  set: SoundSet;
+  kept?: boolean;
+}
+/** Preset użytkownika z wersji do 0.3. */
+export interface LegacyPreset {
   id: string;
   name: string;
   mode: string;
   scale?: string;
-  patch?: Partial<Patch>;
-  fx?: Partial<Fx>;
-  vis?: Partial<Vis>;
-  /** Presety użytkownika przechowują komplet parametrów. */
-  full?: { patch: Patch; fx: Fx; vis: Vis };
-  kept?: boolean;
-}
-export interface Mode {
-  name: string;
-  desc: string;
-  patch: Partial<Patch>;
-  fx: Partial<Fx>;
-  vis: Partial<Vis>;
+  full: { patch: Partial<Patch> & Partial<Perf>; fx: Partial<Fx>; vis: Vis };
 }
 export interface AppState extends SoundSet {
-  tonal: Tonal;
-  bpm: number;
+  /** Warstwa wybrana do edycji i jej skróty. */
+  sel: number;
+  readonly layer: Layer;
+  readonly patch: Patch;
   master: number;
   metro: boolean;
   sound: boolean;
@@ -135,11 +303,24 @@ export interface AppState extends SoundSet {
   hold: boolean;
   guides: boolean;
   quality: QualitySetting;
+  power: Power;
+  density: Density;
+  /** Prosty widok dla początkujących albo pełny. */
+  ui: 'simple' | 'pro';
+  /** Podgląd dźwięku po każdej zmianie. */
+  preview: boolean;
+  welcomeSound: boolean;
+  welcomeAnim: boolean;
+  /** Obraz wybrany ręcznie: zestawy i losowanie go nie zmieniają. */
+  pinVis: boolean;
+  /** Samouczek był już pokazany. */
+  taught: boolean;
+  panel: number;
   latency: 'interactive' | 'balanced';
   film: boolean;
   dirty: boolean;
 }
-export type Snapshot = Pick<AppState, 'mode' | 'presetId' | 'patch' | 'fx' | 'vis' | 'tonal' | 'bpm'>;
+export type Snapshot = SoundSet;
 /** Efekty i obraz odtwarzanej sesji. */
 export interface Scene {
   fx: Fx;
@@ -158,6 +339,8 @@ export interface GesturePoint {
 export interface Gesture extends GesturePoint {
   type: 'down' | 'move' | 'up';
   id: string;
+  /** Który z kolei palec na ekranie, od 0. */
+  finger?: number;
 }
 export type Source = 'live' | 'loop' | 'auto' | 'play';
 export interface GestureEvent extends Gesture {
@@ -168,15 +351,15 @@ export interface GestureEvent extends Gesture {
   /** Planowany czas na zegarze audio. */
   t?: number;
 }
-/** Wynik mapowania gestu: parametry głosu i obrazu. */
+/** Wynik mapowania gestu: wspólny dla wszystkich warstw nuty. */
 export interface Mapped {
+  x: number;
+  press: number;
   midi: number;
   cents: number;
   gain: number;
   cut: number;
-  fm: number;
   morph: number;
-  noise: number;
   vib: number;
   pan: number;
   tone: number;
@@ -201,8 +384,8 @@ export interface KeyValueStorage {
 
 // --- sesje ---
 export type EventKind = 'd' | 'm' | 'u';
-/** [czas, rodzaj, nuta, x, y, prędkość, skręt, nacisk, indeks brzmienia] */
-export type NoteEvent = [number, EventKind, number, number, number, number, number, number, number];
+/** [czas, rodzaj, nuta, x, y, prędkość, skręt, nacisk, indeks brzmienia, palec] */
+export type NoteEvent = [number, EventKind, number, number, number, number, number, number, number, number?];
 export interface Clip {
   id: string;
   start: number;
@@ -213,7 +396,9 @@ export interface Clip {
 export interface Instrument {
   name: string;
   patch: Patch;
-  pal: string[];
+  layers?: Layer[];
+  perf?: Perf;
+  pal?: string[];
 }
 export interface Track {
   id: string;
@@ -240,7 +425,8 @@ export interface Session {
   meter: number;
   progs: Program[];
   automation: Automation[];
-  master: { name: string; fx: Fx; vis: Vis } | null;
+  /** Efekty lub obraz podmienione dla całej sesji. */
+  master: { name?: string; fx?: Fx; vis?: Vis; fxName?: string; visName?: string } | null;
   tracks: Track[];
   edited: boolean;
   media?: Partial<Record<MediaKind, string>>;

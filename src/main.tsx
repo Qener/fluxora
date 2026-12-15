@@ -1,4 +1,3 @@
-import '@fontsource/michroma/latin-400.css';
 import '@fontsource/sora/latin-400.css';
 import '@fontsource/sora/latin-ext-400.css';
 import '@fontsource/sora/latin-600.css';

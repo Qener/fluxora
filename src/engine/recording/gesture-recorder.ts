@@ -10,7 +10,7 @@ interface Lane {
   src: Source;
   ev: NoteEvent[];
 }
-type Body = [x: number, y: number, speed: number, swirl: number, press: number, prog: number];
+type Body = [x: number, y: number, speed: number, swirl: number, press: number, prog: number, finger?: number];
 interface OpenNote {
   n: number;
   lane: Lane;
@@ -66,6 +66,7 @@ export class GestureRecorder {
     let i = this.progs.indexOf(ev.prog);
     if (i < 0) i = this.progs.push(ev.prog) - 1;
     const body: Body = [r4(ev.x), r4(ev.y), r4(ev.speed), r4(ev.swirl), r4(ev.press), i];
+    if (ev.finger) body.push(ev.finger);
     let o = this.open.get(ev.id);
     let type = ev.type;
 

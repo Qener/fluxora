@@ -1,5 +1,5 @@
 # Buduje testowy APK po każdej zmianie w repozytorium i na żądanie (zakładka Actions, „Run workflow").
-# Potrafi też sam rozpakować plik sonic-flow*.zip wgrany do głównego katalogu repozytorium,
+# Potrafi też sam rozpakować plik sonic-flow*.zip albo fluxora*.zip wgrany do głównego katalogu repozytorium,
 # dzięki czemu cały projekt można wdrożyć i aktualizować z telefonu.
 name: Zbuduj APK
 
@@ -39,15 +39,15 @@ jobs:
         id: projekt
         run: |
           shopt -s nullglob
-          zips=(sonic-flow*.zip)
+          zips=(sonic-flow*.zip fluxora*.zip FLUXORA*.zip)
           if [ ${#zips[@]} -gt 0 ]; then
             zip=$(ls -1 -v "${zips[@]}" | tail -n 1)
             echo "Rozpakowuję: $zip"
             unzip -q "$zip" -d "$RUNNER_TEMP/nowy"
             pkg=$(find "$RUNNER_TEMP/nowy" -maxdepth 3 -name package.json -not -path '*/node_modules/*' -print -quit)
-            [ -n "$pkg" ] || { echo "::error::W pliku $zip nie ma projektu Sonic Flow"; exit 1; }
+            [ -n "$pkg" ] || { echo "::error::W pliku $zip nie ma projektu FLUXORA"; exit 1; }
             dir=$(dirname "$pkg")
-            rm -rf src native scripts tests docs
+            rm -rf src native scripts tests docs tools
             # Pliku .github/workflows nie może zmienić sam workflow, więc zostaje bez zmian.
             rm -rf "$dir/.github"
             cp -a "$dir/." .
@@ -55,7 +55,7 @@ jobs:
           fi
           if [ -f package.json ]; then echo "jest=tak" >> "$GITHUB_OUTPUT"; else
             echo "jest=nie" >> "$GITHUB_OUTPUT"
-            echo "Workflow działa. Teraz wgraj plik sonic-flow-android.zip do głównego katalogu repozytorium." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Workflow działa. Teraz wgraj plik ZIP projektu do głównego katalogu repozytorium." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Zainstaluj Node.js
@@ -170,7 +170,7 @@ jobs:
         if: steps.projekt.outputs.jest == 'tak'
         run: |
           mkdir -p out
-          apk="out/sonic-flow-$SONIC_VERSION.apk"
+          apk="out/FLUXORA-$SONIC_VERSION.apk"
           cp android/app/build/outputs/apk/debug/app-debug.apk "$apk"
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           "$tools/apksigner" verify "$apk" && echo "Podpis poprawny"
@@ -185,7 +185,7 @@ jobs:
         if: steps.projekt.outputs.jest == 'tak'
         uses: actions/upload-artifact@v7
         with:
-          name: sonic-flow-apk
+          name: fluxora-apk
           path: ${{ env.APK }}
           retention-days: 30
 
@@ -198,12 +198,14 @@ jobs:
           TYPY: ${{ steps.typy.outcome }}
         run: |
           {
-            echo "${OPIS:-${ZMIANA:-Wersja testowa}}"
+            if [ -n "$OPIS" ]; then echo "$OPIS"; echo; fi
+            # opis wydania: najnowszy rozdział z listy zmian
+            if [ -f CHANGELOG.md ]; then awk '/^## /{n++} n==1' CHANGELOG.md; else echo "${ZMIANA:-Wersja testowa}"; fi
             echo
             echo "Dotknij pliku .apk poniżej, aby go pobrać i zainstalować."
             if [ "$TYPY" != success ]; then echo; echo "Uwaga dla programisty: kontrola typów zgłosiła błędy."; fi
           } > "$RUNNER_TEMP/opis.md"
-          gh release create "test-$SONIC_VERSION_CODE" "$APK" --title "Sonic Flow $SONIC_VERSION" \
+          gh release create "test-$SONIC_VERSION_CODE" "$APK" --title "FLUXORA $SONIC_VERSION" \
             --notes-file "$RUNNER_TEMP/opis.md" --target "$(git rev-parse HEAD)" --latest
           echo "## [Pobierz APK](https://github.com/$GITHUB_REPOSITORY/releases/latest)" >> "$GITHUB_STEP_SUMMARY"
           # zostaje 15 ostatnich wersji testowych

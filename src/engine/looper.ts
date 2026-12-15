@@ -1,19 +1,21 @@
 import type { SonicCore } from './core.ts';
 import type { GestureEvent, GesturePoint, Program } from './types.ts';
+import { perfOf } from './sound.ts';
 import { Emitter } from './util.ts';
 // Looper na żywo: zapisuje gesty w ćwierćnutach, więc odtwarza też obraz i reaguje na zmianę BPM.
 
 const r3 = (v: number) => Math.round((v || 0) * 1000) / 1000;
-type Point = [number, number, number, number, number, number];
-const pack = (t: number, g: GesturePoint): Point => [
+type Point = [t: number, x: number, y: number, speed: number, swirl: number, press: number, finger?: number];
+const pack = (t: number, g: GesturePoint & { finger?: number }): Point => [
   Math.round(t * 1e4) / 1e4,
   r3(g.x),
   r3(g.y),
   r3(g.speed),
   r3(g.swirl),
-  r3(g.press)
+  r3(g.press),
+  g.finger || 0
 ];
-const unpack = (e: Point) => ({ x: e[1], y: e[2], speed: e[3], swirl: e[4], press: e[5] });
+const unpack = (e: Point) => ({ x: e[1], y: e[2], speed: e[3], swirl: e[4], press: e[5], finger: e[6] ?? 0 });
 const BAR = 4;
 
 interface Stroke {
@@ -75,15 +77,27 @@ export class Looper extends Emitter<{ change: void }> {
     this.emit('change');
   }
   toggle() {
-    // jeden przycisk prowadzi przez cały proces
-    if (this.state === 'empty' || this.state === 'play') {
-      this.cur = { strokes: [], open: new Map(), mute: false, lane: 'loop' + ++this.seq };
-      this.set(this.state === 'empty' ? 'armed' : 'over');
-    } else if (this.state === 'armed') {
-      this.cur = null;
-      this.set('empty');
-    } else if (this.state === 'stop') this.play();
+    // przycisk na dole: nagraj, zamknij, a gotową pętlę wyłącz i włącz
+    if (this.state === 'empty') this.arm('armed');
+    else if (this.state === 'armed') this.cancel();
+    else if (this.state === 'stop') this.play();
+    else if (this.state === 'play') this.stop();
     else this.finish();
+  }
+  private arm(s: 'armed' | 'over') {
+    this.cur = { strokes: [], open: new Map(), mute: false, lane: 'loop' + ++this.seq };
+    this.set(s);
+  }
+  /** Nagrywanie kolejnej warstwy. Wyłączona pętla najpierw rusza. */
+  dub() {
+    if (this.state === 'stop') this.play();
+    if (this.state === 'play') this.arm('over');
+  }
+  /** Porzuca to, co się właśnie nagrywa. Gotowe warstwy zostają. */
+  cancel() {
+    if (!this.layers.length) return this.reset();
+    this.cur = null;
+    if (this.state === 'over') this.set('play');
   }
   finish() {
     const c = this.cur,
@@ -92,7 +106,7 @@ export class Looper extends Emitter<{ change: void }> {
     for (const s of c.open.values())
       s.ev.push([
         now - this.epoch - s.s,
-        ...(s.ev[s.ev.length - 1].slice(1) as [number, number, number, number, number])
+        ...(s.ev[s.ev.length - 1].slice(1) as [number, number, number, number, number, number])
       ]);
     c.open.clear();
     if (!this.len) {
@@ -114,7 +128,7 @@ export class Looper extends Emitter<{ change: void }> {
     if (this.state === 'armed' && ev.type === 'down') {
       const tr = this.c.transport,
         b = tr.beat;
-      if (this.c.settings.state.metro || ev.prog!.patch.gate) this.epoch = Math.round(b);
+      if (this.c.settings.state.metro || perfOf(ev.prog!).gate) this.epoch = Math.round(b);
       else {
         tr.origin = tr.clock();
         tr.resync();
@@ -137,7 +151,10 @@ export class Looper extends Emitter<{ change: void }> {
     }
   }
   play() {
+    // włączona pętla zaczyna od początku; przy metronomie i pulsach czeka na najbliższą ćwierćnutę
+    const grid = this.c.settings.state.metro || this.layers.some((l) => l.strokes.some((s) => perfOf(s.prog).gate));
     const n = this.beat;
+    this.epoch = grid ? Math.ceil(n) : n;
     for (const l of this.layers) for (const s of l.strokes) s.n = Math.ceil((n - this.epoch - s.s) / this.len);
     this.set('play');
   }

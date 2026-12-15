@@ -19,9 +19,13 @@ interface SonicNative {
   share(o: { uri: string; mime: string; title: string }): Promise<void>;
   keepAwake(o: { on: boolean }): Promise<void>;
   deviceAudio(): Promise<DeviceAudio>;
+  audioFocus(o: { on: boolean }): Promise<{ granted: boolean }>;
 }
 
-export const isNative = Capacitor.isNativePlatform();
+export const isNative: boolean = Capacitor.isNativePlatform();
+/** Gdzie działa aplikacja. Wersja w artefakcie Claude podmienia ten plik na claude.ts. */
+export const host: 'android' | 'web' | 'claude' = isNative ? 'android' : 'web';
+export const canSave = () => true;
 const plugin = registerPlugin<SonicNative>('SonicNative');
 
 export interface SavedFile {
@@ -42,7 +46,7 @@ function base64(blob: Blob): Promise<string> {
   });
 }
 
-/** Zapisuje plik we wspólnej pamięci telefonu: Muzyka, Filmy albo Pobrane, w folderze Sonic Flow. */
+/** Zapisuje plik we wspólnej pamięci telefonu: Muzyka, Filmy albo Pobrane, w folderze FLUXORA. */
 export async function saveFile(f: ExportFile, progress?: (p: number) => void): Promise<SavedFile> {
   const mime = f.data.type.split(';')[0] || 'application/octet-stream';
   if (!isNative) {
@@ -81,3 +85,14 @@ export async function deviceAudio(): Promise<DeviceAudio | null> {
     return null;
   }
 }
+/** Czy motyw powitalny może zagrać (on), oraz oddanie dźwięku po nim (!on). */
+export async function welcomeFocus(on: boolean): Promise<boolean> {
+  if (!isNative) return true;
+  try {
+    return (await plugin.audioFocus({ on })).granted;
+  } catch {
+    return false;
+  }
+}
+/** Czy to środowisko w ogóle pozwala nagrywać mikrofonem. */
+export const micAllowed = () => !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined';

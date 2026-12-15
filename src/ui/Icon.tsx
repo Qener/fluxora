@@ -1,4 +1,16 @@
 const PATHS = {
+  ear: (
+    <>
+      <path d="M4 10v4h4l5 4V6L8 10z" />
+      <path d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11" />
+    </>
+  ),
+  mute: (
+    <>
+      <path d="M4 10v4h4l5 4V6L8 10z" />
+      <path d="M17 10l4 4M21 10l-4 4" />
+    </>
+  ),
   loop: (
     <>
       <path d="M17 2l4 4-4 4" />
@@ -30,6 +42,45 @@ const PATHS = {
   close: <path d="M6 6l12 12M18 6L6 18" />,
   down: <path d="M6 9l6 6 6-6" />,
   back: <path d="M15 5l-7 7 7 7" />,
+  redo: (
+    <>
+      <path d="M16 5l4 4-4 4" />
+      <path d="M20 9H10a6 6 0 0 0 0 12h3" />
+    </>
+  ),
+  note: (
+    <>
+      <path d="M9 18V5l11-2v13" />
+      <circle cx="6.5" cy="18" r="2.5" />
+      <circle cx="17.5" cy="16" r="2.5" />
+    </>
+  ),
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3.2" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  swap: (
+    <>
+      <path d="M4 8h14M14 4l4 4-4 4" />
+      <path d="M20 16H6M10 12l-4 4 4 4" />
+    </>
+  ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.4 9.4a2.7 2.7 0 1 1 3.9 2.4c-.9.5-1.3 1-1.3 2M12 16.9v.1" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="5" y="11" width={14} height={9} rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </>
+  ),
+  unlock: (
+    <>
+      <rect x="5" y="11" width={14} height={9} rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 7.6-1.7" />
+    </>
+  ),
   undo: (
     <>
       <path d="M8 5L4 9l4 4" />

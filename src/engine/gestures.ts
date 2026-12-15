@@ -34,6 +34,13 @@ export class GestureEngine extends Emitter<{ gesture: Gesture }> {
     el.addEventListener('contextmenu', (e: PointerEvent) => e.preventDefault());
     el.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
   }
+  /** Najniższy wolny numer palca, aby warstwy przypisane do palców nie zmieniały się w trakcie gry. */
+  private lane() {
+    const used = new Set([...this.act.values(), ...this.held.values()].map((g) => g.finger));
+    let i = 0;
+    while (used.has(i)) i++;
+    return i;
+  }
   pos(e: PointerEvent) {
     const r = this.el.getBoundingClientRect();
     return {
@@ -66,6 +73,7 @@ export class GestureEngine extends Emitter<{ gesture: Gesture }> {
       }
     const g = {
       id: 'g' + this.n++,
+      finger: this.lane(),
       ...p,
       speed: 0,
       swirl: 0,
@@ -112,7 +120,7 @@ export class GestureEngine extends Emitter<{ gesture: Gesture }> {
     this.emit('gesture', { type: 'up', ...this.out(g) });
   }
   out(g: Finger) {
-    return { id: g.id, x: g.x, y: g.y, speed: g.speed, swirl: g.swirl, press: g.press };
+    return { id: g.id, finger: g.finger, x: g.x, y: g.y, speed: g.speed, swirl: g.swirl, press: g.press };
   }
   tick(now: number) {
     // palec stoi: dynamika łagodnie opada, choć przeglądarka nie wysyła zdarzeń

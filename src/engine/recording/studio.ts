@@ -1,5 +1,15 @@
 import type { SonicCore } from '../core.ts';
-import type { ExportFile, GestureEvent, KeyValueStorage, MediaKind, Session, SoundSet, Track } from '../types.ts';
+import type {
+  ExportFile,
+  Fx,
+  GestureEvent,
+  Instrument,
+  KeyValueStorage,
+  MediaKind,
+  Session,
+  Track,
+  Vis
+} from '../types.ts';
 import { Emitter, clone } from '../util.ts';
 import { AudioRecorder } from './audio-recorder.ts';
 import { VisualRecorder } from './visual-recorder.ts';
@@ -7,6 +17,7 @@ import { GestureRecorder } from './gesture-recorder.ts';
 import { SessionPlayer } from './session-player.ts';
 import { SessionStore } from './store.ts';
 import { makeSession, uid, validate } from './model.ts';
+import { type PackedSample, SAMPLES } from '../samples.ts';
 import { bufferToWav, zip } from './export.ts';
 import { renderSession } from './offline-render.ts';
 // Studio: koordynuje trzy niezależne rejestratory, bibliotekę sesji, odtwarzacz i eksport.
@@ -191,7 +202,7 @@ export class Studio extends Emitter<StudioEvents> {
     const st = this.c.settings;
     if (path === 'program') {
       if (this.mode === 'rec') this.gestures.scene(st.snapshot());
-    } else if (/^(patch|fx|vis|tonal)\.|^bpm$/.test(path)) {
+    } else if (/^(patch|layer|perf|fx|vis|tonal)\.|^bpm$/.test(path)) {
       const [a, b] = path.split('.');
       const group = st.state[a as keyof typeof st.state];
       this.gestures.param(path, b ? (group as unknown as Record<string, unknown>)[b] : group);
@@ -234,15 +245,19 @@ export class Studio extends Emitter<StudioEvents> {
     if (this.player.s === s && this.player.state === 'play') this.player.play(this.player.time());
     this.touch(s);
   }
-  instrument(s: Session, t: Track, prog: (SoundSet & { name: string }) | null) {
+  instrument(s: Session, t: Track, ins: Instrument | null) {
     this.edit(s, () => {
-      t.instrument = prog ? { name: prog.name, patch: clone(prog.patch), pal: [...prog.vis.pal] } : null;
+      t.instrument = ins && clone(ins);
     });
     if (this.player.s === s) for (const [id, e] of this.player.open) if (e.lane === t.id) this.player.close(id);
   }
-  master(s: Session, prog: (SoundSet & { name: string }) | null) {
+  /** Podmienia efekty lub obraz całej sesji. null przywraca nagrane. */
+  master(s: Session, o: { fx?: { name: string; v: Fx } | null; vis?: { name: string; v: Vis } | null }) {
     this.edit(s, () => {
-      s.master = prog ? { name: prog.name, fx: clone(prog.fx), vis: clone(prog.vis) } : null;
+      const m = { ...s.master };
+      if (o.fx !== undefined) Object.assign(m, { fx: o.fx?.v, fxName: o.fx?.name });
+      if (o.vis !== undefined) Object.assign(m, { vis: o.vis?.v, visName: o.vis?.name });
+      s.master = m.fx || m.vis ? m : null;
     });
     if (this.player.s === s && this.player.state === 'play') this.player.play(this.player.time());
   }
@@ -310,7 +325,7 @@ export class Studio extends Emitter<StudioEvents> {
   // --- eksport: zwraca {filename, data} ---
   private file(s: { name: string }, ext: string) {
     return (
-      'sonic-flow-' +
+      'fluxora-' +
       s.name
         .toLowerCase()
         .normalize('NFD')
@@ -377,10 +392,18 @@ export class Studio extends Emitter<StudioEvents> {
   exportSession(s: Session): ExportFile {
     const c = structuredClone(s);
     delete c.media;
+    // sample użytkownika jadą w pliku, inaczej na innym urządzeniu zabrakłoby brzmienia
+    const ids = new Set([...JSON.stringify(c).matchAll(/"smp":"(\w+)"/g)].map((m) => m[1]));
+    const samples = Object.fromEntries([...ids].map((id) => [id, SAMPLES.pack(id)]).filter(([, p]) => p));
+    if (Object.keys(samples).length) Object.assign(c, { samples });
     return { filename: this.file(s, '-sesja.json'), data: new Blob([JSON.stringify(c)], { type: 'application/json' }) };
   }
   async importSession(text: string) {
-    const s = validate(JSON.parse(text));
+    const raw = JSON.parse(text);
+    const samples = Object.entries((raw?.samples ?? {}) as Record<string, PackedSample>);
+    const s = validate(raw);
+    delete (s as { samples?: unknown }).samples;
+    for (const [id, p] of samples) if (/^\w+$/.test(id)) await SAMPLES.unpack(id, p);
     s.id = uid('s');
     s.media = {};
     s.edited = true;

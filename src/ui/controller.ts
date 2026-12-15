@@ -1,29 +1,102 @@
+import { Audition } from '../engine/audition.ts';
+import { PHRASES } from '../engine/preview.ts';
+import { makeSample, PREFIX, SAMPLES } from '../engine/samples.ts';
 import { SonicCore } from '../engine/core.ts';
 import { GestureEngine } from '../engine/gestures.ts';
-import { MODES, PRESETS, PresetManager } from '../engine/presets.ts';
+import { autoLevel, generate, type LockId, randomName, type StyleId, tame } from '../engine/generator.ts';
+import { allGroups, MOODS } from '../engine/library/moods.ts';
+import { INSTRUMENTS, Library, MODES, RACKS, THEMES } from '../engine/library/index.ts';
+import { BASE_PATCH } from '../engine/sound.ts';
 import { LocalStorageAdapter, SettingsManager } from '../engine/settings.ts';
-import type { ExportFile, QualitySetting, Session, SoundSet, Wave } from '../engine/types.ts';
-import { Emitter, pick, rnd } from '../engine/util.ts';
+import type { ExportFile, Instrument, SoundSet, ModSlot, Power, QualitySetting, Session } from '../engine/types.ts';
+import type { MenuState } from './controls.tsx';
+import { HelpSystem, type Topic } from '../help/system.ts';
+import type { HelpId } from '../help/content.ts';
+import { clamp, Emitter, pick } from '../engine/util.ts';
 import { VisualEngine } from '../engine/visual.ts';
-import { type SavedFile, keepAwake, saveFile, shareFile } from '../platform/native.ts';
+import { WelcomeSound } from '../engine/welcome-sound.ts';
+import { type SavedFile, keepAwake, saveFile, shareFile, welcomeFocus } from '../platform/native.ts';
 
 // Sterownik aplikacji: łączy silnik z interfejsem React. Komponenty tylko rysują jego stan i wołają metody.
 
-export type TabId = 'presets' | 'studio' | 'mode' | 'sound' | 'fx' | 'vis' | 'looper' | 'device';
+export type TabId =
+  | 'library'
+  | 'random'
+  | 'easy'
+  | 'layers'
+  | 'sound'
+  | 'fx'
+  | 'play'
+  | 'look'
+  | 'vis'
+  | 'more'
+  | 'studio'
+  | 'looper'
+  | 'setup';
+
+/** Strona prostego widoku, na której jest odpowiednik danej zakładki. */
+const EASY: Record<TabId, TabId> = {
+  library: 'library',
+  random: 'library',
+  easy: 'easy',
+  layers: 'easy',
+  sound: 'easy',
+  fx: 'easy',
+  play: 'easy',
+  look: 'look',
+  vis: 'look',
+  more: 'more',
+  studio: 'studio',
+  looper: 'more',
+  setup: 'more'
+};
+/** Strona główna (przycisk na dole), do której należy zakładka. */
+export const HOME: Record<TabId, TabId> = { ...EASY, studio: 'more' };
 
 export class AppController extends Emitter<{ change: void; frame: void }> {
-  readonly presets: PresetManager;
+  readonly lib: Library;
   readonly settings: SettingsManager;
   readonly visual: VisualEngine;
   readonly core: SonicCore;
   readonly gestures: GestureEngine;
+  readonly help: HelpSystem;
+  readonly audition: Audition;
+  readonly welcome = new WelcomeSound(welcomeFocus);
+  /** Brzmienie sprzed ostatniej zmiany, do porównania „Przed”. */
+  before: SoundSet | null = null;
+  private settled!: SoundSet;
+  private settle?: ReturnType<typeof setTimeout>;
+  private fingers = new Set<string>();
   private readonly small: boolean;
 
   started = false;
   open = false;
   clean = false;
   relax = false;
-  tab: TabId = 'presets';
+  tab: TabId = 'library';
+  mood = MOODS[0].id;
+  /** Krok kreatora i wybrana rodzina instrumentów („Moje” = sample). */
+  step = 0;
+  family: string | null = null;
+  loadingSample = false;
+  /** Trwające nagranie z mikrofonu: chwila startu w ms. */
+  micFrom: number | null = null;
+  private mic: MediaRecorder | null = null;
+  /** Krok samouczka; null = wyłączony. */
+  tutor: number | null = null;
+  tutorDone = false;
+  /** Otwarta lista wyboru. */
+  menu: MenuState | null = null;
+  private tutorTimer?: ReturnType<typeof setTimeout>;
+  private tutorFrom = new Map<string, { x: number; y: number }>();
+  /** Parametr otwarty do wpisania wartości. */
+  editing: string | null = null;
+  /** Ustawienia generatora. */
+  style: StyleId = 'harmonic';
+  amount = 0.5;
+  locks = new Set<string>();
+  rolling = false;
+  rollName = '';
   /** Sesja otwarta w Studio; null = lista nagrań. */
   view: Session | null = null;
   toastText = '';
@@ -35,8 +108,8 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     super();
     this.small = Math.min(innerWidth, innerHeight) < 700 || matchMedia('(pointer: coarse)').matches;
     const storage = new LocalStorageAdapter();
-    this.presets = new PresetManager(storage);
-    this.settings = new SettingsManager(storage, this.presets);
+    this.lib = new Library(storage);
+    this.settings = new SettingsManager(storage, this.lib);
     this.visual = new VisualEngine(canvas, this.small);
     this.visual.quality(this.settings.state.quality, this.small);
     this.core = new SonicCore(this.settings, this.visual, storage);
@@ -48,10 +121,28 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
         if (g.type === 'down') this.toast('Pauza. Wznów nagranie, aby grać dalej');
         return;
       }
+      if (g.type === 'up') this.fingers.delete(g.id);
+      else this.fingers.add(g.id);
+      if (g.type === 'down') {
+        this.audition.stop();
+        this.welcome.fade(0.12);
+      }
       this.core.input({ ...g, src: 'live' });
+      this.watchTutor(g);
     });
     const changed = () => this.emit('change');
-    this.settings.on('change', changed);
+    this.help = new HelpSystem(this.settings);
+    this.help.on('change', changed);
+    this.audition = new Audition(this.core);
+    this.settled = this.settings.snapshot();
+    void SAMPLES.open().then(changed);
+    this.settings.on('change', (what) => {
+      if (this.tutor === 3 && what === 'program') this.passTutor();
+      if (this.tutor === 4 && this.open && HOME[this.tab] === 'easy' && /^(patch|layer|perf|fx|program)/.test(what))
+        this.passTutor();
+      this.touched(what);
+      changed();
+    });
     this.core.looper.on('change', changed);
     this.core.studio
       .on('change', () => {
@@ -65,14 +156,17 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
 
     document.addEventListener('visibilitychange', () => this.onVisibility());
     addEventListener('blur', () => this.gestures.releaseAll());
-    this.core.auto.start(); // ekran startowy: gra sam obraz
+    let warm = 0;
     const loop = (now: number) => {
+      requestAnimationFrame(loop);
+      // pod ekranem startowym symulacja stoi; jedna klatka przygotowuje tekstury, żeby wejście było płynne
+      if (!this.started && ++warm !== 60) return;
       this.gestures.tick(now);
+      this.audition.tick();
       const a = this.core.audio;
       const idle = { rms: 0.35, low: 0.3, mid: 0.3, high: 0.2 };
       this.visual.frame(now, a ? (this.settings.state.sound ? a.fx.levels() : null) : idle, this.core.transport.bpm);
       this.emit('frame');
-      requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
   }
@@ -93,10 +187,40 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     } else this.core.resume();
   }
   start() {
-    this.core.auto.stop();
+    if (this.started) return;
+    this.welcome.enter();
     this.core.startAudio();
     this.started = true;
+    if (this.state.welcomeAnim) this.splash();
+    if (!this.state.sound) this.toast('Dźwięk jest wyłączony. Włączysz go w „Więcej”');
+    if (!this.state.taught) this.startTutor();
     this.emit('change');
+  }
+  /** Fala z przycisku Play przechodzi w płyn. Sam obraz: bez dźwięku, nagrania i loopera. */
+  private splash() {
+    const { mapping, visual, settings } = this.core;
+    const at = (k: number, u: number) => {
+      const w = k * 2.1 + u * 2.4;
+      return { x: 0.5 + Math.cos(w) * u * 0.42, y: 0.34 + Math.sin(w) * u * 0.3, speed: 0.7, swirl: 0.5 * u, press: 0 };
+    };
+    const send = (type: 'down' | 'move', u: number) => {
+      for (let k = 0; k < 3; k++) {
+        const g = { type, id: 'W' + k, src: 'play' as const, finger: k, ...at(k, u) };
+        const m = mapping.map(g, settings.prog);
+        if (type === 'down') visual.down(g.id, g, m, settings.prog);
+        else visual.move(g.id, g, m);
+      }
+    };
+    const t0 = performance.now();
+    send('down', 0.05);
+    const run = () => {
+      const u = (performance.now() - t0) / 650;
+      if (u < 1) {
+        send('move', 0.05 + u * 0.95);
+        requestAnimationFrame(run);
+      } else for (let k = 0; k < 3; k++) visual.up('W' + k);
+    };
+    requestAnimationFrame(run);
   }
   toast(text: string) {
     this.toastText = text;
@@ -108,18 +232,195 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     this.emit('change');
   }
 
+  // --- samouczek ---
+  startTutor() {
+    this.tutorFrom.clear();
+    this.tutor = 0;
+    this.toastText = '';
+    this.tutorDone = false;
+    this.close();
+  }
+  endTutor() {
+    clearTimeout(this.tutorTimer);
+    this.tutor = null;
+    this.settings.set('taught', true);
+  }
+  nextTutor() {
+    clearTimeout(this.tutorTimer);
+    if (this.tutor === null) return;
+    this.tutorDone = false;
+    this.tutorFrom.clear();
+    this.tutor++;
+    // mysz ma jeden wskaźnik, więc krok z drugim palcem nie ma sensu
+    if (this.tutor === 2 && !navigator.maxTouchPoints) this.tutor++;
+    if (this.tutor >= 6) return this.endTutor();
+    if (this.tutor === 3 || this.tutor === 5) this.open = false;
+    this.emit('change');
+  }
+  private passTutor() {
+    if (this.tutorDone) return;
+    this.tutorDone = true;
+    this.tutorTimer = setTimeout(() => this.nextTutor(), 1300);
+    this.emit('change');
+  }
+  private watchTutor(g: { type: string; id: string; x: number; y: number }) {
+    if (this.tutor === null || this.tutor > 2 || this.tutorDone) return;
+    if (g.type === 'up') return void this.tutorFrom.delete(g.id);
+    const from = this.tutorFrom.get(g.id);
+    if (!from) this.tutorFrom.set(g.id, { x: g.x, y: g.y });
+    if (this.tutor === 2) {
+      if (this.tutorFrom.size > 1) this.passTutor();
+    } else if (from && (this.tutor === 0 ? Math.abs(g.x - from.x) > 0.3 : Math.abs(g.y - from.y) > 0.2))
+      this.passTutor();
+  }
+
   // --- nawigacja ---
+  setView(ui: 'simple' | 'pro') {
+    this.state.ui = ui;
+    if (this.tutor !== null) this.endTutor();
+    this.show(this.tab);
+    this.settings.set('ui', ui);
+    this.toast(ui === 'pro' ? 'Na każdej stronie doszły zakładki ze szczegółami' : 'Zostały tylko najważniejsze opcje');
+  }
+  openMenu(m: MenuState | null) {
+    this.menu = m;
+    this.emit('change');
+  }
+  goStep(n: number) {
+    this.step = clamp(n, 0, 5);
+    this.emit('change');
+  }
+  setFamily(f: string) {
+    this.family = f;
+    this.emit('change');
+  }
+  /** Nagrywa sampel mikrofonem; drugie dotknięcie kończy. Dźwięk aplikacji na ten czas milknie. */
+  async recordSample() {
+    if (this.mic) return this.mic.stop();
+    if (this.loadingSample || this.micFrom !== null) return;
+    this.core.startAudio();
+    this.audition.stop();
+    this.micFrom = 0;
+    this.emit('change');
+    let stream: MediaStream | null = null;
+    const done = () => {
+      stream?.getTracks().forEach((t) => t.stop());
+      this.mic = null;
+      this.micFrom = null;
+      this.core.audio?.hush(false);
+      this.core.render();
+      this.emit('change');
+    };
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      });
+      const rec = (this.mic = new MediaRecorder(stream));
+      const parts: Blob[] = [];
+      rec.ondataavailable = (e) => void parts.push(e.data);
+      rec.onstop = () => {
+        clearTimeout(limit);
+        done();
+        const n = SAMPLES.list.filter((s) => s.name.startsWith('Mikrofon')).length + 1;
+        void this.loadSample(new File(parts, `Mikrofon ${n}`, { type: rec.mimeType }));
+      };
+      const limit = setTimeout(() => rec.state === 'recording' && rec.stop(), 30000);
+      this.core.audio?.hush(true);
+      this.core.looper.stop();
+      rec.start();
+      this.micFrom = performance.now();
+      this.emit('change');
+    } catch (e) {
+      done();
+      const n = e instanceof Error ? e.name : '';
+      this.toast(
+        n === 'NotAllowedError'
+          ? 'Brak zgody na mikrofon. Włącz ją w ustawieniach telefonu'
+          : n === 'NotFoundError'
+            ? 'Nie widzę mikrofonu'
+            : 'Mikrofon jest teraz niedostępny'
+      );
+    }
+  }
+  /** Wczytuje plik audio, robi z niego instrument i od razu go gra. */
+  async loadSample(file: File) {
+    this.core.startAudio();
+    const ac = this.core.audio?.ac as AudioContext | undefined;
+    if (!ac || this.loadingSample) return;
+    if (file.size > 60e6) return this.toast('Plik jest za duży. Wybierz krótszy fragment, do 60 MB');
+    this.loadingSample = true;
+    this.emit('change');
+    try {
+      const b = await ac.decodeAudioData(await file.arrayBuffer());
+      const ch = Array.from({ length: b.numberOfChannels }, (_, i) => b.getChannelData(i));
+      const s = await SAMPLES.put(
+        makeSample(
+          file.name
+            .replace(/\.[^.]+$/, '')
+            .replace(/[_-]+/g, ' ')
+            .trim() || 'Mój sampel',
+          ch,
+          b.sampleRate
+        )
+      );
+      this.settings.solo(PREFIX + s.id);
+      this.toast(
+        !SAMPLES.kept
+          ? 'Sampel gra, ale zniknie po zamknięciu'
+          : b.duration > 30
+            ? 'Wczytano pierwsze 30 sekund'
+            : 'Wczytano. Teraz wybierz fragment'
+      );
+    } catch (e) {
+      const m = e instanceof Error ? e.message : '';
+      this.toast(
+        m === 'cisza'
+          ? 'W tym pliku jest cisza'
+          : m === 'za krótki'
+            ? 'Ten dźwięk jest za krótki'
+            : 'Nie umiem odczytać tego pliku. Spróbuj MP3, WAV albo M4A'
+      );
+    } finally {
+      this.loadingSample = false;
+      this.emit('change');
+    }
+  }
+  async renameSample(id: string, name: string) {
+    const s = SAMPLES.map.get(id);
+    if (!s || !name.trim()) return;
+    s.name = name.trim().slice(0, 28);
+    await SAMPLES.put(s);
+    this.state.layers.forEach((l, i) => l.patch.smp === id && this.settings.editLayer(i, { name: s.name }));
+    this.emit('change');
+  }
+  async removeSample(id: string) {
+    await SAMPLES.remove(id);
+    if (this.state.layers.some((l) => l.patch.smp === id)) this.settings.solo('fortepian');
+    this.emit('change');
+  }
+  setMood(id: string) {
+    this.mood = id;
+    this.emit('change');
+  }
+  surprise() {
+    this.style = MOODS.find((m) => m.id === this.mood)?.style ?? 'random';
+    this.amount = 1;
+    this.locks.clear();
+    return this.roll();
+  }
   show(tab: TabId) {
-    this.tab = tab;
+    this.tab = this.state.ui === 'simple' ? EASY[tab] : tab;
     this.open = true;
+    if (this.state.panel < 0.38) this.resizePanel(0.56, true);
     this.emit('change');
   }
   close() {
     this.open = false;
+    this.audition.stop();
     this.emit('change');
   }
   toggle(tab: TabId) {
-    if (this.open && this.tab === tab) this.close();
+    if (this.open && HOME[this.tab] === tab) this.close();
     else this.show(tab);
   }
   openSession(s: Session | null) {
@@ -134,16 +435,24 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
   }
   /** Przycisk „wstecz" w Androidzie. Zwraca true, jeśli było co zamknąć. */
   back(): boolean {
-    if (this.clean) this.setClean(false);
+    if (this.help.topic) this.help.close();
+    else if (this.help.manual) this.help.showManual(false);
+    else if (this.menu) this.openMenu(null);
+    else if (this.editing) this.edit(null);
+    else if (this.clean) this.setClean(false);
     else if (this.open && this.tab === 'studio' && this.view) this.openSession(null);
+    else if (this.open && this.tab === 'studio' && this.state.ui === 'simple') this.show('more');
     else if (this.open) this.close();
     else return false;
     return true;
   }
 
   // --- brzmienie ---
-  soundName() {
-    return this.settings.title();
+  /** Wysokość panelu jako część ekranu. */
+  resizePanel(f: number, keep = false) {
+    this.state.panel = clamp(f, 0.38, 0.86);
+    document.documentElement.style.setProperty('--ph', this.state.panel * 100 + '%');
+    if (keep) this.settings.set('panel', this.state.panel);
   }
   quality(q: QualitySetting) {
     this.visual.quality(q, this.small);
@@ -154,83 +463,178 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     if (!on) this.gestures.releaseHeld();
     this.settings.set('hold', on);
   }
-  savePreset(name: string) {
-    const p = this.presets.save(name.trim() || 'Moje brzmienie', this.state);
-    this.settings.apply(this.presets.load(p.id)!);
-    this.toast(p.kept ? `Zapisano „${p.name}”` : 'Nie udało się zapisać presetu w pamięci aplikacji');
+  info(topic: Topic | HelpId) {
+    this.help.open(typeof topic === 'string' ? { kind: 'entry', id: topic } : topic);
   }
-  removePreset(id: string) {
-    this.presets.remove(id);
-    if (this.state.presetId === id) this.state.presetId = null;
+  edit(path: string | null) {
+    this.editing = path;
     this.emit('change');
   }
-  /** Brzmienie do podmiany na ścieżce: id presetu albo „m:tryb". */
-  soundSet(key: string): (SoundSet & { name: string }) | null {
-    if (!key) return null;
-    if (key.startsWith('m:')) {
-      const mode = key.slice(2);
-      return { ...this.presets.fromMode(mode), name: 'Tryb ' + MODES[mode].name };
-    }
-    const set = this.presets.load(key);
-    return set && { ...set, name: this.presets.find(key)!.name };
+  modeName = () => MODES.find((m) => m.id === this.state.mode)?.name ?? 'własny';
+  rackName = () => RACKS.find((r) => r.id === this.state.rack)?.name ?? 'własne';
+  themeName = () => THEMES.find((t) => t.id === this.state.theme)?.name ?? 'własny';
+  soundName = () => this.settings.title();
+  setGenerator(o: Partial<Pick<AppController, 'style' | 'amount'>>) {
+    Object.assign(this, o);
+    this.emit('change');
   }
-  /** Losowanie w bezpiecznych zakresach: wynik zawsze nadaje się do grania. */
-  mutate() {
-    const b = this.presets.load(pick(PRESETS).id)!;
-    const o = this.presets.load(pick(PRESETS).id)!;
-    const waves: Wave[] = ['sine', 'triangle', 'sawtooth', 'square'];
-    const p = b.patch;
-    Object.assign(p, {
-      o1: pick(waves),
-      o2: pick(waves),
-      l2: rnd(0.1, 0.7),
-      s2: pick([0, 0, 7, 12, -12]),
-      d2: rnd(2, 18),
-      fmI: Math.random() < 0.5 ? rnd(0.1, 1.2) : 0,
-      fmR: pick([0.5, 1, 1.5, 2, 3, 3.5]),
-      cut: 400 * 10 ** rnd(0, 1),
-      res: rnd(0.5, 8),
-      lfoR: rnd(0.1, 6),
-      lfoF: rnd(0, 1.4),
-      vibD: rnd(0, 14)
-    });
-    if (!p.gate) Object.assign(p, { a: 0.005 * 60 ** rnd(), r: rnd(0.3, 3) });
-    Object.assign(b.fx, {
-      rev: rnd(0.1, 0.6),
-      revT: rnd(1, 6),
-      delay: rnd(0, 0.45),
-      echo: rnd(0, 0.4),
-      chorus: rnd(0, 0.8),
-      drive: rnd(0, 0.35)
-    });
-    b.vis = {
-      ...o.vis,
-      curl: rnd(2, 38),
-      size: rnd(0.6, 2.2),
-      sym: pick([1, 1, 1, 2, 3, 6]),
-      wave: rnd(0.2, 1.8),
-      part: rnd(0.1, 1.2)
+  power(v: Power) {
+    this.settings.set('power', v);
+  }
+  /** Po każdej zmianie brzmienia lub obrazu: zapamiętaj poprzednie i zagraj podgląd. */
+  private touched(what: string) {
+    if (!/^(patch|layer|perf|fx|vis|tonal|program|bpm)/.test(what)) return;
+    const fresh = what === 'program' || what.startsWith('tonal');
+    if (!this.settle || fresh) this.before = this.settled;
+    clearTimeout(this.settle);
+    const keep = () => {
+      this.settle = undefined;
+      this.settled = this.settings.snapshot();
     };
-    b.presetId = null;
-    this.settings.apply(b);
-    this.state.dirty = true;
+    if (fresh) keep();
+    else this.settle = setTimeout(keep, 1200);
+    if (this.state.preview && this.open) this.hear(fresh);
+  }
+  /** Podgląd milczy, gdy przeszkadzałby: podczas nagrywania, odtwarzania, pętli w trakcie nagrania i gry palcem. */
+  get canHear() {
+    const l = this.core.looper.state;
+    return (
+      this.started &&
+      this.studio.mode === 'idle' &&
+      this.studio.player.state !== 'play' &&
+      !this.core.auto.on &&
+      l !== 'armed' &&
+      l !== 'rec' &&
+      l !== 'over' &&
+      !this.fingers.size
+    );
+  }
+  hear(fresh = true) {
+    if (!this.canHear) return;
+    this.help.stop();
+    this.audition.y = clamp(1 - (1 - this.state.panel - 0.12) / 2, 0.55, 0.88);
+    this.audition.play(fresh);
+  }
+  hearBefore() {
+    const b = this.before;
+    if (!b || this.studio.mode !== 'idle') return;
+    this.audition.stop();
+    void this.help.play({ label: 'Przed', sound: () => b, phrase: PHRASES.notes, tail: 1 });
+  }
+  loadSet(id: string) {
+    const set = this.lib.load(id, this.state);
+    if (set) this.settings.apply(set, true, true);
+  }
+  saveSet(name: string) {
+    const p = this.lib.save(name.trim() || 'Mój zestaw', this.settings.snapshot());
+    this.state.presetId = p.id;
+    this.state.dirty = false;
+    this.settings.set('presetId', p.id);
+    this.state.dirty = false;
+    this.toast(p.kept ? `Zapisano „${p.name}”` : 'Pamięć jest zablokowana: zestaw zniknie po zamknięciu');
+  }
+  removeSet(id: string) {
+    this.lib.remove(id);
+    if (this.state.presetId === id) this.settings.set('presetId', null);
     this.emit('change');
+  }
+  /** Lista wszystkich instrumentów. Wybór podmienia warstwę i od razu gra; bez warstwy dodaje nową. */
+  pickInstrument(i: number | null) {
+    const inst = i === null ? null : this.state.layers[i].inst;
+    this.openMenu({
+      label: i === null ? 'Nowa warstwa' : 'Instrument warstwy ' + (i + 1),
+      value: inst ?? '',
+      groups: allGroups(),
+      onPick: (id) => {
+        if (i === null) return this.settings.addLayer(id);
+        this.settings.select(i);
+        this.settings.setInstrument(id);
+      }
+    });
+  }
+  setSlot(i: number, slot: ModSlot | null) {
+    const mx = this.state.patch.mx.map((m) => [...m] as ModSlot);
+    if (slot) mx[i] = slot;
+    else mx.splice(i, 1);
+    this.settings.set('patch.mx', mx);
+  }
+  lock(id: string) {
+    if (!this.locks.delete(id)) this.locks.add(id);
+    this.emit('change');
+  }
+  /** Losuje nowe brzmienie, mierzy jego głośność i dopiero wtedy je włącza. */
+  async roll() {
+    if (this.rolling) return;
+    this.rolling = true;
+    this.emit('change');
+    try {
+      const next = generate(
+        this.settings.snapshot(),
+        {
+          style: this.style,
+          amount: this.amount,
+          locks: new Set([...this.locks, ...(this.state.pinVis ? ['vis'] : [])]) as ReadonlySet<LockId>
+        },
+        this.lib,
+        INSTRUMENTS
+      );
+      if (!this.locks.has('mix')) await autoLevel(tame(next, undefined, this.locks));
+      next.presetId = null;
+      this.rollName = randomName();
+      this.settings.apply(next);
+      this.state.dirty = true;
+    } finally {
+      this.rolling = false;
+      this.emit('change');
+    }
+  }
+  /** Brzmienie do podmiany na ścieżce nagrania: instrument „i:id” albo zestaw „s:id”. */
+  trackSound(key: string): Instrument | null {
+    const id = key.slice(2);
+    if (key.startsWith('i:')) {
+      const l = this.lib.layer(id);
+      return { name: l.name, patch: l.patch, layers: [l] };
+    }
+    if (key.startsWith('s:')) {
+      const set = this.lib.load(id, this.state);
+      if (!set) return null;
+      return {
+        name: this.lib.name(id) ?? 'Zestaw',
+        patch: set.layers[0]?.patch ?? BASE_PATCH,
+        layers: set.layers,
+        perf: set.perf,
+        pal: set.vis.pal
+      };
+    }
+    return null;
   }
 
   // --- granie i nagrywanie ---
   loop() {
     this.core.startAudio();
     const l = this.core.looper;
+    const was = l.state;
     l.toggle();
     const tip = {
       armed: 'Zagraj: pętla zacznie się nagrywać z pierwszym dotykiem',
       over: 'Dogrywasz kolejną warstwę pętli',
-      play: 'Pętla gra',
-      empty: 'Looper wyłączony',
+      play: was === 'rec' ? 'Pętla gra. Ten sam przycisk ją wyłącza' : 'Pętla gra',
+      empty: 'Anulowano',
       rec: '',
-      stop: ''
+      stop: 'Pętla wyłączona. Dotknij, aby włączyć'
     }[l.state];
     if (tip) this.toast(tip);
+  }
+  /** Dogranie kolejnej warstwy do pętli. */
+  dubLoop() {
+    this.core.startAudio();
+    this.core.looper.dub();
+    this.toast('Dogrywasz warstwę. Zakończ przyciskiem pętli');
+  }
+  /** Pętla istnieje albo się nagrywa: dolny pasek pokazuje wtedy jej rząd. */
+  get looping() {
+    const l = this.core.looper.state;
+    return l !== 'empty' && l !== 'armed';
   }
   autoplay() {
     this.core.startAudio();
@@ -242,7 +646,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
   }
   startRelax() {
     this.core.startAudio();
-    this.settings.apply(this.presets.load(pick(['zen', 'dream', 'ocean']))!);
+    this.loadSet(pick(['zen', 'dream', 'ocean', 'misy']));
     this.settings.set('bpm', 60);
     this.core.auto.start(true);
     keepAwake(true);
@@ -253,6 +657,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     this.core.startAudio();
     const s = this.studio;
     if (s.recording) return this.finish();
+    if (this.tutor === 5) this.endTutor();
     if (s.mode === 'idle' && (await s.record()))
       this.toast(s.filming ? 'Nagrywam dźwięk, gesty i film' : 'Nagrywam dźwięk i gesty');
   }
@@ -308,7 +713,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     try {
       this.openSession(await this.studio.importSession(await file.text()));
     } catch {
-      this.toast('To nie jest plik sesji Sonic Flow');
+      this.toast('To nie jest plik sesji FLUXORA');
     }
   }
 

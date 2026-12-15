@@ -28,7 +28,7 @@ export async function renderSession(
     tail = Math.min(
       6,
       1.5 +
-        Math.max(...s.automation.map((a: Automation) => (a.k === 'scene' ? a.v.fx.revT : 0)), s.master?.fx.revT || 0)
+        Math.max(...s.automation.map((a: Automation) => (a.k === 'scene' ? a.v.fx.revT : 0)), s.master?.fx?.revT || 0)
     ),
     total = s.dur + tail;
   const ac = new OfflineAudioContext(2, Math.ceil(total * sr), sr),
@@ -47,7 +47,7 @@ export async function renderSession(
   tr.resync();
   tr.onStep((n, t) => en.step(n, t));
   en.fx.n.master.gain.value = master ** 1.5 * 1.5;
-  for (const t of s.tracks) en.channel(t.id).level.gain.value = t.gain;
+  for (const t of s.tracks) en.laneGain(t.id, t.gain);
   const ok = s.tracks.filter((t) => (track ? t === track : audible(s, t))),
     live = new Set();
   const pump = () => {
@@ -68,10 +68,11 @@ export async function renderSession(
       } else if (live.has(e.id)) en.move(e.id, m, t);
       else {
         live.add(e.id);
-        en.on(e.id, e.prog, m, t, e.lane);
+        en.on(e.id, e.prog, m, t, e.lane, e.finger);
       }
     }
     tr.tick();
+    en.tick(0.1);
   };
   pump();
   const step = 0.04;

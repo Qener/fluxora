@@ -1,5 +1,6 @@
 import type { Fx, GesturePoint, Levels, Mapped, Program, Quality, QualitySetting, Rgb, Vis } from './types.ts';
 import { clamp, lerp, hexRgb, rnd } from './util.ts';
+import { perfOf } from './sound.ts';
 import { SH, N_SPLAT } from './shaders.ts';
 // Visual Engine: symulacja płynu (WebGL2) sterowana tymi samymi parametrami co głosy.
 // Nie wie nic o Web Audio: dostaje dotyki, poziomy pasm i programy.
@@ -355,7 +356,7 @@ export class VisualEngine {
       pal: pr.pal.map(hexRgb),
       env: 0,
       on: true,
-      hit: pr.patch.gate ? 0 : 1,
+      hit: perfOf(pr).gate ? 0 : 1,
       ph: 0,
       et: 0
     });
@@ -388,11 +389,13 @@ export class VisualEngine {
     const v = this.v,
       out: Emission[] = [],
       fx = this.fx,
-      gate = (t: Touch) => t.pr.patch.gate;
+      gate = (t: Touch) => perfOf(t.pr).gate;
     for (const [id, t] of this.touches) {
       const p = t.pr.patch,
         target = t.on ? (gate(t) ? 0.35 : 1) : 0,
-        tc = t.on ? Math.max(0.03, p.a * 0.5) : Math.max(0.08, p.r / 3);
+        tc = t.on
+          ? Math.max(0.03, Math.min(1.5, p.a + perfOf(t.pr).att) * 0.5)
+          : Math.max(0.08, (p.r + perfOf(t.pr).rel) / 3);
       t.env += (target - t.env) * (1 - Math.exp(-dt / tc));
       t.hit *= Math.exp(-dt / (gate(t) ? 0.09 : 0.16));
       if (!t.on && t.env < 0.02 && t.hit < 0.03) {

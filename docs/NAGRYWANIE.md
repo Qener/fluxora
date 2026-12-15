@@ -1,4 +1,4 @@
-# Sonic Flow: system nagrywania
+# FLUXORA: system nagrywania
 
 ## Trzy niezależne rejestratory
 

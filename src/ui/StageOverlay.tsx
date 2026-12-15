@@ -13,12 +13,12 @@ export function StageOverlay() {
     addEventListener('resize', f);
     return () => removeEventListener('resize', f);
   }, []);
-  const { tonal, patch, guides } = app.state;
+  const { tonal, perf, guides } = app.state;
   const list = useMemo(
     () => app.core.mapping.guides(app.settings.prog),
-    [tonal.root, tonal.scale, tonal.oct, tonal.octs, patch.snap, patch.shift]
+    [tonal.root, tonal.scale, tonal.oct, tonal.octs, perf.snap, app.settings.prog.patch.shift]
   );
-  const snap = patch.snap > 0;
+  const snap = perf.snap > 0;
   const gap = list.length > 1 ? (list[1].x - list[0].x) * width : 0;
 
   useEffect(() => {
@@ -49,7 +49,7 @@ export function StageOverlay() {
       const note = noteName(m.midi);
       const cents = Math.round((m.midi - Math.round(m.midi)) * 100);
       if (tag.note !== note) tag.el.firstElementChild!.textContent = tag.note = note;
-      const pure = app.settings.prog.patch.snap >= 0.995;
+      const pure = app.state.perf.snap >= 0.995;
       tag.el.lastElementChild!.textContent = pure
         ? ''
         : (cents > 0 ? '+' : cents < 0 ? '−' : '±') + Math.abs(cents) + ' c';

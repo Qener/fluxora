@@ -1,9 +1,9 @@
 {
   "name": "sonic-flow",
-  "version": "0.3.0",
+  "version": "0.8.1",
   "private": true,
   "type": "module",
-  "description": "Sonic Flow: dotykowy instrument XY z symulacją płynu i studiem nagrań. Producent: karlbyte.",
+  "description": "FLUXORA: dotykowy instrument XY z symulacją płynu i studiem nagrań. Producent: karlbyte.",
   "engines": { "node": ">=24" },
   "scripts": {
     "dev": "vite --host",
@@ -17,7 +17,6 @@
   "dependencies": {
     "@capacitor/android": "9.2.0",
     "@capacitor/core": "9.2.0",
-    "@fontsource/michroma": "5.3.0",
     "@fontsource/sora": "5.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

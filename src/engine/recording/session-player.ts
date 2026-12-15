@@ -110,7 +110,7 @@ export class SessionPlayer extends Emitter<{ change: void; end: void; seek: void
     const a = this.c.audio,
       s = this.s;
     if (!s) return;
-    if (a) for (const t of s.tracks) a.channel(t.id).gain(t.gain);
+    if (a) for (const t of s.tracks) a.laneGain(t.id, t.gain);
     for (const [id, e] of this.open) {
       const t = s.tracks.find((t) => t.id === e.lane);
       if (t && !audible(s, t)) this.close(id);

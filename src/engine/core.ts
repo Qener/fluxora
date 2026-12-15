@@ -53,12 +53,18 @@ export class SonicCore {
     const was = this.auto.on;
     this.auto.stop();
     this.audio = new AudioEngine(ac);
+    this.setPower();
     ac.resume();
     this.transport.origin = ac.currentTime;
     this.transport.resync();
     this.audio.apply(this.settings.state);
     this.studio.audio.prepare(ac);
     if (was) this.auto.start(this.auto.relax);
+  }
+  /** Budżet głosów: „Auto” wybiera oszczędniejszy na telefonach z małą liczbą rdzeni. */
+  setPower() {
+    const p = this.settings.state.power;
+    this.audio?.power(p === 'auto' ? ((navigator.hardwareConcurrency || 4) >= 8 ? 'normal' : 'eco') : p);
   }
   resume() {
     const a = this.audio?.ac as AudioContext | undefined;
@@ -94,6 +100,7 @@ export class SonicCore {
     if (k === 'bpm' && !v) this.transport.setBpm(s.bpm);
     if (v && b && (a === 'fx' || a === 'vis'))
       Object.assign(v, { [a]: { ...v[a], [b]: (s[a] as unknown as Record<string, unknown>)[b] } });
+    if (k === 'power') this.setPower();
     this.render();
     this.studio?.change(k);
   }
@@ -105,7 +112,7 @@ export class SonicCore {
       a = this.audio;
     if (ev.type === 'down') {
       this.meta.set(ev.id, pr);
-      a?.on(ev.id, pr, m, ev.t, ev.lane);
+      a?.on(ev.id, pr, m, ev.t, ev.lane, ev.finger);
       this.visual.down(ev.id, ev, m, pr);
     } else if (ev.type === 'move') {
       a?.move(ev.id, m, ev.t);
@@ -130,7 +137,7 @@ export class SonicCore {
     if (!hit.size) return;
     setTimeout(
       () => {
-        for (const [id, v] of a.byId) if (hit.has(v)) this.visual.pulse(id, i % 8 === 0 ? 1.1 : 0.85);
+        for (const [id, vs] of a.byId) if (vs.some((v) => hit.has(v))) this.visual.pulse(id, i % 8 === 0 ? 1.1 : 0.85);
       },
       Math.max(0, (t - a.ac.currentTime) * 1000)
     );
@@ -141,5 +148,6 @@ export class SonicCore {
     this.transport.tick();
     this.looper.tick();
     this.auto.tick();
+    this.audio?.tick();
   }
 }
