@@ -30,7 +30,7 @@ export function SampleList() {
               disabled={app.loadingSample || app.micFrom === 0}
               onClick={() => void app.recordSample()}
             >
-              {app.micFrom ? 'Zakończ' : 'Nagraj mikrofonem'}
+              {app.micFrom ? 'Zakończ' : 'Mikrofon'}
             </Button>
             <Info topic="mic" name="Nagrywanie mikrofonem" />
           </>

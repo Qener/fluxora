@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 0.9.2 (16.12.2026)
+
+- Układ nie rozjeżdża się już na telefonach z powiększoną czcionką systemową.
+- Nazwy mieszczą się w jednym wierszu i nie nachodzą na ikony, także na wąskich ekranach.
+- Jednolite nazwy parametrów: Attack, Decay, Sustain, Release, Cutoff.
+
 ## 0.9.1 (16.12.2026)
 
 - Aplikacja mierzy moc telefonu i sama dobiera dźwięk, obraz i bufor.

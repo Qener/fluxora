@@ -131,11 +131,11 @@ button {
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8);
 }
 .tag b {
-  font-size: 24px;
+  font-size: calc(24px / var(--k, 1));
   font-weight: 600;
 }
 .tag small {
-  font-size: 13px;
+  font-size: calc(13px / var(--k, 1));
   opacity: 0.75;
   font-variant-numeric: tabular-nums;
 }
@@ -206,7 +206,7 @@ button {
   justify-content: center;
   gap: 1.5em;
   margin: 0;
-  font-size: clamp(11px, 1.7vh, 15px);
+  font-size: calc(clamp(11px, 1.7vh, 15px) / var(--k, 1));
   line-height: 1;
   letter-spacing: 0.42em;
   text-indent: 0.42em;
@@ -330,11 +330,18 @@ button {
 .intro #dock {
   opacity: 0;
 }
+/* wzorzec do zmierzenia, o ile system powiększa tekst (--k w ui/textscale.ts) */
+.probe {
+  position: absolute;
+  visibility: hidden;
+  white-space: nowrap;
+  font: 50px sans-serif;
+}
 /* Trzy zagęszczenia. Wszystkie kontrolki liczą rozmiar z tych zmiennych. */
 body {
   --pane: min(var(--ph, 56%), calc(100% - var(--dock) - 24px - var(--b) - var(--t)));
-  --fs: 12.5px; /* tekst kontrolek */
-  --fh: 13.5px; /* nagłówki */
+  --fs: calc(12.5px / var(--k, 1)); /* tekst kontrolek */
+  --fh: calc(13.5px / var(--k, 1)); /* nagłówki */
   --ctl: 29px; /* wysokość przycisków i list */
   --hit: 40px; /* obszar dotyku */
   --th: 13px; /* uchwyt suwaka */
@@ -345,8 +352,8 @@ body {
   --pad: 10px 12px 16px;
 }
 body[data-density='standard'] {
-  --fs: 14px;
-  --fh: 15.5px;
+  --fs: calc(14px / var(--k, 1));
+  --fh: calc(15.5px / var(--k, 1));
   --ctl: 38px;
   --hit: 44px;
   --th: 18px;
@@ -357,8 +364,8 @@ body[data-density='standard'] {
   --pad: 14px 16px 20px;
 }
 body[data-density='large'] {
-  --fs: 16px;
-  --fh: 18px;
+  --fs: calc(16px / var(--k, 1));
+  --fh: calc(18px / var(--k, 1));
   --ctl: 46px;
   --hit: 48px;
   --th: 24px;
@@ -433,7 +440,9 @@ body[data-density='large'] {
   display: flex;
 }
 #dock > .keys > button {
-  flex: 1 1 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 2px;
   position: relative;
   height: 45px;
   border-radius: 14px;
@@ -444,11 +453,14 @@ body[data-density='large'] {
   color: var(--dim);
 }
 #dock > .keys > button > small {
-  font-size: 10.5px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-bottom: 2px;
+  margin-bottom: -2px;
+  font-size: calc(10.5px / var(--k, 1));
   line-height: 1;
-}
-#dock > .keys > #sound {
-  flex-grow: 1.14;
 }
 #dock > .keys > .sel {
   color: var(--ink);
@@ -476,7 +488,7 @@ body[data-density='large'] {
   border-radius: 9px;
   background: var(--a);
   color: #07090d;
-  font-size: 11.5px;
+  font-size: calc(11.5px / var(--k, 1));
   font-weight: 600;
   line-height: 1;
 }
@@ -725,7 +737,7 @@ body[data-density='large'] {
   position: relative;
   height: 28px;
   padding: 0 9px;
-  font-size: 12px;
+  font-size: calc(12px / var(--k, 1));
   font-weight: 600;
 }
 #head .duo button::after {
@@ -758,7 +770,7 @@ body[data-density='large'] {
   padding: 0 4px;
   border-radius: 9px;
   color: var(--dim);
-  font-size: 12.5px;
+  font-size: calc(12.5px / var(--k, 1));
   white-space: nowrap;
 }
 #tabs [aria-selected='true'] {
@@ -817,6 +829,12 @@ body[data-density='large'] {
 .sw span {
   color: var(--dim);
   line-height: 1.25;
+}
+.hd label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .val {
   flex: none;
@@ -1037,8 +1055,10 @@ input[type='search'] {
   gap: 5px;
 }
 .chips button {
+  flex: 0 1 auto;
   min-height: var(--ctl);
   padding: 0 11px;
+  white-space: nowrap;
   border-radius: 99px;
   border: 1px solid var(--line);
 }
@@ -1141,6 +1161,7 @@ input[type='search'] {
 }
 .it > button:first-child {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -1162,6 +1183,9 @@ input[type='search'] {
   display: block;
   font-weight: 600;
   line-height: 1.4;
+}
+.it > button > span {
+  min-width: 0;
 }
 .it small,
 .lay small,
@@ -1453,8 +1477,8 @@ dt {
 }
 /* --- prosty widok --- */
 body.simple {
-  --fs: 12.5px;
-  --fh: 14px;
+  --fs: calc(12.5px / var(--k, 1));
+  --fh: calc(14px / var(--k, 1));
   --ctl: 32px;
   --hit: 42px;
   --th: 16px;
@@ -1464,8 +1488,8 @@ body.simple {
   --pad: 10px 12px 18px;
 }
 body.simple[data-density='large'] {
-  --fs: 14px;
-  --fh: 16px;
+  --fs: calc(14px / var(--k, 1));
+  --fh: calc(16px / var(--k, 1));
   --ctl: 42px;
   --tab: 46px;
 }
@@ -1503,7 +1527,7 @@ body.simple[data-density='large'] {
 #looprow small {
   position: relative;
   flex: 1;
-  font-size: 12px;
+  font-size: calc(12px / var(--k, 1));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1512,7 +1536,7 @@ body.simple[data-density='large'] {
   position: relative;
   height: 28px;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: calc(12px / var(--k, 1));
   font-weight: 600;
 }
 #looprow button + button {
@@ -1520,13 +1544,13 @@ body.simple[data-density='large'] {
 }
 #head h1:not(.sr) {
   margin: 0 8px 0 10px;
-  font-size: 16px;
+  font-size: calc(16px / var(--k, 1));
   font-weight: 600;
 }
 #head small {
   flex: 1;
   padding: 0 4px;
-  font-size: 13px;
+  font-size: calc(13px / var(--k, 1));
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1535,7 +1559,8 @@ body.simple[data-density='large'] {
 .moods {
   margin-bottom: 4px;
 }
-.moods button {
+.moods button,
+.base button {
   flex: 1 1 auto;
   padding: 0 8px;
 }
@@ -1574,7 +1599,7 @@ body.simple[data-density='large'] {
 .card-row small {
   display: block;
   color: var(--dim);
-  font-size: 11.5px;
+  font-size: calc(11.5px / var(--k, 1));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1600,7 +1625,7 @@ body.simple[data-density='large'] {
   margin-top: -3px;
 }
 .ends2 small {
-  font-size: 11px;
+  font-size: calc(11px / var(--k, 1));
 }
 .grid.one {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
@@ -1650,7 +1675,7 @@ body.simple[data-density='large'] {
   border-radius: 18px;
   background: rgba(16, 20, 28, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.18);
-  font-size: 14.5px;
+  font-size: calc(14.5px / var(--k, 1));
   line-height: 1.38;
   pointer-events: none;
 }
@@ -1659,12 +1684,12 @@ body.simple[data-density='large'] {
 }
 #tutor button {
   pointer-events: auto;
-  font-size: 14px;
+  font-size: calc(14px / var(--k, 1));
   min-height: 34px;
 }
 #tutor b {
   display: block;
-  font-size: 17px;
+  font-size: calc(17px / var(--k, 1));
   font-weight: 600;
 }
 #tutor p {
@@ -1756,7 +1781,7 @@ body.simple[data-density='large'] {
 }
 @media (max-width: 345px) {
   .it b {
-    font-size: 11.5px;
+    font-size: calc(11.5px / var(--k, 1));
   }
   .it > button:first-child {
     gap: 5px;
@@ -1914,6 +1939,7 @@ body.simple[data-density='large'] {
 }
 .steps li {
   flex: 1 1 auto;
+  min-width: 0;
 }
 .steps button {
   display: block;
@@ -1921,7 +1947,7 @@ body.simple[data-density='large'] {
   height: 31px;
   border-top: 2px solid rgba(255, 255, 255, 0.17);
   color: var(--dim);
-  font-size: 11px;
+  font-size: calc(11px / var(--k, 1));
   white-space: nowrap;
 }
 .steps i {

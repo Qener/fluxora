@@ -1,6 +1,6 @@
 # FLUXORA: stan i plan
 
-## Działa w wersji 0.9.1
+## Działa w wersji 0.9.2
 
 - Instrument XY: wielodotyk, prędkość, kręcenie kółek, nacisk (gdy ekran go podaje), podtrzymanie nut.
 - Dziewięć technik syntezy, 140 instrumentów, do 4 warstw ze strefami, macierz modulacji, 9 trybów, 14 skal.

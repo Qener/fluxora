@@ -50,6 +50,8 @@ public class MainActivity extends BridgeActivity {
             WebView web = bridge.getWebView();
             web.setOverScrollMode(View.OVER_SCROLL_NEVER);
             web.getSettings().setMediaPlaybackRequiresUserGesture(false);
+            // systemowa wielkość czcionki powiększa w WebView sam tekst i rozrywa układ; rozmiar zmienia się w aplikacji
+            web.getSettings().setTextZoom(100);
         }
 
         getOnBackPressedDispatcher().addCallback(

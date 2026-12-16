@@ -13,6 +13,7 @@ import { EasyLook, EasyMore, EasySounds, Wizard } from './Simple.tsx';
 import { StudioTab } from './StudioTab.tsx';
 import { Tutor } from './Tutor.tsx';
 import { WelcomeScreen } from './WelcomeScreen.tsx';
+import { fitText } from './textscale.ts';
 
 interface Page {
   id: TabId;
@@ -77,6 +78,11 @@ export function App({ app }: { app: AppController }) {
 function Shell() {
   const app = useApp();
   const { vis, visual, density, panel } = app.state;
+  useLayoutEffect(() => {
+    fitText();
+    addEventListener('resize', fitText);
+    return () => removeEventListener('resize', fitText);
+  }, []);
   useLayoutEffect(() => {
     const root = document.documentElement.style;
     root.setProperty('--a', accent(vis.pal));

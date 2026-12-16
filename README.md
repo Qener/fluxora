@@ -32,6 +32,12 @@ Nie musisz znać nut. Dźwięki dopasowują się do wybranej skali, samouczek pr
 
 ## Co nowego
 
+### 0.9.2
+
+- Układ nie rozjeżdża się już na telefonach z powiększoną czcionką systemową.
+- Nazwy mieszczą się w jednym wierszu i nie nachodzą na ikony, także na wąskich ekranach.
+- Jednolite nazwy parametrów: Attack, Decay, Sustain, Release, Cutoff.
+
 ### 0.9.1
 
 - Aplikacja mierzy moc telefonu i sama dobiera dźwięk, obraz i bufor.
