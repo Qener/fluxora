@@ -17,6 +17,7 @@ import { GestureRecorder } from './gesture-recorder.ts';
 import { SessionPlayer } from './session-player.ts';
 import { SessionStore } from './store.ts';
 import { makeSession, uid, validate } from './model.ts';
+import { validLoop } from '../looper.ts';
 import { type PackedSample, SAMPLES } from '../samples.ts';
 import { bufferToWav, zip } from './export.ts';
 import { renderSession } from './offline-render.ts';
@@ -281,6 +282,14 @@ export class Studio extends Emitter<StudioEvents> {
     this.emit('change');
     return c;
   }
+  /** Dodaje gotową sesję, na przykład zapisaną pętlę. */
+  async add(s: Session) {
+    s.media = {};
+    this.list.unshift(s);
+    this.emit('change');
+    await this.store.put(s);
+    return s;
+  }
   remove(s: Session) {
     if (this.mode !== 'idle') return;
     if (this.player.s === s) {
@@ -406,6 +415,7 @@ export class Studio extends Emitter<StudioEvents> {
     const raw = JSON.parse(text);
     const samples = Object.entries((raw?.samples ?? {}) as Record<string, PackedSample>);
     const s = validate(raw);
+    if (!validLoop(s)) delete s.loop;
     delete (s as { samples?: unknown }).samples;
     for (const [id, p] of samples) if (/^\w+$/.test(id)) await SAMPLES.unpack(id, p);
     s.id = uid('s');

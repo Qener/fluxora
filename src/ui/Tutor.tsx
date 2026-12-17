@@ -7,7 +7,10 @@ const STEPS: { title: string; text: string; ghost?: string }[] = [
   { title: 'Teraz w górę i w dół', text: 'Tak zmieniasz barwę albo głośność.', ghost: 'up' },
   { title: 'Dołóż drugi palec', text: 'Każdy palec gra osobną nutę. Razem tworzą akord.', ghost: 'two' },
   { title: 'Zmień brzmienie', text: 'Otwórz „Brzmienia” na dole i dotykaj nazw. Każda od razu zagra.' },
-  { title: 'Stwórz własne', text: 'Otwórz „Stwórz” i dotknij czegoś w dowolnym kroku. Każdy wybór gra.' },
+  {
+    title: 'Stwórz własne',
+    text: 'Dotknij czterech kwadratów w lewym górnym rogu, wybierz Kreator i zmień cokolwiek. Każdy wybór gra.'
+  },
   {
     title: 'Nagraj się',
     text: 'Czerwone „Nagraj” zaczyna i kończy nagranie. „Pętla” powtarza to, co zagrasz, i tym samym przyciskiem ją wyłączysz.'

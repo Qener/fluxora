@@ -305,8 +305,8 @@ export interface AppState extends SoundSet {
   quality: QualitySetting;
   power: Power;
   density: Density;
-  /** Prosty widok dla początkujących albo pełny. */
-  ui: 'simple' | 'pro';
+  /** Wersja układu interfejsu. */
+  uiv: number;
   /** Podgląd dźwięku po każdej zmianie. */
   preview: boolean;
   welcomeSound: boolean;
@@ -373,6 +373,8 @@ export interface GestureEvent extends Gesture {
   /** Kontroler ruchu, z którego pochodzi gest, i jego nazwa na ścieżce nagrania. */
   ctl?: string;
   label?: string;
+  /** Poziom ścieżki, z której pochodzi gest (warstwa loopera). */
+  vol?: number;
   /** Nuta gra bieżącym brzmieniem, więc idzie za zmianami suwaków. */
   follow?: boolean;
 }
@@ -437,6 +439,8 @@ export interface Track {
   gain: number;
   mute: boolean;
   solo: boolean;
+  /** Przesunięcie w panoramie, od -1 do 1. Brak = środek. */
+  pan?: number;
   clips: Clip[];
   /** Kontroler ruchu, którym nagrano ścieżkę: „L” albo „R”. */
   ctl?: string;
@@ -445,6 +449,19 @@ export type Automation =
   | { t: number; k: 'scene'; v: Scene & Partial<Snapshot> }
   | { t: number; k: 'param'; p: string; v: unknown };
 export type MediaKind = 'wav' | 'small' | 'video';
+/** Pętla w ćwierćnutach. `prog` wskazuje brzmienie w `Session.progs`. */
+export interface LoopData {
+  len: number;
+  layers: {
+    name: string;
+    color: string;
+    gain: number;
+    pan: number;
+    mute: boolean;
+    solo: boolean;
+    strokes: { s: number; ev: (number | ModPack | undefined)[][]; prog: number; part?: string }[];
+  }[];
+}
 export interface Session {
   v: 2;
   id: string;
@@ -459,6 +476,8 @@ export interface Session {
   /** Efekty lub obraz podmienione dla całej sesji. */
   master: { name?: string; fx?: Fx; vis?: Vis; fxName?: string; visName?: string } | null;
   tracks: Track[];
+  /** Sesja powstała z pętli i można ją znów otworzyć w looperze. */
+  loop?: LoopData;
   edited: boolean;
   media?: Partial<Record<MediaKind, string>>;
 }

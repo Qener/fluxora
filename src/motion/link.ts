@@ -19,7 +19,10 @@ import {
   SIDES,
   withMode
 } from './config.ts';
+import { chordOf } from '../engine/chords.ts';
+import { SCALES } from '../engine/mapping.ts';
 import { DeviceManager } from './devices.ts';
+import { GestureLab } from './lab.ts';
 import { MotionEngine, type MotionHost } from './engine.ts';
 import { Simulator } from './simulator.ts';
 
@@ -44,7 +47,9 @@ export class MotionLink extends Emitter<{
   action: { action: Action; side: SideId };
   lost: string;
   always: { side: SideId; on: boolean };
+  custom: string;
 }> {
+  readonly lab: GestureLab;
   readonly engine: MotionEngine;
   readonly sim = new Simulator();
   devices: DeviceManager;
@@ -61,6 +66,12 @@ export class MotionLink extends Emitter<{
     this.core = core;
     this.store = store;
     this.prog = core.settings.prog;
+    this.lab = new GestureLab(store);
+    this.lab.on('change', () => this.emit('change'));
+    this.lab.on('match', ({ g, side }) => {
+      this.engine.run(side, g.action, g.name);
+      this.emit('custom', g.name);
+    });
     this.profiles = store
       .get<Profile[]>('motion.profiles', [])
       .map((p) => ({ ...complete(p), id: p.id, name: p.name }));
@@ -108,7 +119,7 @@ export class MotionLink extends Emitter<{
     return {
       now: () => performance.now() / 1000,
       input: (ev: GestureEvent) => {
-        if (!c.frozen || ev.type === 'up') c.input(ev);
+        if (!c.frozen || ev.type === 'up') c.play(ev);
       },
       program: (h, sound) => this.program(h, sound),
       interval: (p, x, n) => {
@@ -116,11 +127,13 @@ export class MotionLink extends Emitter<{
         const d = Math.round(((x - 0.05) / 0.9) * m.degrees(p));
         return m.semis(d + n, p) - m.semis(d, p);
       },
+      chord: (p, id) => chordOf(id, (SCALES[p.tonal.scale] ?? SCALES.major)[1].length),
+      trace: (x, side, playing, button) => this.lab.take(x, side, performance.now() / 1000, playing, button),
       fx: (mods: readonly FxMod[], burst: number) => {
         const b = c.base;
         const o = mods.length || burst ? bend(b.fx, b.vis, mods, burst) : { fx: {}, vis: {} };
         const look = this.engine.any ? modeOf(this.engine.config.mode).vis : undefined;
-        c.overlay(o.fx, { ...look, ...o.vis });
+        c.overlay('motion', o.fx, { ...look, ...o.vis });
       },
       action: (action, side) => this.emit('action', { action, side }),
       mark: (name, v) => c.studio.mark(name, v)
@@ -129,7 +142,7 @@ export class MotionLink extends Emitter<{
   /** Brzmienie ręki. Ten sam obiekt, dopóki nic się nie zmieni: nagranie i pętla rozpoznają go po tożsamości. */
   private program(h: HandConfig, sound: string): { prog: Program; follow: boolean } {
     const base = this.core.settings.prog;
-    const key = sound + '|' + h.color + '|' + JSON.stringify(h.perf);
+    const key = [sound, h.color, JSON.stringify(h.perf), h.quant, h.root, h.scale, h.oct, h.octs, h.glide].join('|');
     const old = this.progs.get(key);
     if (old?.base === base) return { prog: old.prog, follow: !sound };
     const lib = this.core.settings.lib;
@@ -151,6 +164,14 @@ export class MotionLink extends Emitter<{
     }
     const prog: Program = { ...base, ...part, pal: paletteOf(h.color) };
     prog.perf = { ...(prog.perf ?? perfOf(base)), ...h.perf };
+    if (h.quant !== 'sound') prog.perf.snap = h.quant === 'free' ? 0 : 1;
+    if (h.glide !== null) prog.perf.glide = h.glide;
+    prog.tonal = {
+      root: h.root ?? base.tonal.root,
+      scale: h.quant === 'chromatic' ? 'chromatic' : (h.scale ?? base.tonal.scale),
+      oct: h.oct ?? base.tonal.oct,
+      octs: h.octs ?? base.tonal.octs
+    };
     if (this.progs.size > 24) this.progs.delete(this.progs.keys().next().value!);
     this.progs.set(key, { base, perf: h.perf, color: h.color, prog });
     return { prog, follow: !sound };
@@ -232,6 +253,26 @@ export class MotionLink extends Emitter<{
     if (d) d.saved.grip = o.grip;
     this.devices.save();
     return true;
+  }
+  /** Przenosi wynik kalibracji do ustawień i pamięci kontrolera. */
+  applyCalibration(side: SideId) {
+    const h = this.engine.hand(side);
+    const r = h.cal?.result;
+    const d = this.devices.bySide(side);
+    if (r) {
+      if (d) {
+        if (r.right) d.saved.grip = h.orient.grip;
+        if (r.bias) d.saved.bias = [...h.orient.bias];
+        this.devices.save();
+      }
+      if (r.range || r.dead)
+        this.edit(side, {
+          ...(r.range ? { range: r.range } : {}),
+          ...(r.dead ? { dead: r.dead } : {}),
+          feel: 'custom'
+        });
+    }
+    this.engine.stopCalibration(side);
   }
   /** Dwa kontrolery na niby: do wypróbowania trybów bez sprzętu. */
   simulate(on: boolean) {

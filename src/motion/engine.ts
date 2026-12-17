@@ -8,12 +8,15 @@ import {
   type HandConfig,
   type Lock,
   type MotionConfig,
-  shape,
   type SideId,
   SIDES
 } from './config.ts';
 import { type Detected, GestureDetector } from './detect.ts';
-import { Orientation } from './fusion.ts';
+import { Calibrator } from './calibrate.ts';
+import { AxisFilter, ease, shape } from './feel.ts';
+import { Orientation, type Pose } from './fusion.ts';
+import { Segmenter, type Trace } from './lab.ts';
+import type { ChordId } from '../engine/chords.ts';
 import type { ImuSample } from './imu.ts';
 
 // Motion Engine: próbki ruchu -> wirtualny palec. Dźwięk i obraz dostają zwykłe gesty przez FluxoraCore.input(),
@@ -26,6 +29,10 @@ export interface MotionHost {
   program(h: HandConfig, sound: string): { prog: Program; follow: boolean };
   /** Dźwięki harmonii: o ile półtonów wyżej gra nuta oddalona o podaną liczbę stopni skali. */
   interval(prog: Program, x: number, degrees: number): number;
+  /** Stopnie akordu w skali danego brzmienia. */
+  chord(prog: Program, id: ChordId): readonly number[];
+  /** Skończony ruch ręki, do porównania z własnymi gestami. */
+  trace(x: Trace, side: SideId, playing: boolean, button: boolean): void;
   fx(mods: readonly FxMod[], burst: number): void;
   action(a: Action, side: SideId): void;
   /** Zdarzenie do zapisu w sesji. */
@@ -35,7 +42,9 @@ export interface MotionHost {
 export type { Fx, Vis };
 
 /** Przy tych akcjach przycisku szybkie kliknięcia są zwykłą obsługą, więc nie włączają „Zawsze włączone”. */
-const STEPS: ReadonlySet<string> = new Set(['next', 'prev', 'inst', 'record', 'loop', 'always']);
+const STEPS: ReadonlySet<string> = new Set([
+  ...['next', 'prev', 'inst', 'rack', 'theme', 'record', 'loop', 'dub', 'undo', 'hit', 'always']
+]);
 
 interface Note {
   id: string;
@@ -59,6 +68,13 @@ export class Hand {
   button = false;
   x = 0.5;
   y = 0.5;
+  readonly fx = new AxisFilter();
+  readonly fy = new AxisFilter();
+  readonly cut = new Segmenter();
+  /** Trwająca kalibracja: kontroler wtedy nie gra. */
+  cal: Calibrator | null = null;
+  /** Rodzaj akordu wybrany obrotem w chwili naciśnięcia. */
+  chord: ChordId = 'none';
   axes: Record<Axis, number> = { tiltX: 0, tiltY: 0, twist: 0, speed: 0 };
   /** Czy dźwięk lub sterowanie jest teraz włączone. */
   active = false;
@@ -126,6 +142,10 @@ export class MotionEngine extends Emitter<{
     h.orient.grip = grip ?? 0;
     h.orient.restart();
     h.detect.reset();
+    h.fx.reset();
+    h.fy.reset();
+    h.cut.reset();
+    h.cal = null;
     h.sampleT = null;
     h.live = true;
     h.seen = this.host.now();
@@ -137,6 +157,7 @@ export class MotionEngine extends Emitter<{
     this.silence(h);
     h.live = false;
     h.button = false;
+    h.cal = null;
     if (!this.any) this.burstUntil = -9;
     this.flushFx(true);
     this.emit('change');
@@ -153,7 +174,8 @@ export class MotionEngine extends Emitter<{
         a.button !== b.button ||
         a.sound !== b.sound ||
         a.color !== b.color ||
-        a.perf !== b.perf
+        a.perf !== b.perf ||
+        (['chord', 'quant', 'root', 'scale', 'oct', 'octs', 'glide'] as const).some((k) => a[k] !== b[k])
       );
     });
     if (hard) {
@@ -192,6 +214,20 @@ export class MotionEngine extends Emitter<{
     const h = this.hand(side);
     this.silence(h);
     h.orient.calibrate();
+  }
+  /** Kalibracja krok po kroku. Na jej czas ta ręka milknie. */
+  startCalibration(side: SideId) {
+    const h = this.hand(side);
+    if (!h.live) return null;
+    this.silence(h);
+    h.cal = new Calibrator(h.orient);
+    h.cal.onChange = () => this.emit('change');
+    this.emit('change');
+    return h.cal;
+  }
+  stopCalibration(side: SideId) {
+    this.hand(side).cal = null;
+    this.emit('change');
   }
   /** Włącza albo wyłącza granie bez trzymania przycisku. Przy aktywacji „Cały czas” wycisza i przywraca. */
   setAlways(side: SideId, on: boolean) {
@@ -237,7 +273,7 @@ export class MotionEngine extends Emitter<{
     h.seen = now;
     if (!h.live) return;
     for (const s of samples) this.sample(h, s);
-    if (this.paused || h.orient.settling) return;
+    if (this.paused || h.orient.settling || h.cal) return;
     if (h.note && now - h.sent.t >= MOVE_GAP) this.move(h, now);
     this.harmony();
     this.flushFx();
@@ -251,34 +287,46 @@ export class MotionEngine extends Emitter<{
     const lead = Math.abs(s.gz) > Math.abs(a) ? s.gz : a;
     const was = h.button;
     h.button = s.button;
+    if (h.cal) {
+      h.cal.update(dt);
+      if (!h.orient.settling) this.point(h, p, dt);
+      return;
+    }
     if (h.orient.settling) return;
     const found = h.detect.update(s.t, dt, p, lead, s.button);
 
+    this.point(h, p, dt);
+    if (this.paused) return;
+    const shape = h.cut.update(s.t, dt, p);
+    if (shape && !c.locks.includes('gestures')) this.host.trace(shape, h.side, !!h.note || h.extra.size > 0, s.button);
+    if (s.button !== was) this.press(h, s.button);
+    for (const g of found) this.gesture(h, g);
+    this.byMotion(h, p.spin, s.t);
+  }
+  /** Położenie punktu i osie modulacji z bieżącej pozycji ręki. */
+  private point(h: Hand, p: Pose, dt: number) {
+    const c = this.cfg(h);
     const k = c.sens / c.range;
-    let tx = shape(p.tiltX * k, c.dead);
-    let ty = shape(p.tiltY * k, c.dead);
+    let tx = ease(shape(p.tiltX * k, c.dead), c.curve);
+    let ty = ease(shape(p.tiltY * k, c.dead), c.curve);
     if (c.swap) [tx, ty] = [ty, tx];
     if (c.invX) tx = -tx;
     if (c.invY) ty = -ty;
     const free = (k: Lock) => (c.locks.includes(k) ? 0 : 1);
     tx *= free('tiltX');
     ty *= free('tiltY');
-    // wygładzanie maleje z prędkością: drżenie znika, a szybki ruch nie ma opóźnienia
-    const u = 1 - Math.exp(-dt / Math.max(0.0005, (c.smooth * 0.16) / (1 + p.spin / 90)));
     const ax = h.axes;
-    ax.tiltX += (tx - ax.tiltX) * u;
-    ax.tiltY += (ty - ax.tiltY) * u;
+    h.fx.update(tx, p.spin, dt, c);
+    h.fy.update(ty, p.spin, dt, c);
+    ax.tiltX = h.fx.ahead(c.predict);
+    ax.tiltY = h.fy.ahead(c.predict);
+    const u = 1 - Math.exp(-dt / Math.max(0.0005, (c.smooth * 0.16) / (1 + p.spin / 90)));
     ax.twist += (shape((p.twist / 90) * c.sens, c.dead) * free('twist') - ax.twist) * u;
     ax.speed += (clamp(p.spin / 500) * free('speed') - ax.speed) * (1 - Math.exp(-dt / 0.08));
     const at = this.axis(h, 'x', 0);
     const up = this.axis(h, 'y', 0);
     h.x = clamp(0.5 + at * 0.5 * c.reach);
     h.y = clamp(0.5 + up * 0.5 * c.reach);
-
-    if (this.paused) return;
-    if (s.button !== was) this.press(h, s.button);
-    for (const g of found) this.gesture(h, g);
-    this.byMotion(h, p.spin, s.t);
   }
   /** Suma przypisań prowadzących do jednego celu. Drugi kontroler liczy się, gdy gra albo sam jest włączony. */
   private axis(h: Hand, dst: string, none: number) {
@@ -343,6 +391,14 @@ export class MotionEngine extends Emitter<{
     if (c.gestures[g.id] === 'always' && STEPS.has(c.button)) return;
     this.act(h, c.gestures[g.id], g.force);
   }
+  /** Akcja z własnego gestu. */
+  run(side: SideId, a: Action, name: string) {
+    const h = this.hand(side);
+    h.lastGesture = name;
+    h.lastGestureAt = this.host.now();
+    this.host.mark('motion.gesture', { side, id: 'custom', name });
+    this.act(h, a);
+  }
   private act(h: Hand, a: Action, force = 1) {
     if (a === 'none') return;
     if (a === 'fx') {
@@ -354,6 +410,11 @@ export class MotionEngine extends Emitter<{
         this.end(h);
         this.begin(h, 1);
       }
+    } else if (a === 'hit') {
+      if (h.note && !h.note.end) return; // trzymanej nuty nie przerywa
+      this.end(h);
+      h.active = true;
+      this.begin(h, force, 0.5);
     } else if (a === 'center') this.center(h.side);
     else if (a === 'always') this.setAlways(h.side, !this.isAlways(h.side));
     else this.host.action(a, h.side);
@@ -406,6 +467,8 @@ export class MotionEngine extends Emitter<{
     const n: Note = { id: `m${h.side}${this.seq++}`, end: length ? now + length : 0, mod };
     const p = this.host.program(this.cfg(h), sound);
     h.note = n;
+    const { chord } = this.cfg(h);
+    h.chord = chord === 'twist' ? (h.axes.twist < -0.2 ? 'sus' : h.axes.twist > 0.2 ? 'seventh' : 'triad') : chord;
     h.sent = { t: now, x: h.x, y: h.y, speed: clamp(force) };
     this.host.input({ ...this.event(h, 'down', n, clamp(force)), prog: p.prog, follow: p.follow });
   }
@@ -440,10 +503,28 @@ export class MotionEngine extends Emitter<{
     if (due) this.harmonyAt = now;
     for (const h of this.hands) {
       const c = this.cfg(h);
-      const lead = this.hands.find((x) => x !== h && x.note && this.cfg(x).role === 'note');
-      const on = c.role === 'harmony' && h.active && h.live && lead && !this.paused;
+      // harmonia dokłada głosy do melodii drugiej ręki, a akord do własnej nuty
+      const own = c.role === 'note';
+      const lead = own
+        ? h.note
+          ? h
+          : undefined
+        : this.hands.find((x) => x !== h && x.note && this.cfg(x).role === 'note');
+      const on = (own || (c.role === 'harmony' && h.active)) && h.live && lead && !this.paused;
       const t = h.axes.tiltX;
-      const want: number[] = on ? (t < -0.45 ? [2] : t < 0.1 ? [4] : t < 0.55 ? [2, 4] : [7]) : [];
+      const want: readonly number[] = !on
+        ? []
+        : own
+          ? h.chord === 'none'
+            ? []
+            : this.host.chord(this.host.program(c, c.sound).prog, h.chord)
+          : t < -0.45
+            ? [2]
+            : t < 0.1
+              ? [4]
+              : t < 0.55
+                ? [2, 4]
+                : [7];
       for (const [d, n] of h.extra)
         if (!want.includes(d)) {
           h.extra.delete(d);
@@ -455,7 +536,7 @@ export class MotionEngine extends Emitter<{
         const p = this.host.program(c, c.sound);
         const old = h.extra.get(d);
         const n: Note = old ?? { id: `m${h.side}${this.seq++}h`, end: 0, mod: {} };
-        n.mod = { pitch: this.host.interval(p.prog, lead.x, d) };
+        n.mod = { pitch: this.host.interval(p.prog, lead.x, d) + (own ? (this.mod(h).pitch ?? 0) : 0) };
         const ev = {
           ...this.event(h, old ? 'move' : 'down', n, lead.sent.speed),
           x: lead.x,

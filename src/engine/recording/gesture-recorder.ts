@@ -11,6 +11,7 @@ interface Lane {
   src: Source;
   label?: string;
   ctl?: string;
+  vol?: number;
   ev: NoteEvent[];
 }
 type Body = [
@@ -75,6 +76,7 @@ export class GestureRecorder {
     const key = ev.lane || 'live';
     let lane = this.lanes.get(key);
     if (!lane) this.lanes.set(key, (lane = { src: ev.src, label: ev.label, ctl: ev.ctl, ev: [] }));
+    lane.vol = ev.vol;
     let i = this.progs.indexOf(ev.prog);
     if (i < 0) i = this.progs.push(ev.prog) - 1;
     const body: Body = [r4(ev.x), r4(ev.y), r4(ev.speed), r4(ev.swirl), r4(ev.press), i];
@@ -126,6 +128,7 @@ export class GestureRecorder {
           dur
         );
         if (l.ctl) track.ctl = l.ctl;
+        if (l.vol !== undefined) track.gain = l.vol;
         return track;
       });
     return { dur, tracks, progs: this.progs, automation: this.auto };

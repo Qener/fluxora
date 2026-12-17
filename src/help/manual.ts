@@ -5,8 +5,9 @@ export const CHAPTERS: { id: string; title: string; text: string[] }[] = [
     id: 'simple',
     title: 'Menu',
     text: [
-      'Brzmienia: gotowe zestawy i brzmienia syntetyczne. Stwórz: kreator od instrumentu lub sampla. Obraz: kolory i ruch. Więcej: nagrania, pomoc i ustawienia.',
-      'Przycisk „Menu” ze strzałką wysuwa je i chowa. Wysokość zmienisz, przeciągając nagłówek.'
+      'Cztery kwadraty w lewym górnym rogu otwierają menu: Brzmienia, Kreator, Motion, Wizualizacje, Studio i Ustawienia. Pod kafelkami są skróty do najczęstszych rzeczy.',
+      'Dolny pasek służy do grania: Brzmienia, Efekty, Motion, Pętla i Nagraj. Dotknięcie otwiera mały panel, a drugie go chowa.',
+      'Panel powiększysz, przeciągając kreskę do góry, a schowasz, przeciągając ją w dół.'
     ]
   },
   {
@@ -21,7 +22,7 @@ export const CHAPTERS: { id: string; title: string; text: string[] }[] = [
     id: 'dock',
     title: 'Podgląd',
     text: [
-      'Każda zmiana od razu gra krótką frazę, a smugi pojawiają się nad menu w wybranym obrazie.',
+      'Każda zmiana od razu gra krótką frazę bieżącym brzmieniem.',
       '„Przed” i „Teraz” porównują brzmienie sprzed ostatniej zmiany i po niej. Strzałki cofają i ponawiają zmiany.'
     ]
   },
@@ -30,7 +31,7 @@ export const CHAPTERS: { id: string; title: string; text: string[] }[] = [
     title: 'Niezależne wybory',
     text: [
       'Instrument to źródło dźwięku. Sposób gry to reakcja na gesty. Efekty to przestrzeń i kolor. Obraz to wygląd.',
-      'Obraz wybrany ręcznie zostaje przy zmianie zestawu. „Automatyczny” znów dobiera go do zestawu.'
+      'Obraz wybrany ręcznie zostaje przy zmianie zestawu. Motyw „Automatyczny” znów dobiera go do zestawu.'
     ]
   },
   {
@@ -38,33 +39,33 @@ export const CHAPTERS: { id: string; title: string; text: string[] }[] = [
     title: 'Dokładne wartości',
     text: [
       'Dotknij wartości obok nazwy parametru, aby ją wpisać. Zrozumiałe są zapisy takie jak 300 ms, 1,5 s, 2 kHz, −12 i 35%.',
-      'W tym samym oknie przywrócisz wartość domyślną i zablokujesz parametr przed losowaniem.'
+      'Po zmianie obok wartości pojawia się strzałka, która przywraca ustawienie domyślne. „Przywróć” w nagłówku robi to z całą sekcją.'
     ]
   },
   {
     id: 'panel',
-    title: 'Tryb zaawansowany',
+    title: 'Kreator',
     text: [
-      'Włączysz go na stronie Więcej. Na każdej stronie menu pojawią się wtedy zakładki ze szczegółami.',
-      'Wielkość kontrolek zmienisz w Więcej → System.'
+      '„Krok po kroku” prowadzi od instrumentu do gotowego brzmienia. Pozostałe zakładki pokazują wszystkie parametry: źródło, warstwy, obwiednie i filtr, modulację, efekty oraz skalę.',
+      'Wielkość przycisków i tekstu zmienisz w Ustawieniach.'
     ]
   },
   {
     id: 'motion',
     title: 'Kontrolery ruchu',
     text: [
-      'Mała ikona obok „Menu” otwiera panel Motion. Obudź TRIKI przyciskiem, dotknij „Szukaj” i wybierz go z listy. Drugi dołączysz tak samo.',
-      'W Kalibracji ustaw środek, a potem wskaż prawo. Przechylenie przesuwa punkt, przycisk gra.',
-      'Każdy kontroler nagrywa się na własnej ścieżce i działa z pętlą. Nagranie odtworzysz bez kontrolera.'
+      'Dotknij Motion na dole ekranu. Obudź TRIKI przyciskiem, dotknij „Szukaj kontrolera” i wybierz go z listy. Drugi dołączysz tak samo.',
+      '„Kalibruj” prowadzi przez cztery krótkie kroki. Potem przechylenie przesuwa punkt, a przycisk gra.',
+      'Trzy szybkie kliknięcia włączają granie bez trzymania przycisku. Każdy kontroler nagrywa się na własnej ścieżce i działa z pętlą.'
     ]
   },
   {
     id: 'layers',
-    title: 'Warstwy i strefy',
+    title: 'Warstwy',
     text: [
-      'W Stwórz → Warstwy połączysz do czterech instrumentów.',
-      'Strefa przypisuje warstwę do połowy ekranu albo do kolejnego palca. Pierwszy palec na ekranie to Palec 1.',
-      'Zaznacz warstwę, aby zmienić jej instrument lub parametry w Stwórz → Synteza.'
+      'W Kreator → Warstwy połączysz do czterech instrumentów.',
+      'Strefa warstwy przypisuje ją do połowy ekranu albo do kolejnego palca. Pierwszy palec na ekranie to Palec 1.',
+      'Zaznacz warstwę, aby zmienić jej instrument lub parametry w Kreator → Źródło.'
     ]
   },
   {
@@ -80,7 +81,24 @@ export const CHAPTERS: { id: string; title: string; text: string[] }[] = [
     title: 'Nagrywanie i Studio',
     text: [
       'Czerwony przycisk zaczyna i kończy nagranie. Schowanie aplikacji włącza pauzę.',
-      'W Studio dograsz warstwy, podmienisz brzmienie ścieżek, zmienisz miks i zapiszesz pliki.'
+      'W Studio dograsz warstwy, podmienisz brzmienie ścieżek, ustawisz miks i zapiszesz pliki.'
+    ]
+  },
+  {
+    id: 'looper',
+    title: 'Pętla',
+    text: [
+      'Dotknij „Pętla”, zagraj i dotknij ponownie, aby ją zamknąć. Potem ten sam przycisk wyłącza ją i włącza.',
+      'Nad przyciskami pojawia się rząd: Dograj dodaje warstwę, Cofnij usuwa ostatnią, a Ścieżki otwierają looper z osią czasu, głośnością, panoramą, wyciszeniem i solo.',
+      'Przed nagraniem możesz ustawić długość w taktach, odliczanie i wyrównanie nut. „Zapisz w Studio” robi z pętli sesję do eksportu.'
+    ]
+  },
+  {
+    id: 'zones',
+    title: 'Strefy na ekranie',
+    text: [
+      'Motion → Strefy dzieli pole gry na części. Każda może grać innym instrumentem, akordem lub bębnem, zmieniać oktawę, sterować efektem albo obsługiwać looper.',
+      'Zacznij od gotowego układu, a potem dotknij strefy na podglądzie i zmień jej zadanie.'
     ]
   },
   {
@@ -95,8 +113,8 @@ export const CHAPTERS: { id: string; title: string; text: string[] }[] = [
     id: 'trouble',
     title: 'Gdy coś nie działa',
     text: [
-      'Dźwięk trzeszczy: w Więcej → System wybierz moc Oszczędna albo opóźnienie Stabilne.',
-      'Obraz zwalnia: zmniejsz jakość grafiki w Obraz → Szczegóły.',
+      'Dźwięk trzeszczy: w Ustawieniach wybierz moc Oszczędna albo opóźnienie Stabilne.',
+      'Obraz zwalnia: zmniejsz jakość grafiki w Ustawieniach.',
       'Dotyk nic nie gra: sprawdź, czy warstwa nie jest wyciszona i czy jej strefa obejmuje to miejsce.',
       'Duże opóźnienie: odłącz słuchawki Bluetooth.'
     ]

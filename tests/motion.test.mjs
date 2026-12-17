@@ -5,7 +5,10 @@ import { FrameParser, SampleClock, StreamStats } from '../src/motion/imu.ts';
 import { Orientation } from '../src/motion/fusion.ts';
 import { GestureDetector } from '../src/motion/detect.ts';
 import { poseQuat, reading, Simulator } from '../src/motion/simulator.ts';
-import { baseConfig, bend, complete, MOTION_MODES, shape, TARGETS, withMode } from '../src/motion/config.ts';
+import { baseConfig, bend, complete, MOTION_MODES, TARGETS, withMode } from '../src/motion/config.ts';
+import { AxisFilter, ease, FEELS, shape } from '../src/motion/feel.ts';
+import { distance, GestureLab, trace } from '../src/motion/lab.ts';
+import { chordOf, CHORDS } from '../src/engine/chords.ts';
 import { MotionEngine, STALL } from '../src/motion/engine.ts';
 import { DeviceManager } from '../src/motion/devices.ts';
 import { MappingEngine, packMod, unpackMod } from '../src/engine/mapping.ts';
@@ -234,7 +237,7 @@ test('martwa strefa, zakres i uszkodzone ustawienia', () => {
   assert.deepEqual(complete(null), complete(baseConfig()));
 });
 test('każdy tryb ma opis, a jego przypisania istnieją', () => {
-  assert.equal(MOTION_MODES.length, 9);
+  assert.equal(MOTION_MODES.length, 10);
   for (const m of MOTION_MODES) {
     assert.ok(m.d.length > 20);
     const c = withMode(baseConfig(), m.id);
@@ -265,7 +268,7 @@ const prog = {
   pal: ['#000000', '#ffffff']
 };
 function rig(mode = 'cursor', change = {}) {
-  const w = { t: 0, ev: [], fx: [], acts: [], marks: [] };
+  const w = { t: 0, ev: [], fx: [], acts: [], marks: [], traces: [] };
   const M = new MappingEngine();
   const e = new MotionEngine(
     {
@@ -276,6 +279,8 @@ function rig(mode = 'cursor', change = {}) {
         const d = Math.round(((x - 0.05) / 0.9) * M.degrees(p));
         return M.semis(d + n, p) - M.semis(d, p);
       },
+      chord: (p, id) => chordOf(id, M.scale(p).length),
+      trace: (x, side, playing, button) => w.traces.push({ x, side, playing, button }),
       fx: (m, b) => w.fx.push([m, b]),
       action: (a, s) => w.acts.push([a, s]),
       mark: (n, v) => w.marks.push([n, v])
@@ -838,4 +843,249 @@ test('zapis surowych danych odtwarza się w symulatorze i daje te same próbki',
 test('poza kwaternionem: przechył w prawo opuszcza prawą krawędź', () => {
   const q = poseQuat(30, 0, 0);
   assert.ok(q[2] > 0);
+});
+
+// --- Motion 2.0: charakter ruchu ---
+test('profile ruchu: pełne przechylenie dochodzi do brzegu, środek zostaje środkiem', () => {
+  for (const [id, { v }] of Object.entries(FEELS)) {
+    assert.equal(ease(shape(1, v.dead), v.curve), 1, id);
+    assert.equal(ease(shape(0, v.dead), v.curve), 0, id);
+    const f = new AxisFilter();
+    // szybki wymach w bok, powolny powrót: dodatkowy zasięg nie może przesunąć środka
+    for (let i = 0; i < 20; i++) f.update(i / 40, 350, 0.01, v);
+    for (let i = 20; i >= 0; i--) f.update(i / 40, 40, 0.01, v);
+    for (let i = 0; i < 200; i++) f.update(0, 0, 0.01, v);
+    near(f.value, 0, 1e-6, id);
+  }
+});
+test('szybki ruch sięga dalej niż wolny, a w spoczynku punkt stoi', () => {
+  const run = (spin) => {
+    const f = new AxisFilter();
+    for (let i = 1; i <= 30; i++) f.update(i / 60, spin, 0.01, { smooth: 0.05, accel: 0.8, limit: 0 });
+    return f;
+  };
+  const slow = run(30);
+  const fast = run(380);
+  assert.ok(fast.value > slow.value * 1.1, `${fast.value} > ${slow.value}`);
+  for (let i = 0; i < 30; i++) fast.update(0.5, 0, 0.01, { smooth: 0.05, accel: 0.8, limit: 0 });
+  const a = fast.value;
+  for (let i = 0; i < 100; i++) fast.update(0.5, 0, 0.01, { smooth: 0.05, accel: 0.8, limit: 0 });
+  near(fast.value, a, 1e-6);
+});
+test('ograniczenie skoków i wyprzedzenie trzymają się granic', () => {
+  const f = new AxisFilter();
+  f.update(1, 900, 0.01, { smooth: 0, accel: 0, limit: 2 });
+  near(f.value, 0.04, 1e-9);
+  const g = new AxisFilter();
+  for (let i = 1; i <= 10; i++) g.update(i / 10, 900, 0.01, { smooth: 0, accel: 0, limit: 0 });
+  assert.ok(Math.abs(g.ahead(40) - g.value) <= 0.07 + 1e-9);
+  assert.equal(g.ahead(0), g.value);
+  for (let i = 0; i < 40; i++) g.update(1, 0, 0.01, { smooth: 0, accel: 0, limit: 0 });
+  near(g.ahead(40), g.value, 0.001, 'po zatrzymaniu wyprzedzenie znika');
+});
+test('wyprzedzenie zmniejsza błąd w płynnym ruchu, a przy zatrzymaniu kosztuje przeskok', () => {
+  const c = { smooth: 0.35, accel: 0, limit: 0 };
+  const run = (ms) => {
+    const f = new AxisFilter();
+    let err = 0;
+    let over = 0;
+    for (let i = 0; i < 300; i++) {
+      const t = i / 104;
+      const v = 0.6 * Math.sin(2 * Math.PI * 1.2 * t);
+      f.update(v, Math.abs(Math.cos(2 * Math.PI * 1.2 * t)) * 200, 1 / 104, c);
+      if (i > 60) err += (f.ahead(ms) - v) ** 2;
+    }
+    const g = new AxisFilter();
+    for (let i = 0; i < 60; i++) {
+      g.update(Math.min(0.5, i * 0.03), i < 17 ? 300 : 0, 1 / 104, c);
+      over = Math.max(over, g.ahead(ms) - 0.5);
+    }
+    return { err: Math.sqrt(err / 240), over };
+  };
+  assert.ok(run(20).err < run(0).err);
+  assert.ok(run(20).over > run(0).over);
+});
+test('ustawienia z wersji 0.10: domyślne dostają nowy profil, własne zostają bez zmian', () => {
+  const plain = complete({ mode: 'cursor', hands: { L: { sens: 1, range: 45, dead: 0.05, smooth: 0.35 }, R: {} } });
+  assert.equal(plain.hands.L.feel, 'balanced');
+  const own = complete({ mode: 'cursor', hands: { L: { sens: 1.7, range: 45, dead: 0.05, smooth: 0.35 } } }).hands.L;
+  assert.equal(own.feel, 'custom');
+  assert.deepEqual([own.sens, own.curve, own.accel, own.limit, own.predict], [1.7, 0, 0, 0, 0]);
+});
+
+// --- kalibracja krok po kroku ---
+test('kalibracja: spoczynek, środek, kierunek i zasięg z samego ruchu, bez dotykania ekranu', () => {
+  const w = rig();
+  w.start('L');
+  const cal = w.e.startCalibration('L');
+  w.run(0.9, { L: P(0, 0) });
+  assert.equal(cal.step, 'neutral');
+  assert.ok(cal.result.bias);
+  // inna pozycja gry niż na stole, z lekkim drżeniem
+  w.run(0.4, { L: (t) => P(go(t, 0, 0.3, 12), 0) });
+  w.run(1.6, { L: (t) => P(12 + Math.sin(t * 30) * 0.3, 0) });
+  assert.equal(cal.step, 'right');
+  assert.ok(cal.result.tremor < 1, 'drżenie ' + cal.result.tremor);
+  // „w prawo” w układzie ręki to tutaj przód–tył kontrolera
+  w.run(0.5, { L: (t) => B(P(12, go(t, 0, 0.4, 32))) });
+  w.run(0.7, { L: B(P(12, 32)) });
+  assert.equal(cal.step, 'range');
+  near(Math.abs(w.e.hand('L').orient.grip), 90, 12, 'chwyt');
+  const way = [
+    [12, 34],
+    [12, -34],
+    [46, 0],
+    [-22, 0],
+    [12, 0]
+  ];
+  let from = [12, 32];
+  for (const to of way) {
+    const a = from;
+    w.run(0.5, { L: (t) => P(a[0] + go(t, 0, 0.45, to[0] - a[0]), a[1] + go(t, 0, 0.45, to[1] - a[1])) });
+    w.run(0.1, { L: P(...to) });
+    from = to;
+  }
+  assert.equal(cal.step, 'done');
+  near(cal.result.range, 32, 5, 'zasięg');
+  assert.equal(w.ev.length, 0, 'podczas kalibracji kontroler milczy, także z przyciskiem');
+  w.e.stopCalibration('L');
+  w.run(0.2, { L: B(P(12, 0)) });
+  assert.equal(w.ev[0].type, 'down');
+});
+test('kalibracja: poruszony kontroler nie zalicza spoczynku, a kroki można pominąć', () => {
+  const w = rig();
+  w.start('L');
+  const cal = w.e.startCalibration('L');
+  w.run(3, { L: (t) => P(Math.sin(t * 9) * 30, 0) });
+  assert.equal(cal.step, 'still');
+  assert.ok(!cal.result.bias);
+  for (const s of ['neutral', 'right', 'range', 'done']) {
+    cal.skip();
+    assert.equal(cal.step, s);
+  }
+  assert.equal(cal.result.range, undefined);
+});
+
+// --- akordy i trafianie w nuty ---
+test('Air Chords: przycisk gra trójdźwięk w skali, obrót wybiera inny, puszczenie gasi wszystko', () => {
+  const w = rig('chords');
+  w.start('L');
+  w.run(0.2, { L: B(P(0, 0)) });
+  assert.equal(w.ev.filter((x) => x.type === 'down').length, 3);
+  const pitches = new Map(w.ev.filter((x) => x.type === 'down').map((x) => [x.id, x.mod.pitch ?? 0]));
+  assert.deepEqual([...pitches.values()], [0, 4, 7]);
+  w.run(0.2, { L: P(0, 0) });
+  assert.equal(w.on(), 0);
+  w.ev.length = 0;
+  w.run(0.25, { L: (t) => P(0, 0, go(t, 0, 0.2, -60)) });
+  w.run(0.2, { L: B(P(0, 0, -60)) });
+  const n = w.ev.filter((x) => x.type === 'down').length;
+  assert.ok(n === 3 || n === 4);
+  w.e.detach('L');
+  assert.equal(w.on(), 0);
+});
+test('akordy mieszczą się w skali o dowolnej liczbie nut', () => {
+  for (const id of Object.keys(CHORDS)) {
+    assert.deepEqual([...chordOf(id, 7)], [...CHORDS[id][1]]);
+    for (const d of chordOf(id, 5)) assert.ok(d >= 1 && Number.isInteger(d));
+  }
+  assert.deepEqual(chordOf('octave', 5), [5]);
+});
+
+// --- własne gesty ---
+const zigzag = (t) => P(Math.abs(((t * 3) % 2) - 1) * 50 - 25, go(t, 0, 1.3, 30));
+const circle = (t) => P(Math.sin(t * 6) * 28, (1 - Math.cos(t * 6)) * 28);
+const eight = (t) => P(Math.sin(t * 5) * 28, Math.sin(t * 10) * 20);
+const draw = (f, sec, speed = 1, size = 1) => {
+  const w = rig('cursor', { both: { locks: [] } });
+  w.start('L');
+  const from = f(0);
+  w.run(0.5, { L: P(from.right * size, from.front * size) });
+  w.traces.length = 0;
+  w.run(sec / speed, {
+    L: (t) => {
+      const p = f(t * speed);
+      return P(p.right * size, p.front * size);
+    }
+  });
+  const end = f(sec);
+  w.run(0.5, { L: P(end.right * size, end.front * size) });
+  return w.traces;
+};
+const labStore = () => {
+  const m = new Map();
+  return { get: (k, d) => (m.has(k) ? JSON.parse(m.get(k)) : d), set: (k, v) => !!m.set(k, JSON.stringify(v)) };
+};
+test('Gesture Lab: rozpoznaje zygzak, koło i ósemkę mimo innego tempa i rozmiaru', () => {
+  const shapes = { Zygzak: [zigzag, 1.3], Koło: [circle, 1.05], Ósemka: [eight, 1.26] };
+  const store = labStore();
+  const lab = new GestureLab(store);
+  for (const [name, [f, sec]] of Object.entries(shapes)) {
+    const g = lab.create(name);
+    lab.edit(g.id, { action: 'loop' });
+    lab.capture(g.id);
+    for (const [sp, sz] of [
+      [1, 1],
+      [1.15, 0.9],
+      [0.9, 1.1]
+    ]) {
+      const got = draw(f, sec, sp, sz);
+      assert.equal(got.length, 1, `${name}: jeden ruch, jeden ślad`);
+      lab.take(got[0].x, 'L', 0, false, false);
+    }
+    lab.capture(null);
+    assert.ok(lab.ready(lab.get(g.id)));
+  }
+  const seen = [];
+  lab.on('match', ({ g }) => seen.push(g.name));
+  let t = 10;
+  for (const [f, sec] of Object.values(shapes))
+    for (const [sp, sz] of [
+      [1.25, 1.2],
+      [0.8, 0.8]
+    ])
+      lab.take(draw(f, sec, sp, sz)[0].x, 'L', (t += 5), false, false);
+  assert.deepEqual(seen, ['Zygzak', 'Zygzak', 'Koło', 'Koło', 'Ósemka', 'Ósemka']);
+  // zwykłe przechylenie i powrót nie są żadnym z nich
+  seen.length = 0;
+  for (const x of draw((u) => P(Math.sin(u * 5) * 40, 0), 0.63)) lab.take(x.x, 'L', (t += 5), false, false);
+  assert.deepEqual(seen, []);
+  assert.equal(new GestureLab(store).list.length, 3, 'gesty przeżywają ponowne uruchomienie');
+});
+test('Gesture Lab: ochrona przed przypadkiem i powtórzeniem', () => {
+  const lab = new GestureLab(labStore());
+  const g = lab.create('Koło');
+  lab.capture(g.id);
+  const x = draw(circle, 1.05)[0].x;
+  for (let i = 0; i < 2; i++) lab.take(x, 'L', 0, false, false);
+  lab.capture(null);
+  const seen = [];
+  lab.on('match', () => seen.push(1));
+  lab.take(x, 'L', 1, false, false);
+  assert.equal(seen.length, 0, 'dwa powtórzenia to za mało');
+  lab.capture(g.id);
+  lab.take(x, 'L', 1, false, false);
+  lab.capture(null);
+  lab.take(x, 'L', 2, true, false);
+  assert.equal(seen.length, 0, 'podczas grania milczy');
+  lab.take(x, 'L', 3, false, false);
+  lab.take(x, 'L', 3.3, false, false);
+  assert.equal(seen.length, 1, 'i nie powtarza się od razu');
+  lab.edit(g.id, { when: 'button' });
+  lab.take(x, 'L', 9, false, false);
+  assert.equal(seen.length, 1);
+  lab.take(x, 'L', 9, true, true);
+  assert.equal(seen.length, 2);
+  lab.test(true);
+  lab.take(x, 'L', 20, true, true);
+  assert.equal(seen.length, 2, 'próba nie wykonuje akcji');
+  assert.ok(lab.last.ok);
+});
+test('ślad: stała długość, znormalizowany, drobne drgnięcie odpada', () => {
+  const line = (k) => Array.from({ length: 30 }, (_, i) => [i / 60, i * k, 0, 0]);
+  assert.equal(trace(line(0.1)), null);
+  const t = trace(line(2));
+  assert.equal(t.p.length, 96);
+  near(distance(t, t), 0, 1e-9);
+  near(distance(t, trace(line(5))), 0, 0.02);
 });

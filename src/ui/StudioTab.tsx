@@ -8,9 +8,9 @@ import { clamp } from '../engine/util.ts';
 import { canSave, host, isNative } from '../platform/native.ts';
 import { useApp, useFrame } from './context.ts';
 import type { AppController } from './controller.ts';
-import { Button, Fold, Head, Info, Pick, Switch } from './controls.tsx';
+import { Button, Head, Info, Item, Pick, Switch } from './controls.tsx';
 import { clock, orb } from './format.ts';
-import { IconButton } from './Icon.tsx';
+import { Icon, IconButton } from './Icon.tsx';
 
 export function StudioTab() {
   const app = useApp();
@@ -23,8 +23,8 @@ function Library() {
   const file = useRef<HTMLInputElement>(null);
   return (
     <>
-      <div className="row top">
-        <Button className="hot" onClick={() => void app.record()}>
+      <div className="row">
+        <Button className="hot grow" onClick={() => void app.record()}>
           {studio.recording ? 'Zakończ nagranie' : 'Nagraj'}
         </Button>
         <Info topic="record" name="Nagrywanie" />
@@ -53,26 +53,25 @@ function Library() {
         </p>
       )}
       {!studio.store.kept && <p>Brakuje miejsca na trwały zapis. Wyeksportuj sesje przed zamknięciem aplikacji.</p>}
+      {studio.list.length > 0 && <Head>Nagrania</Head>}
       {studio.list.map((s) => {
         const on = studio.player.s === s && studio.player.state === 'play';
         return (
-          <div className="item" key={s.id}>
+          <Item
+            key={s.id}
+            name={s.name}
+            text={`${clock(s.dur)}, ścieżki: ${s.tracks.length}${s.loop ? ', pętla' : ''}${s.media?.video ? ', film' : ''}`}
+            icon={s.loop ? 'loop' : 'studio'}
+            on={on}
+            onClick={() => app.openSession(s)}
+          >
             <IconButton
               icon={on ? 'pause' : 'play'}
+              className="del lit"
               label={(on ? 'Pauza: ' : 'Odtwórz: ') + s.name}
               onClick={() => app.playSession(s)}
             />
-            <button type="button" className="name" onClick={() => app.openSession(s)}>
-              <b>{s.name}</b>
-              <small>
-                {clock(s.dur)}, ścieżki: {s.tracks.length}
-                {s.media?.video ? ', film' : ''}
-              </small>
-            </button>
-            <Button className="mini" onClick={() => app.openSession(s)}>
-              Otwórz
-            </Button>
-          </div>
+          </Item>
         );
       })}
       {host === 'claude' && createElement('claude-share')}
@@ -96,7 +95,7 @@ function SessionView({ s }: { s: Session }) {
   const edit = (
     <>
       {s.tracks.map((t, i) => (
-        <TrackRow key={t.id} s={s} t={t} first={i === 0} />
+        <TrackRow key={t.id} s={s} t={t} n={i} />
       ))}
       <Head topic="sessionFx" name="Efekty i obraz sesji">
         Efekty i obraz sesji
@@ -132,7 +131,7 @@ function SessionView({ s }: { s: Session }) {
   return (
     <>
       <div className="bar">
-        <IconButton icon="back" label="Wszystkie nagrania" onClick={() => app.openSession(null)} />
+        {!app.full && <IconButton icon="back" label="Wszystkie nagrania" onClick={() => app.openSession(null)} />}
         <input
           type="text"
           id="session-name"
@@ -144,8 +143,11 @@ function SessionView({ s }: { s: Session }) {
         <IconButton icon="undo" label="Cofnij zmianę" disabled={!studio.canUndo(s)} onClick={() => studio.undo(s)} />
       </div>
       <div className="row wrap">
-        <Button onClick={() => app.playSession(s)}>{on ? 'Pauza' : 'Odtwórz'}</Button>
-        <Button className="hot" disabled={!idle} onClick={() => app.overdub(s)}>
+        <Button className="on" onClick={() => app.playSession(s)}>
+          <Icon name={on ? 'pause' : 'play'} />
+          {on ? 'Pauza' : 'Odtwórz'}
+        </Button>
+        <Button disabled={!idle} onClick={() => app.overdub(s)}>
           Dograj warstwę
         </Button>
         <Info topic="overdub" name="Dogrywanie warstwy" />
@@ -157,9 +159,17 @@ function SessionView({ s }: { s: Session }) {
           Pętla
         </Button>
         <Info topic="sessionLoop" name="Pętla sesji" />
+        {s.loop && (
+          <Button disabled={!idle} onClick={() => app.openLoop(s)}>
+            Otwórz w looperze
+          </Button>
+        )}
       </div>
       <Timeline s={s} />
-      {app.state.ui === 'simple' ? <Fold title="Edytuj ścieżki, efekty i obraz">{edit}</Fold> : edit}
+      <Head topic="trackMix" name="Wyciszenie, solo i poziom">
+        Mikser
+      </Head>
+      {edit}
       <Export s={s} />
       <div className="row wrap">
         <Button disabled={!idle} onClick={() => app.openSession(studio.duplicate(s))}>
@@ -176,14 +186,15 @@ function SessionView({ s }: { s: Session }) {
 interface TrackRowProps {
   s: Session;
   t: Track;
-  /** Ikony pomocy są tylko przy pierwszej ścieżce, żeby nie powtarzać ich w każdym wierszu. */
-  first: boolean;
+  n: number;
 }
-function TrackRow({ s, t, first }: TrackRowProps) {
+function TrackRow({ s, t, n }: TrackRowProps) {
   const app = useApp();
   const { studio } = app;
   const [gain, setGain] = useState(t.gain);
   useEffect(() => setGain(t.gain), [t.gain]);
+  const [pan, setPan] = useState(t.pan ?? 0);
+  useEffect(() => setPan(t.pan ?? 0), [t.pan]);
   const recorded = new Set<string>();
   for (const c of t.clips) for (const e of c.ev) if (e[1] === 'd') recorded.add(s.progs[e[8]].name);
   const own = app.lib.user.map((p) => ({ id: p.id, name: p.name }));
@@ -192,28 +203,70 @@ function TrackRow({ s, t, first }: TrackRowProps) {
   const set = [...own, ...MASTERS].find((m) => m.name === name);
   const value = !name ? '' : inst && t.instrument?.layers?.length === 1 ? 'i:' + inst.id : set ? 's:' + set.id : 'x';
   const commit = () => {
-    if (gain !== t.gain)
+    if (gain !== t.gain || pan !== (t.pan ?? 0))
       studio.edit(s, () => {
         t.gain = gain;
+        t.pan = pan;
       });
   };
+  const fader = (
+    id: string,
+    label: string,
+    v: number,
+    min: number,
+    max: number,
+    show: string,
+    set: (v: number) => void
+  ) => (
+    <div className="sl">
+      <div className="hd">
+        <label htmlFor={id + '-' + t.id}>{label}</label>
+        <output className="val">{show}</output>
+      </div>
+      <input
+        type="range"
+        id={id + '-' + t.id}
+        min={min * 1000}
+        max={max * 1000}
+        value={Math.round(v * 1000)}
+        style={{ '--v': ((v - min) / (max - min)) * 100 + '%' } as CSSProperties}
+        onChange={(e) => set(Number(e.currentTarget.value) / 1000)}
+        onPointerUp={commit}
+        onKeyUp={commit}
+        onBlur={commit}
+      />
+    </div>
+  );
   const flip = (k: 'mute' | 'solo') =>
     studio.edit(s, () => {
       t[k] = !t[k];
     });
   return (
-    <div className="trk">
-      <div className="bar">
-        <b>{t.name}</b>
-        {first && <Info topic="trackMix" name="Wyciszenie, solo i poziom" />}
-        <Button className={'mini' + (t.mute ? ' on' : '')} pressed={t.mute} onClick={() => flip('mute')}>
-          Wycisz
-        </Button>
-        <Button className={'mini' + (t.solo ? ' on' : '')} pressed={t.solo} onClick={() => flip('solo')}>
-          Solo
-        </Button>
+    <section className={'trk' + (audible(s, t) ? '' : ' off')} style={{ '--c': TRACK_COLORS[n % 6] } as CSSProperties}>
+      <header>
+        <span>
+          <b>{t.name}</b>
+        </span>
+        <button
+          type="button"
+          className={'tog' + (t.mute ? ' m' : '')}
+          aria-pressed={t.mute}
+          aria-label={'Wycisz: ' + t.name}
+          onClick={() => flip('mute')}
+        >
+          M
+        </button>
+        <button
+          type="button"
+          className={'tog' + (t.solo ? ' s' : '')}
+          aria-pressed={t.solo}
+          aria-label={'Solo: ' + t.name}
+          onClick={() => flip('solo')}
+        >
+          S
+        </button>
         <IconButton
-          icon="close"
+          icon="trash"
           label={'Usuń ścieżkę ' + t.name}
           onClick={() =>
             studio.edit(s, () => {
@@ -221,45 +274,35 @@ function TrackRow({ s, t, first }: TrackRowProps) {
             })
           }
         />
+      </header>
+      <Pick
+        id={'in-' + t.id}
+        label={'Brzmienie: ' + t.name}
+        value={value}
+        groups={[
+          {
+            items: [
+              ['', 'Nagrane: ' + [...recorded].slice(0, 2).join(', ')],
+              ...(value === 'x' ? [['x', name ?? ''] as const] : [])
+            ]
+          },
+          { label: 'Zestawy', items: [...own, ...MASTERS].map((m) => ['s:' + m.id, m.name] as const) },
+          ...allGroups('i:')
+        ]}
+        onPick={(v) => studio.instrument(s, t, app.trackSound(v))}
+      />
+      <div className="grid">
+        {fader('g', 'Głośność', gain, 0, 1.5, Math.round(gain * 100) + '%', (v) => {
+          setGain(v);
+          if (studio.player.s === s) app.core.audio?.laneGain(t.id, v);
+        })}
+        {fader('p', 'Panorama', pan, -1, 1, side(pan), setPan)}
       </div>
-      <div className="grid mix">
-        <Pick
-          id={'in-' + t.id}
-          label={'Brzmienie: ' + t.name}
-          value={value}
-          groups={[
-            {
-              items: [
-                ['', 'Nagrane: ' + [...recorded].slice(0, 2).join(', ')],
-                ...(value === 'x' ? [['x', name ?? ''] as const] : [])
-              ]
-            },
-            { label: 'Zestawy', items: [...own, ...MASTERS].map((m) => ['s:' + m.id, m.name] as const) },
-            ...allGroups('i:')
-          ]}
-          onPick={(v) => studio.instrument(s, t, app.trackSound(v))}
-        />
-        <input
-          type="range"
-          id={'g-' + t.id}
-          aria-label={'Poziom: ' + t.name}
-          min={0}
-          max={1500}
-          value={Math.round(gain * 1000)}
-          style={{ '--v': gain / 0.015 + '%' } as CSSProperties}
-          onChange={(e) => {
-            const v = Number(e.currentTarget.value) / 1000;
-            setGain(v);
-            if (studio.player.s === s) app.core.audio?.laneGain(t.id, v);
-          }}
-          onPointerUp={commit}
-          onKeyUp={commit}
-          onBlur={commit}
-        />
-      </div>
-    </div>
+    </section>
   );
 }
+const TRACK_COLORS = ['#35d6ff', '#ff5ad9', '#ffd35a', '#5fe3a1', '#8f7bff', '#ff8a4c'];
+const side = (v: number) => (Math.abs(v) < 0.02 ? 'środek' : Math.round(Math.abs(v) * 100) + (v < 0 ? '% L' : '% P'));
 
 /** Oś czasu: podgląd nut i przewijanie. Przyszły edytor klipów dostanie te same dane. */
 function Timeline({ s }: { s: Session }) {
@@ -387,9 +430,11 @@ function Export({ s }: { s: Session }) {
       </div>
       {saved ? (
         <div className="item">
-          <span className="name">
-            <b>{saved.filename}</b>
-            <small>{saved.place}</small>
+          <span className="main">
+            <span>
+              <b>{saved.filename}</b>
+              <small>{saved.place}</small>
+            </span>
           </span>
           {isNative && <Button onClick={() => app.share()}>Udostępnij</Button>}
         </div>

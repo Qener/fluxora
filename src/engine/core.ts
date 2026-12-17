@@ -10,8 +10,15 @@ import { Looper } from './looper.ts';
 import { Studio } from './recording/studio.ts';
 import { AutoPlayer } from './auto.ts';
 import { MotionLink } from '../motion/link.ts';
+import { ZoneRouter } from './zones.ts';
 // FluxoraCore: jedna szyna gestów. Palec, looper, sesja i tryb Auto wołają to samo input(),
 // a każdy gest trafia równocześnie do dźwięku i obrazu.
+
+interface Over {
+  fx: Partial<Fx>;
+  vis: Partial<Vis>;
+}
+const NOTHING: Over = { fx: {}, vis: {} };
 
 export class FluxoraCore {
   settings: SettingsManager;
@@ -24,8 +31,11 @@ export class FluxoraCore {
   auto: AutoPlayer;
   /** Kontrolery ruchu. */
   readonly motion: MotionLink;
-  /** Efekty i obraz zmienione ruchem: nakładka na ustawienia, która znika razem z ruchem. */
-  private over: { fx: Partial<Fx>; vis: Partial<Vis> } = { fx: {}, vis: {} };
+  /** Podział pola gry na strefy. */
+  readonly zones: ZoneRouter;
+  /** Efekty i obraz zmienione ruchem lub strefą: nakładki na ustawienia, które znikają razem z gestem. */
+  private overs = { motion: NOTHING, zones: NOTHING };
+  private over = NOTHING;
   readonly device: Device;
   readonly watch = new GlitchWatch();
   /** Dźwięk czeka na chwilę ciszy, żeby wystartować z większym buforem. */
@@ -48,9 +58,10 @@ export class FluxoraCore {
       () => (this.audio ? this.audio.ac.currentTime : performance.now() / 1000),
       settings.state.bpm
     );
-    this.looper = new Looper(this);
+    this.looper = new Looper(this, storage.get('looper', {}));
     this.studio = new Studio(this, storage);
     this.auto = new AutoPlayer(this);
+    this.zones = new ZoneRouter(this, storage);
     this.motion = new MotionLink(this, storage);
     this.transport.onStep((i, t) => this.step(i, t));
     settings.on('change', (k: string) => this.sync(k));
@@ -82,6 +93,7 @@ export class FluxoraCore {
     this.transport.resync();
     this.audio.apply(this.settings.state);
     this.studio.audio.prepare(ac);
+    this.looper.mix();
     this.watch.reset();
   }
   /** Moc dźwięku: „Auto” bierze poziom zmierzony na tym telefonie. */
@@ -135,7 +147,8 @@ export class FluxoraCore {
       !a.voices.size &&
       this.studio.mode === 'idle' &&
       this.studio.player.state !== 'play' &&
-      this.looper.state !== 'rec'
+      this.looper.state !== 'rec' &&
+      this.looper.state !== 'count'
     );
   }
   resume() {
@@ -171,9 +184,11 @@ export class FluxoraCore {
     return this.scene || this.settings.state;
   }
   /** Nakłada efekty z kontrolera. Omija ustawienia, więc nie zmienia brzmienia użytkownika ani nie odświeża menu. */
-  overlay(fx: Partial<Fx>, vis: Partial<Vis>) {
+  overlay(src: 'motion' | 'zones', ownFx: Partial<Fx>, ownVis: Partial<Vis>) {
     const was = this.over;
-    this.over = { fx, vis };
+    this.overs[src] = { fx: ownFx, vis: ownVis };
+    const { motion, zones } = this.overs;
+    const { fx, vis } = (this.over = { fx: { ...motion.fx, ...zones.fx }, vis: { ...motion.vis, ...zones.vis } });
     const b = this.base;
     this.visual.setVis({ ...b.vis, ...vis }, { ...b.fx, ...fx });
     this.audio?.fx.apply({ ...b.fx, ...fx }, this.transport.bpm);
@@ -196,6 +211,10 @@ export class FluxoraCore {
     if (k === 'power') this.setPower();
     this.render();
     this.studio?.change(k);
+  }
+  /** Gest na żywo, z palca albo kontrolera: najpierw strefy, potem wspólna szyna. */
+  play(ev: GestureEvent) {
+    this.zones.input(ev);
   }
   input(ev: GestureEvent) {
     if (ev.type !== 'down' && !this.meta.has(ev.id)) return; // gest rozpoczęty podczas pauzy
@@ -225,7 +244,7 @@ export class FluxoraCore {
     const a = this.audio,
       s = this.settings.state;
     if (!a) return;
-    if (s.metro && i % 4 === 0) a.click(t, i % 16 === 0);
+    if (i % 4 === 0 && (s.metro || this.looper.counting(i / 4))) a.click(t, i % 16 === 0);
     const hit = new Set(a.step(i, t));
     if (!hit.size) return;
     setTimeout(

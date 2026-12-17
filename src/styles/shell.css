@@ -1,0 +1,613 @@
+/* Powłoka: pasek górny, dolny, transport, panel, centrum nawigacji i komunikaty. */
+#top,
+#dock,
+#deck,
+#panel.sheet,
+#toast {
+  background: var(--s1);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+/* słabsze telefony: rozmycie tła przy ruchomym obrazie kosztuje więcej niż sama symulacja */
+.lite {
+  --s1: rgba(11, 15, 24, 0.95);
+}
+.lite #top,
+.lite #dock,
+.lite #deck,
+.lite #panel.sheet,
+.lite #toast {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* --- pasek górny --- */
+#top {
+  position: fixed;
+  z-index: 3;
+  top: calc(6px + var(--t));
+  left: calc(6px + var(--l));
+  right: calc(6px + var(--r));
+  height: var(--top);
+  max-width: 720px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  border-radius: var(--r3);
+  transition:
+    opacity 0.3s,
+    transform 0.4s var(--ease);
+}
+#top > button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(var(--ctl) + 4px);
+  height: 100%;
+  border-radius: var(--r3);
+}
+#top > #name {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px;
+  text-align: left;
+}
+#name span:not(.ic) {
+  flex: 1;
+}
+#name b,
+#name small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+#name b {
+  font-size: var(--fm);
+  font-weight: 600;
+}
+#name small {
+  font-size: var(--fx);
+  color: var(--dim);
+}
+#top > #link {
+  width: auto;
+  min-width: var(--ctl);
+  grid-auto-flow: column;
+  gap: 6px;
+  padding: 0 8px;
+  color: var(--dim);
+}
+#link .ic svg {
+  width: 20px;
+  height: 20px;
+}
+#link > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+#link i {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--s4);
+}
+#link.live {
+  color: var(--ink);
+}
+#link.busy .ic {
+  animation: p 1s infinite;
+}
+
+/* --- pasek dolny --- */
+#dock {
+  position: fixed;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(6px + var(--b));
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 12px - var(--l) - var(--r)));
+  height: var(--dock);
+  padding: 4px;
+  border-radius: var(--r3);
+  transition:
+    opacity 0.35s,
+    transform 0.45s var(--ease),
+    left 0.45s var(--ease);
+}
+#dock .keys {
+  display: flex;
+  gap: 2px;
+}
+#dock .keys > button {
+  position: relative;
+  flex: 1 1 0;
+  height: var(--key);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 5px;
+  border-radius: calc(var(--r3) - 4px);
+  color: var(--dim);
+}
+#dock .keys small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: min(var(--fx), calc(3.6vw / var(--k, 1)));
+  line-height: 1.2;
+}
+#dock .keys > .sel {
+  color: var(--ink);
+  background: var(--s3);
+}
+#dock .keys > .sel .ic {
+  color: var(--a);
+}
+#dock #rec .ic {
+  color: var(--bad);
+}
+#dock #rec.live {
+  color: #fff;
+  background: color-mix(in srgb, var(--bad) 30%, transparent);
+}
+#dock #loop[data-s='armed'] {
+  color: var(--warn);
+  animation: p 1s infinite;
+}
+#dock #loop[data-s='rec'],
+#dock #loop[data-s='over'],
+#dock #loop[data-s='count'] {
+  color: var(--bad);
+}
+#dock #loop[data-s='play'] {
+  color: var(--a);
+}
+
+/* rząd pętli */
+#looprow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: calc(var(--row) - 4px);
+  margin-bottom: 4px;
+  padding-left: var(--g3);
+  border-radius: calc(var(--r3) - 4px);
+  overflow: hidden;
+  background: var(--s3);
+}
+#looprow > i {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(0);
+  transform-origin: 0 0;
+  background: var(--a);
+  opacity: 0.26;
+}
+#looprow[data-s='rec'] > i,
+#looprow[data-s='over'] > i,
+#looprow[data-s='count'] > i {
+  background: var(--bad);
+  opacity: 0.36;
+}
+#looprow small {
+  position: relative;
+  flex: 1;
+  font-size: var(--fs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#looprow button {
+  position: relative;
+  flex: none;
+  min-width: var(--hit);
+  height: 100%;
+  padding: 0 10px;
+  font-size: var(--fs);
+  font-weight: 600;
+  border-left: 1px solid var(--line);
+}
+
+/* --- pasek transportu --- */
+#deck {
+  position: fixed;
+  z-index: 7;
+  top: calc(var(--top) + 12px + var(--t));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  height: 52px;
+  padding: 0 4px 0 var(--g4);
+  border-radius: var(--pill);
+  font-size: var(--fs);
+  transition: top 0.3s var(--ease);
+}
+#deck > button:first-child {
+  margin-left: -12px;
+}
+#deck button {
+  flex: none;
+  width: var(--hit);
+  height: var(--hit);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+#deck .sel {
+  color: var(--a);
+}
+#deck .red,
+#deck .dot {
+  color: var(--bad);
+}
+#deck b {
+  min-width: 46px;
+  padding: 0 6px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#deck small {
+  font-size: var(--fs);
+  white-space: nowrap;
+}
+#deck .dot {
+  width: 10px;
+  height: 10px;
+  margin-right: var(--g2);
+  border-radius: 50%;
+  background: currentColor;
+  animation: p 1.4s infinite;
+}
+#deck .dot.off {
+  animation: none;
+  opacity: 0.4;
+}
+.clean #deck {
+  opacity: 0.35;
+}
+.full #top {
+  visibility: hidden;
+}
+/* pełny ekran modułu: transport zostaje pod ręką na samej górze, a moduł zaczyna się pod nim */
+.full #deck {
+  top: calc(6px + var(--t));
+}
+.full.decked #panel {
+  top: calc(64px + var(--t));
+}
+
+/* --- tryb Performance --- */
+.intro #top,
+.intro #dock {
+  opacity: 0;
+}
+.clean #top {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-120%);
+}
+.clean #dock {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 130%);
+}
+#back {
+  position: fixed;
+  z-index: 4;
+  right: calc(10px + var(--r));
+  top: calc(10px + var(--t));
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.3);
+  opacity: 0.45;
+}
+
+/* --- komunikat --- */
+#toast {
+  position: fixed;
+  z-index: 30;
+  top: calc(var(--top) + 16px + var(--t));
+  left: 50%;
+  transform: translate(-50%, -14px);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: var(--g3) var(--g4);
+  border-radius: var(--r2);
+  background: var(--s3);
+  font-size: var(--fs);
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: 0.3s;
+}
+.decked #toast {
+  top: calc(var(--top) + 72px + var(--t));
+}
+#toast.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* --- panel: szybki (nad instrumentem) albo pełny ekran --- */
+#panel {
+  position: fixed;
+  z-index: 2;
+  left: calc(6px + var(--l));
+  right: calc(6px + var(--r));
+  bottom: calc(var(--dock) + 12px + var(--b));
+  height: min(var(--ph, 56%), calc(100% - var(--dock) - var(--top) - 30px - var(--b) - var(--t)));
+  max-width: 720px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r3);
+  font-size: var(--fs);
+  overflow: hidden;
+  transform: translateY(110%);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    transform 0.35s var(--ease),
+    opacity 0.15s 0.2s,
+    visibility 0s 0.35s;
+}
+.open #panel {
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  transition: transform 0.35s var(--ease);
+}
+.drag #panel {
+  transition: none !important;
+}
+#panel.full {
+  z-index: 6;
+  inset: 0;
+  top: 0;
+  height: auto;
+  max-width: none;
+  padding: var(--t) var(--r) 0 var(--l);
+  border-radius: 0;
+  background: var(--s0);
+}
+.full.decked #panel {
+  padding-top: 0;
+}
+/* uchwyt szybkiego panelu */
+#grip {
+  flex: none;
+  position: relative;
+  height: 18px;
+  width: 100%;
+  touch-action: none;
+}
+#grip::before {
+  content: '';
+  position: absolute;
+  inset: -12px 0 -6px;
+}
+#grip::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 7px;
+  width: 44px;
+  height: 5px;
+  margin-left: -22px;
+  border-radius: 3px;
+  background: var(--s4);
+}
+#head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: var(--ctl);
+  padding: 0 4px;
+  touch-action: none;
+}
+.full #head {
+  min-height: calc(var(--ctl) + 8px);
+  touch-action: auto;
+}
+#head h1 {
+  flex: 1;
+  margin: 0 0 0 var(--g3);
+  font-size: var(--fl);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.full #head h1 {
+  margin-left: 4px;
+  font-size: min(var(--fh), calc(5.1vw / var(--k, 1)));
+}
+#tabs {
+  flex: none;
+  display: flex;
+  gap: var(--g2);
+  padding: 2px var(--g3) var(--g2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+#tabs::-webkit-scrollbar {
+  display: none;
+}
+#tabs button {
+  flex: none;
+  height: calc(var(--ctl) - 4px);
+  padding: 0 var(--g4);
+  border-radius: var(--pill);
+  color: var(--dim);
+  background: var(--s2);
+  font-size: var(--fs);
+  white-space: nowrap;
+}
+#tabs [aria-selected='true'] {
+  color: var(--on-a);
+  background: var(--a);
+  font-weight: 600;
+}
+#body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: var(--g2) var(--g4) var(--g5);
+  border-top: 1px solid var(--line);
+  scrollbar-width: thin;
+  scrollbar-color: var(--s4) transparent;
+}
+#body > * {
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
+}
+#panel.full #body {
+  padding-bottom: calc(var(--g5) + var(--b));
+}
+/* odsłuch „Przed / Teraz” na dole panelu */
+#listen {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--g2);
+  min-height: calc(var(--ctl) + 8px);
+  padding: 4px var(--g2) 4px var(--g4);
+  border-top: 1px solid var(--line);
+  background: var(--s2);
+}
+#panel.full #listen {
+  padding-bottom: calc(4px + var(--b));
+}
+#listen > b {
+  flex: 1;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#listen .btn {
+  padding: 0 var(--g3);
+}
+#listen .lit {
+  color: var(--a);
+}
+
+/* --- centrum nawigacji --- */
+#nav {
+  position: fixed;
+  z-index: 8;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: calc(6px + var(--t)) calc(var(--g4) + var(--r)) calc(var(--g4) + var(--b)) calc(var(--g4) + var(--l));
+  overflow-y: auto;
+  background: rgba(5, 8, 14, 0.93);
+  animation: n-in 0.18s ease-out;
+}
+@keyframes n-in {
+  from {
+    opacity: 0;
+  }
+}
+#nav > * {
+  width: 100%;
+  max-width: 680px;
+  margin-left: auto;
+  margin-right: auto;
+}
+#nav header {
+  display: flex;
+  align-items: center;
+  min-height: var(--top);
+}
+#nav header h1 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--fh);
+  font-weight: 600;
+}
+#nav h2 {
+  margin: var(--g5) 0 var(--g2);
+  font-size: var(--fm);
+  font-weight: 600;
+  color: var(--dim);
+}
+#nav .tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: var(--g3);
+}
+#nav .tiles button {
+  display: grid;
+  align-content: space-between;
+  justify-items: start;
+  gap: var(--g3);
+  min-height: calc(112px * var(--z));
+  padding: var(--g4);
+  border-radius: var(--r3);
+  border: 1px solid var(--line);
+  background: var(--s2);
+  text-align: left;
+}
+#nav .tiles .ic {
+  color: var(--c);
+}
+#nav .tiles .ic svg {
+  width: calc(30px * var(--z));
+  height: calc(30px * var(--z));
+}
+#nav .tiles b {
+  display: block;
+  font-size: var(--fl);
+  font-weight: 600;
+  line-height: 1.25;
+}
+#nav .tiles small {
+  font-size: var(--fx);
+  color: var(--dim);
+}
+#nav .quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: var(--g2);
+}
+#nav .quick button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--ctl);
+  padding: 0 var(--g3);
+  border-radius: var(--r2);
+  background: var(--s2);
+  font-size: var(--fs);
+  text-align: left;
+}
+#nav .quick .ic {
+  color: var(--dim);
+}
+#nav .quick .on {
+  box-shadow: inset 0 0 0 1.5px var(--a);
+}
+#nav .quick .on .ic {
+  color: var(--a);
+}

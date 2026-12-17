@@ -1,12 +1,12 @@
 import { type PointerEvent as Ptr, useRef } from 'react';
 import { useApp, useFrame } from './context.ts';
-import { HOME, type TabId } from './controller.ts';
+import type { Looper, LooperState } from '../engine/looper.ts';
 import { clock } from './format.ts';
 import { Icon, IconButton } from './Icon.tsx';
-import { MotionKey } from './MotionTab.tsx';
+import { tabDef, type TabId } from './nav.ts';
 
-/** Przeciąganie menu za strzałkę lub za nagłówek: zmienia wysokość, a ruch na sam dół je chowa. */
-export function usePanelDrag(onTap?: () => void) {
+/** Uchwyt szybkiego panelu: przeciąganie zmienia wysokość, do góry otwiera pełny ekran, a w dół chowa. */
+export function usePanelDrag() {
   const app = useApp();
   const from = useRef<{ y: number; f: number; keep: number; moved: boolean; last: number } | null>(null);
   const end = () => {
@@ -14,28 +14,27 @@ export function usePanelDrag(onTap?: () => void) {
     from.current = null;
     document.body.classList.remove('drag');
     if (!o) return;
-    if (!o.moved) return onTap?.();
-    if (o.last < 0.28) {
+    if (!o.moved) return app.close();
+    if (o.last < 0.3) {
       app.resizePanel(o.keep, true);
       app.close();
+    } else if (o.last > 0.86) {
+      app.resizePanel(o.keep, true);
+      app.expand();
     } else app.resizePanel(app.state.panel, true);
   };
   return {
     onPointerDown: (e: Ptr<HTMLElement>) => {
-      if (!onTap && (e.target as Element).closest('button')) return;
       e.currentTarget.setPointerCapture(e.pointerId);
-      from.current = { y: e.clientY, f: app.open ? app.state.panel : 0, keep: app.state.panel, moved: false, last: 1 };
+      from.current = { y: e.clientY, f: app.state.panel, keep: app.state.panel, moved: false, last: app.state.panel };
     },
     onPointerMove: (e: Ptr<HTMLElement>) => {
       const o = from.current;
       if (!o) return;
       const d = o.y - e.clientY;
       if (!o.moved && Math.abs(d) < 8) return;
-      if (!o.moved) {
-        o.moved = true;
-        document.body.classList.add('drag');
-        if (!app.open) app.show(app.tab);
-      }
+      o.moved = true;
+      document.body.classList.add('drag');
       o.last = o.f + d / innerHeight;
       app.resizePanel(o.last);
     },
@@ -43,117 +42,110 @@ export function usePanelDrag(onTap?: () => void) {
     onPointerCancel: () => {
       from.current = null;
       document.body.classList.remove('drag');
+    },
+    onKeyDown: (e: { key: string }) => {
+      if (e.key === 'Enter' || e.key === ' ') app.close();
     }
   };
 }
 
-const LOOP = { empty: 'Pętla', armed: 'Graj!', rec: 'Zamknij', over: 'Koniec', play: 'Wyłącz', stop: 'Włącz' };
+const LOOP: Record<LooperState, string> = {
+  empty: 'Pętla',
+  armed: 'Graj!',
+  count: 'Odliczam',
+  rec: 'Zamknij',
+  over: 'Koniec',
+  play: 'Wyłącz',
+  stop: 'Włącz'
+};
 
-/** Rząd pętli w dolnym pasku. Pojawia się razem z pętlą i niczego nie zasłania. */
+/** Rząd pętli nad dolnym paskiem. Pojawia się razem z pętlą i daje jej podstawowe funkcje bez otwierania panelu. */
 function LoopRow() {
   const app = useApp();
   const l = app.core.looper;
   const bar = useRef<HTMLElement>(null);
-  const busy = l.state === 'rec' || l.state === 'over';
+  const busy = l.state === 'rec' || l.state === 'over' || l.state === 'count' || l.state === 'armed';
   useFrame(app, () => {
     if (bar.current)
-      bar.current.style.transform = `scaleX(${l.state === 'stop' ? 0 : busy && !l.len ? 1 : l.progress})`;
+      bar.current.style.transform = `scaleX(${l.state === 'stop' || l.state === 'armed' ? 0 : l.progress})`;
   });
   return (
     <div id="looprow" role="group" aria-label="Pętla" data-s={l.state}>
       <i ref={bar} />
-      <small>
-        {l.state === 'rec'
-          ? 'Nagrywam pętlę'
-          : l.state === 'over'
-            ? 'Nagrywam warstwę'
-            : (l.state === 'stop' ? 'Wyłączona' : 'Pętla gra') +
-              (l.layers.length > 1 ? `, ${l.layers.length} warstwy` : '')}
-      </small>
+      <small>{loopText(l)}</small>
       {busy ? (
         <button type="button" onClick={() => l.cancel()}>
           Anuluj
         </button>
       ) : (
         <>
-          <button type="button" onClick={() => app.dubLoop()}>
+          <button type="button" disabled={l.full} onClick={() => app.dubLoop()}>
             Dograj
           </button>
-          {l.layers.length > 1 && (
-            <button type="button" aria-label="Usuń ostatnią warstwę" onClick={() => l.remove(l.layers.length - 1)}>
-              Cofnij
-            </button>
-          )}
-          <button type="button" aria-label="Usuń całą pętlę" onClick={() => l.reset()}>
-            Usuń
+          <button type="button" onClick={() => l.undo()}>
+            Cofnij
           </button>
         </>
       )}
+      <button type="button" aria-label="Ścieżki i ustawienia pętli" onClick={() => app.show('looper', 'sheet')}>
+        Ścieżki
+      </button>
     </div>
   );
 }
+/** Stan pętli jednym zdaniem. */
+export function loopText(l: Looper) {
+  const n = l.layers.length;
+  return {
+    empty: 'Pusta',
+    armed: 'Zagraj, a zacznę',
+    count: 'Za chwilę nagrywam',
+    rec: 'Nagrywam',
+    over: 'Dogrywam',
+    play: n > 1 ? `Warstwy: ${n}` : 'Pętla gra',
+    stop: 'Wyłączona'
+  }[l.state];
+}
 
+/** Dolny pasek: pięć funkcji używanych podczas grania. */
 export function Dock() {
   const app = useApp();
   const looper = app.core.looper;
   const { studio } = app;
-  const flip = () => (app.open ? app.close() : app.show(app.tab));
-  const drag = usePanelDrag(flip);
-  const on = (t: TabId) => (app.open && HOME[app.tab] === t ? 'sel' : '');
+  const on = (t: TabId) =>
+    app.open && !app.full && (app.tab === t || tabDef(app.tab).module === tabDef(t).module) ? 'sel' : '';
   return (
-    <>
-      <nav id="dock" aria-label="Sterowanie" inert={!app.started || app.clean}>
-        <button
-          type="button"
-          id="grip"
-          aria-label={app.open ? 'Schowaj menu' : 'Wysuń menu'}
-          aria-expanded={app.open}
-          {...drag}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') flip();
-          }}
-        >
-          <span>
-            <Icon name="down" />
-            {app.open ? 'Schowaj' : 'Menu'}
-          </span>
+    <nav id="dock" aria-label="Granie" inert={!app.started || app.clean}>
+      {app.looping && <LoopRow />}
+      <div className="keys">
+        <button id="sound" type="button" className={on('library')} onClick={() => app.toggle('library')}>
+          <Icon name="note" />
+          <small>Brzmienia</small>
         </button>
-        <MotionKey />
-        {app.looping && <LoopRow />}
-        <div className="keys">
-          <button id="sound" type="button" className={on('library')} onClick={() => app.toggle('library')}>
-            <Icon name="note" />
-            <small>Brzmienia</small>
-          </button>
-          <button id="tune" type="button" className={on('easy')} onClick={() => app.toggle('easy')}>
-            <Icon name="tune" />
-            <small>Stwórz</small>
-          </button>
-          <button id="look" type="button" className={on('look')} onClick={() => app.toggle('look')}>
-            <i className="orb" />
-            <small>Obraz</small>
-          </button>
-          <button
-            id="loop"
-            type="button"
-            data-s={looper.state}
-            aria-pressed={app.looping ? looper.state !== 'stop' : undefined}
-            onClick={() => app.loop()}
-          >
-            <Icon name="loop" />
-            <small>{LOOP[looper.state]}</small>
-          </button>
-          <button id="rec" type="button" className={studio.recording ? 'live' : ''} onClick={() => void app.record()}>
-            <Icon name={studio.recording ? 'stop' : 'rec'} />
-            <small>{studio.recording ? 'Stop' : 'Nagraj'}</small>
-          </button>
-          <button id="more" type="button" className={on('more')} onClick={() => app.toggle('more')}>
-            <Icon name="more" />
-            <small>Więcej</small>
-          </button>
-        </div>
-      </nav>
-    </>
+        <button id="fx" type="button" className={on('qfx')} onClick={() => app.toggle('qfx')}>
+          <Icon name="fx" />
+          <small>Efekty</small>
+        </button>
+        <button id="motion" type="button" className={on('qmotion')} onClick={() => app.toggle('qmotion')}>
+          <Icon name="motion" />
+          <small>Motion</small>
+        </button>
+        <button
+          id="loop"
+          type="button"
+          data-s={looper.state}
+          aria-pressed={app.looping ? looper.state !== 'stop' : undefined}
+          onClick={() => app.loop()}
+        >
+          <Icon name="loop" />
+          <small>{LOOP[looper.state]}</small>
+        </button>
+        <button id="rec" type="button" className={studio.recording ? 'live' : ''} onClick={() => void app.record()}>
+          <Icon name={studio.recording ? 'stop' : 'rec'} />
+          <small>{studio.recording ? 'Stop' : 'Nagraj'}</small>
+        </button>
+      </div>
+    </nav>
   );
 }
 

@@ -1,0 +1,82 @@
+/* Wszystkie kolory, rozmiary i odstępy. Komponenty nie wpisują własnych liczb, tylko biorą je stąd. */
+:root {
+  color-scheme: dark;
+
+  /* marka: kolory z logo */
+  --cyan: #35d6ff;
+  --teal: #37e6cf;
+  --violet: #8f7bff;
+  --magenta: #ff5ad9;
+  --brand: linear-gradient(100deg, var(--cyan), var(--violet) 55%, var(--magenta));
+
+  /* znaczenie */
+  --a: var(--cyan); /* wybrane, aktywne, główna akcja */
+  --on-a: #03141b; /* tekst na akcencie */
+  --bad: #ff5b66; /* nagrywanie i usuwanie */
+  --warn: #ffd35a;
+  --ok: #5fe3a1;
+  --tone: var(--cyan); /* kolor bieżącego brzmienia: tylko obraz, linie i kula */
+
+  /* powierzchnie, od najniższej */
+  --bg: #020a10;
+  --s0: #070a11;
+  --s1: rgba(11, 15, 24, 0.86);
+  --s2: #151b28;
+  --s3: #202839;
+  --s4: #2d374c;
+  --line: rgba(255, 255, 255, 0.13);
+
+  /* tekst: kontrast na --s0 to co najmniej 9:1 */
+  --ink: #f5f7fb;
+  --dim: #b6bfce;
+
+  /* odstępy */
+  --g1: 4px;
+  --g2: 8px;
+  --g3: 12px;
+  --g4: 16px;
+  --g5: 24px;
+
+  /* zaokrąglenia */
+  --r1: 10px;
+  --r2: 14px;
+  --r3: 20px;
+  --pill: 99px;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --b: env(safe-area-inset-bottom, 0px);
+  --t: env(safe-area-inset-top, 0px);
+  --l: env(safe-area-inset-left, 0px);
+  --r: env(safe-area-inset-right, 0px);
+}
+/*
+  Rozmiary zależą od „Wielkości kontrolek” (--z) i od powiększenia czcionki w Androidzie (--k, ui/textscale.ts).
+  1 px w WebView = 1 dp. --k zdejmuje powiększenie systemowe z tekstu, bo rośnie on razem z przyciskami przez --z.
+*/
+body {
+  --z: 1;
+  --fx: calc(12.5px * var(--z) / var(--k, 1)); /* pomocniczy */
+  --fs: calc(14px * var(--z) / var(--k, 1)); /* kontrolki */
+  --fm: calc(15px * var(--z) / var(--k, 1)); /* podstawowy */
+  --fl: calc(17px * var(--z) / var(--k, 1)); /* nagłówek sekcji */
+  --fh: calc(21px * var(--z) / var(--k, 1)); /* tytuł ekranu */
+  --ctl: calc(48px * var(--z)); /* wysokość przycisku, listy i wiersza */
+  --hit: 48px; /* najmniejszy obszar dotyku */
+  --ico: calc(24px * var(--z));
+  --th: calc(24px * var(--z)); /* uchwyt suwaka */
+  --tr: 6px; /* tor suwaka */
+  --col: calc(150px * var(--z)); /* najwęższa kolumna siatki */
+  --top: calc(56px * var(--z)); /* pasek górny */
+  --key: calc(62px * var(--z)); /* klawisze dolnego paska */
+  --row: 0px; /* rząd pętli */
+  --dock: calc(var(--key) + var(--row) + 8px);
+}
+body[data-density='compact'] {
+  --z: 0.92;
+}
+body[data-density='large'] {
+  --z: 1.16;
+}
+body.looping {
+  --row: 48px;
+}

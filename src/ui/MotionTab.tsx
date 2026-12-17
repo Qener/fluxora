@@ -1,7 +1,12 @@
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, Fragment, useEffect, useRef, useState } from 'react';
+import { CHORDS } from '../engine/chords.ts';
+import { SCALES } from '../engine/mapping.ts';
 import { INSTRUMENTS, MASTERS } from '../engine/library/index.ts';
 import { allGroups } from '../engine/library/moods.ts';
-import { clamp } from '../engine/util.ts';
+import { clamp, ROOTS } from '../engine/util.ts';
+import { CAL_STEPS, type Calibrator, type CalStep } from '../motion/calibrate.ts';
+import { FEELS } from '../motion/feel.ts';
+import { MAX_GESTURES, MAX_SAMPLES, MIN_SAMPLES, type Trace, WHEN, type When } from '../motion/lab.ts';
 import type { HelpId } from '../help/content.ts';
 import {
   type Action,
@@ -18,6 +23,8 @@ import {
   modeOf,
   type ModeId,
   MOTION_MODES,
+  type Quant,
+  QUANTS,
   type Route,
   type SideId,
   SIDES,
@@ -28,10 +35,11 @@ import type { GestureId } from '../motion/detect.ts';
 import type { Device, DeviceStatus } from '../motion/devices.ts';
 import { euler } from '../motion/fusion.ts';
 import { useApp, useFrame } from './context.ts';
-import { Button, Choice, Field, Fold, Head, Info, Pick, Switch } from './controls.tsx';
-import { IconButton } from './Icon.tsx';
+import type { AppController } from './controller.ts';
+import { Button, Choice, Field, Fold, Head, Info, Item, Pick, Switch } from './controls.tsx';
+import { Icon, IconButton } from './Icon.tsx';
 
-// Panel FLUXORA Motion: urządzenia, tryb gry, kalibracja, przypisania i diagnostyka.
+// Moduł Motion: kontrolery, tryb gry, ruch, przypisania, własne gesty i diagnostyka. Każda strona to zakładka.
 
 const STATUS: Record<DeviceStatus, string> = {
   off: 'Rozłączony',
@@ -85,54 +93,79 @@ function Knob({ id, label, value, min, max, show, onChange }: KnobProps) {
   );
 }
 
-export function MotionTab() {
-  const app = useApp();
-  const m = app.core.motion;
+/** Odświeża zgody i siłę sygnału, dopóki strona jest otwarta. */
+function useRadio() {
+  const m = useApp().core.motion;
   useEffect(() => {
     void m.devices.refresh();
     const t = setInterval(() => m.devices.readRssi(), 3000);
     return () => clearInterval(t);
   }, [m]);
-  return (
-    <>
-      <Devices />
-      <Fold title="Tryb gry" start>
-        <PlayMode />
-      </Fold>
-      <Fold title="Kalibracja">
-        <Calibration />
-      </Fold>
-      <Fold title="Przypisania">
-        <Mapping />
-      </Fold>
-      <Fold title="Diagnostyka">
-        <Diagnostics />
-      </Fold>
-    </>
-  );
 }
 
-// --- urządzenia ---
-function Devices() {
+// --- kontrolery ---
+const soundName = (app: AppController, key: string) => {
+  if (!key) return app.soundName();
+  const id = key.slice(2);
+  return (key[0] === 'i' ? INSTRUMENTS.find((i) => i.id === id)?.name : app.lib.name(id)) ?? app.soundName();
+};
+/** Kontroler jednej ręki: kto to jest, co gra i dwa najważniejsze przyciski. */
+function Unit({ side }: { side: SideId }) {
   const app = useApp();
-  const { devices: d, simulated } = app.core.motion;
-  const { supported, on, granted } = d.status;
-  const seek = d.scanning && d.found.size === 0;
-  const live = d.list.filter((x) => x.status === 'live').length;
+  const { devices: m, config, engine } = app.core.motion;
+  const d = m.bySide(side);
+  const c = config.hands[side];
+  const live = d?.status === 'live';
+  const busy = !!d && !live && d.status !== 'off' && d.status !== 'asleep';
+  const sound = c.role === 'fx' ? 'steruje efektami' : c.role === 'drums' ? 'bębny' : soundName(app, c.sound);
+  const facts = [sound, d?.battery != null ? `bateria ${d.battery}%` : '', engine.isAlways(side) ? 'zawsze gra' : ''];
   return (
-    <>
-      <div className="bar">
-        <Head topic="motion">Kontrolery</Head>
-        {supported && (
+    <section className={'unit' + (live ? ' live' : '')} style={{ '--c': c.color } as CSSProperties} data-side={side}>
+      <header>
+        <i>{side === 'L' ? 'L' : 'P'}</i>
+        <span>
+          <b>{d?.name ?? SIDES.find((x) => x.id === side)!.name + ' kontroler'}</b>
+          <small>{live ? facts.filter(Boolean).join(', ') : d ? STATUS[d.status] : 'Nie przypisano'}</small>
+        </span>
+        {d && <IconButton icon="gear" label={'Ustawienia: ' + d.name} onClick={() => app.openPad(d.address)} />}
+      </header>
+      <div className="row">
+        {live ? (
+          <>
+            <Button className="grow on" onClick={() => app.centerPad(side)}>
+              <Icon name="target" />
+              Środek
+            </Button>
+            <Button className="grow" onClick={() => app.calibrate(side)}>
+              Kalibruj
+            </Button>
+          </>
+        ) : d ? (
           <Button
-            className={d.scanning ? '' : 'on'}
-            onClick={() => void (d.scanning ? d.stopScan() : d.scan())}
-            label={d.scanning ? 'Zatrzymaj szukanie' : 'Szukaj kontrolerów'}
+            className={'grow' + (busy ? ' wait' : ' on')}
+            onClick={() => (busy ? m.disconnect(d) : app.connectPad(d))}
           >
-            {d.scanning ? 'Zatrzymaj' : 'Szukaj'}
+            {busy ? 'Przerwij' : 'Połącz'}
           </Button>
+        ) : (
+          m.status.supported && (
+            <Button className={'grow' + (m.scanning ? ' wait' : '')} onClick={() => app.findPads()}>
+              {m.scanning ? 'Zatrzymaj szukanie' : 'Szukaj kontrolera'}
+            </Button>
+          )
         )}
       </div>
+    </section>
+  );
+}
+/** Znalezione kontrolery i podpowiedź, co zrobić, gdy ich nie widać. */
+function Found() {
+  const app = useApp();
+  const { devices: d } = app.core.motion;
+  const { supported, on, granted } = d.status;
+  return (
+    <>
+      {d.error && <p role="alert">{d.error}</p>}
       {!supported && (
         <p>
           {app.hasBluetooth
@@ -140,131 +173,193 @@ function Devices() {
             : 'Kontrolery łączą się tylko w aplikacji na Androida. Tutaj wypróbujesz tryby z symulatorem.'}
         </p>
       )}
-      {supported && d.list.length > 0 && !on && <p>Bluetooth jest wyłączony. Dotknij „Szukaj”, aby go włączyć.</p>}
+      {supported && d.list.length > 0 && !on && <p>Bluetooth jest wyłączony. „Szukaj” go włączy.</p>}
       {supported && d.list.length > 0 && on && !granted && (
         <p>Aplikacja nie ma zgody na Bluetooth. Dotknij „Szukaj” i wybierz „Zezwól”.</p>
       )}
-      {d.error && <p role="alert">{d.error}</p>}
-      {supported && !d.list.length && !d.found.size && (
-        <p>
-          {seek
-            ? 'Szukam. Naciśnij przycisk na TRIKI, żeby go obudzić. Aplikacja Żappka nie może być z nim połączona.'
-            : 'Obudź TRIKI przyciskiem i dotknij „Szukaj”. Możesz połączyć dwa naraz.'}
-        </p>
+      {d.scanning && !d.found.size && (
+        <p>Szukam. Naciśnij przycisk na TRIKI, żeby go obudzić. Aplikacja Żappka nie może być z nim połączona.</p>
       )}
       {[...d.found.values()].map((f) => (
-        <div className="card-row pad" key={f.address}>
-          <button type="button" onClick={() => d.add(f)}>
-            <i className="new" />
-            <span>
-              <b>{f.name}</b>
-              <small>Sygnał {f.rssi} dBm. Dotknij, aby połączyć</small>
-            </span>
-          </button>
-        </div>
+        <Item
+          key={f.address}
+          name={f.name}
+          text={`Sygnał ${f.rssi} dBm. Dotknij, aby połączyć`}
+          icon="bt"
+          onClick={() => d.add(f)}
+        />
       ))}
-      {d.list.map((x) => (
-        <Pad key={x.address} d={x} />
+    </>
+  );
+}
+export function PadsTab() {
+  const app = useApp();
+  useRadio();
+  const { devices: d, simulated } = app.core.motion;
+  const live = d.list.filter((x) => x.status === 'live').length;
+  const spare = d.list.filter((x) => !x.saved.side);
+  return (
+    <>
+      <Head topic="motion">Kontrolery</Head>
+      <Found />
+      {SIDES.map((s) => (
+        <Unit key={s.id} side={s.id} />
       ))}
       {live === 2 && (
-        <div className="bar">
-          <Button className="grow" onClick={() => d.assign(d.list.find((x) => x.saved.side === 'L')!, 'R')}>
-            Zamień lewy z prawym
-          </Button>
-        </div>
+        <Button className="wide" onClick={() => d.assign(d.list.find((x) => x.saved.side === 'L')!, 'R')}>
+          <Icon name="swap" />
+          Zamień lewy z prawym
+        </Button>
       )}
+      {spare.length > 0 && <Head>Bez przypisanej ręki</Head>}
+      {spare.map((x) => (
+        <Item key={x.address} name={x.name} text={STATUS[x.status]} icon="bt" onClick={() => app.openPad(x.address)} />
+      ))}
       <Switch id="motion.sim" label="Symulator kontrolerów" on={simulated} onChange={(v) => app.simulateMotion(v)} />
+      <Profiles />
+    </>
+  );
+}
+/** Ustawienia jednego kontrolera, w oknie nad stroną. */
+export function PadCard() {
+  const app = useApp();
+  const d = app.core.motion.devices.list.find((x) => x.address === app.pad);
+  if (!d) return null;
+  return (
+    <div className="veil" onClick={() => app.openPad(null)}>
+      <div className="card" role="dialog" aria-label={'Ustawienia: ' + d.name} onClick={(e) => e.stopPropagation()}>
+        <header>
+          <h3>{d.name}</h3>
+          <IconButton icon="close" label="Zamknij" onClick={() => app.openPad(null)} />
+        </header>
+        <div className="scroll">
+          <Pad d={d} />
+        </div>
+      </div>
+    </div>
+  );
+}
+/** Szybki panel nad instrumentem: stan, środek i tryb. Reszta jest na pełnej stronie. */
+export function QuickMotion() {
+  const app = useApp();
+  useRadio();
+  const { config } = app.core.motion;
+  return (
+    <>
+      <Found />
+      {SIDES.map((s) => (
+        <Unit key={s.id} side={s.id} />
+      ))}
+      <Head topic="motion.mode">Tryb gry</Head>
+      <ModeChips line />
+      <p>{modeOf(config.mode).d}</p>
+      <Button className="wide" onClick={() => app.show('pads', 'full')}>
+        Wszystkie ustawienia
+      </Button>
     </>
   );
 }
 function Pad({ d }: { d: Device }) {
   const app = useApp();
-  const { devices: m, config } = app.core.motion;
-  const [open, setOpen] = useState(false);
+  const { devices: m } = app.core.motion;
   const { side } = d.saved;
   const on = d.status !== 'off' && d.status !== 'asleep';
-  const facts = [
-    side ? SIDES.find((s) => s.id === side)!.name : 'bez strony',
-    d.sim ? 'na niby' : '',
-    d.battery !== null ? `bateria ${d.battery}%` : '',
-    d.rssi !== null && d.status === 'live' ? `sygnał ${d.rssi} dBm` : ''
-  ].filter(Boolean);
   return (
-    <div className={'card-row pad' + (d.status === 'live' ? ' sel' : '')} data-status={d.status}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <i style={{ background: side ? config.hands[side].color : 'var(--dim)' }} />
-        <span>
-          <b>{d.name}</b>
-          <small>{d.status === 'live' ? facts.join(', ') : STATUS[d.status]}</small>
-        </span>
-      </button>
-      <Button className="mini" onClick={() => (on ? m.disconnect(d) : app.connectPad(d))}>
-        {on ? 'Rozłącz' : 'Połącz'}
-      </Button>
-      {open && (
-        <div className="more">
-          <Choice
-            value={side ?? ''}
-            options={[...SIDES.map((s) => [s.id as string, s.name] as const), ['', 'Brak'] as const]}
-            onChange={(v) => m.assign(d, (v || null) as SideId | null)}
-          />
-          <div className="row">
-            <input
-              type="text"
-              id={'pad-' + d.address}
-              aria-label="Nazwa kontrolera"
-              placeholder={d.saved.name}
-              maxLength={24}
-              defaultValue={d.saved.alias}
-              onBlur={(e) => m.rename(d, e.currentTarget.value)}
-            />
-            {!d.sim && <Button onClick={() => m.forget(d)}>Zapomnij</Button>}
-          </div>
-          {side && <Reset key={side} side={side} />}
-        </div>
-      )}
-    </div>
+    <>
+      <p>
+        {STATUS[d.status]}
+        {d.sim ? ', na niby' : ''}
+        {d.battery !== null ? `, bateria ${d.battery}%` : ''}
+        {d.rssi !== null && d.status === 'live' ? `, sygnał ${d.rssi} dBm` : ''}
+      </p>
+      <Choice
+        value={side ?? ''}
+        options={[...SIDES.map((s) => [s.id as string, s.name] as const), ['', 'Brak'] as const]}
+        onChange={(v) => m.assign(d, (v || null) as SideId | null)}
+      />
+      <input
+        type="text"
+        id={'pad-' + d.address}
+        aria-label="Nazwa kontrolera"
+        placeholder={d.saved.name}
+        maxLength={24}
+        defaultValue={d.saved.alias}
+        onBlur={(e) => m.rename(d, e.currentTarget.value)}
+      />
+      <div className="row">
+        <Button className="grow" onClick={() => (on ? m.disconnect(d) : app.connectPad(d))}>
+          {on ? 'Rozłącz' : 'Połącz'}
+        </Button>
+        {!d.sim && (
+          <Button
+            className="grow"
+            onClick={() => {
+              app.openPad(null);
+              m.forget(d);
+            }}
+          >
+            Zapomnij
+          </Button>
+        )}
+      </div>
+      {side && <Reset key={side} side={side} />}
+    </>
   );
 }
 
 // --- tryb gry ---
-/** Wybór strony wspólny dla wszystkich sekcji. */
+/** Wybór strony wspólny dla wszystkich sekcji. Kropka ma kolor kontrolera. */
 function SidePick() {
   const app = useApp();
   return (
-    <Choice<SideId>
-      className="side"
-      value={app.hand}
-      options={SIDES.map((s) => [s.id, s.name + ' kontroler'] as const)}
-      onChange={(v) => app.setHand(v)}
-    />
+    <div className="seg side">
+      {SIDES.map((s) => (
+        <button
+          key={s.id}
+          type="button"
+          className={s.id === app.hand ? 'sel' : ''}
+          aria-pressed={s.id === app.hand}
+          onClick={() => app.setHand(s.id)}
+        >
+          <i style={{ background: app.core.motion.config.hands[s.id].color }} />
+          {s.name}
+        </button>
+      ))}
+    </div>
   );
 }
-function PlayMode() {
+function ModeChips({ line }: { line?: boolean }) {
+  const m = useApp().core.motion;
+  return (
+    <div className={'chips' + (line ? ' line' : '')}>
+      {MOTION_MODES.map((x) => (
+        <button
+          key={x.id}
+          type="button"
+          className={x.id === m.config.mode ? 'sel' : ''}
+          aria-pressed={x.id === m.config.mode}
+          onClick={() => m.setMode(x.id as ModeId)}
+        >
+          {x.name}
+        </button>
+      ))}
+    </div>
+  );
+}
+export function ModeTab() {
   const app = useApp();
   const m = app.core.motion;
-  const { mode } = m.config;
-  const def = modeOf(mode);
+  const def = modeOf(m.config.mode);
   const h = m.config.hands[app.hand];
   const set = (o: Partial<HandConfig>) => m.edit(app.hand, o);
   const live = m.engine.hands.filter((x) => x.live).length;
-  const own = app.lib.user;
   const kit = INSTRUMENTS.filter((i) => i.cat === 'Percussion').map((i) => [i.id, i.name] as const);
+  const played = h.role === 'note' || h.role === 'harmony';
+  const tonal = app.state.tonal;
   return (
     <>
-      <div className="chips modes">
-        {MOTION_MODES.map((x) => (
-          <button
-            key={x.id}
-            type="button"
-            className={x.id === mode ? 'sel' : ''}
-            aria-pressed={x.id === mode}
-            onClick={() => m.setMode(x.id as ModeId)}
-          >
-            {x.name}
-          </button>
-        ))}
-      </div>
+      <Head topic="motion.mode">Tryb</Head>
+      <ModeChips />
       <p>
         {def.d}
         {def.need === 2 && live < 2 ? ' Ten tryb potrzebuje dwóch kontrolerów.' : ''}
@@ -304,7 +399,7 @@ function PlayMode() {
         </div>
       ) : (
         <div className="grid">
-          {h.role !== 'fx' && (
+          {played && (
             <div className="se">
               <div className="hd">
                 <label htmlFor="m-sound">Brzmienie</label>
@@ -314,11 +409,7 @@ function PlayMode() {
                 id="m-sound"
                 label="Brzmienie kontrolera"
                 value={h.sound}
-                groups={[
-                  { items: [['', 'Bieżące brzmienie']] },
-                  { label: 'Zestawy', items: [...own, ...MASTERS].map((x) => ['s:' + x.id, x.name] as const) },
-                  ...allGroups('i:')
-                ]}
+                groups={soundGroups(app)}
                 onPick={(sound) => set({ sound })}
               />
             </div>
@@ -342,37 +433,6 @@ function PlayMode() {
           )}
         </div>
       )}
-      <div className="grid">
-        {h.role !== 'fx' && (
-          <>
-            <Knob
-              id="motion.vol"
-              label="Głośność"
-              value={h.vol}
-              min={0}
-              max={1}
-              show={pct}
-              onChange={(vol) => set({ vol })}
-            />
-            <Knob
-              id="motion.pan"
-              label="Panorama"
-              value={h.pan}
-              min={-1}
-              max={1}
-              show={(v) => (Math.abs(v) < 0.02 ? 'środek' : pct(Math.abs(v)) + (v < 0 ? ' L' : ' P'))}
-              onChange={(pan) => set({ pan })}
-            />
-          </>
-        )}
-        <Field
-          id="motion.color"
-          label="Kolor"
-          value={h.color}
-          options={COLORS.map(([k, n]) => [k, n, k] as const)}
-          onChange={(color) => set({ color })}
-        />
-      </div>
       {h.role !== 'drums' && (
         <Switch
           id="motion.always"
@@ -384,11 +444,121 @@ function PlayMode() {
           }}
         />
       )}
-      <Locks />
-      <Profiles />
+      {played && (
+        <section className="sec">
+          <Head topic="motion.quant">Nuty</Head>
+          <div className="grid">
+            <Field
+              id="motion.quant"
+              label="Trafianie w nuty"
+              value={h.quant}
+              options={list(QUANTS)}
+              onChange={(v) => set({ quant: v as Quant })}
+            />
+            {h.role === 'note' && (
+              <Field
+                id="motion.chord"
+                label="Akord"
+                value={h.chord}
+                options={[
+                  ...Object.entries(CHORDS).map(([k, [n]]) => [k, n] as const),
+                  ['twist', 'Obrotem dłoni'] as const
+                ]}
+                onChange={(v) => set({ chord: v as HandConfig['chord'] })}
+              />
+            )}
+            <Field
+              id="motion.key"
+              label="Tonacja"
+              value={h.root === null ? '' : String(h.root)}
+              options={[['', `Domyślna: ${ROOTS[tonal.root]}`], ...ROOTS.map((n, i) => [String(i), n] as const)]}
+              onChange={(v) => set({ root: v ? Number(v) : null })}
+            />
+            {h.quant !== 'chromatic' && (
+              <Field
+                id="motion.key"
+                scope="s"
+                label="Skala"
+                value={h.scale ?? ''}
+                options={[
+                  ['', 'Domyślna: ' + SCALES[tonal.scale][0]],
+                  ...Object.entries(SCALES).map(([k, [n]]) => [k, n] as const)
+                ]}
+                onChange={(v) => set({ scale: v || null })}
+              />
+            )}
+            <Field
+              id="motion.key"
+              scope="o"
+              label="Najniższa oktawa"
+              value={h.oct === null ? '' : String(h.oct)}
+              options={[['', `Domyślna: ${tonal.oct}`], ...FIVE]}
+              onChange={(v) => set({ oct: v ? Number(v) : null })}
+            />
+            <Field
+              id="motion.key"
+              scope="n"
+              label="Ile oktaw"
+              value={h.octs === null ? '' : String(h.octs)}
+              options={[['', `Domyślnie: ${tonal.octs}`], ...FIVE]}
+              onChange={(v) => set({ octs: v ? Number(v) : null })}
+            />
+            <Knob
+              id="motion.glide"
+              label="Przejście"
+              value={h.glide ?? -0.02}
+              min={-0.02}
+              max={0.6}
+              show={(v) => (v < 0 ? 'domyślnie' : Math.round(v * 1000) + ' ms')}
+              onChange={(v) => set({ glide: v < 0 ? null : v })}
+            />
+          </div>
+        </section>
+      )}
+      <section className="sec">
+        <Head>Głośność i kolor</Head>
+        <div className="grid">
+          {h.role !== 'fx' && (
+            <>
+              <Knob
+                id="motion.vol"
+                label="Głośność"
+                value={h.vol}
+                min={0}
+                max={1}
+                show={pct}
+                onChange={(vol) => set({ vol })}
+              />
+              <Knob
+                id="motion.pan"
+                label="Panorama"
+                value={h.pan}
+                min={-1}
+                max={1}
+                show={(v) => (Math.abs(v) < 0.02 ? 'środek' : pct(Math.abs(v)) + (v < 0 ? ' L' : ' P'))}
+                onChange={(pan) => set({ pan })}
+              />
+            </>
+          )}
+          <Field
+            id="motion.color"
+            label="Kolor"
+            value={h.color}
+            options={COLORS.map(([k, n]) => [k, n, k] as const)}
+            onChange={(color) => set({ color })}
+          />
+        </div>
+      </section>
     </>
   );
 }
+const FIVE = [1, 2, 3, 4, 5].map((n) => [String(n), String(n)] as const);
+/** Wszystkie brzmienia do wyboru dla kontrolera albo strefy. */
+export const soundGroups = (app: AppController, current = true) => [
+  ...(current ? [{ items: [['', 'Bieżące']] as const }] : []),
+  { label: 'Zestawy', items: [...app.lib.user, ...MASTERS].map((x) => ['s:' + x.id, x.name] as const) },
+  ...allGroups('i:')
+];
 /** Blokady ruchów: im mniej ruchów działa, tym łatwiej zapanować nad dźwiękiem. */
 function Locks() {
   const app = useApp();
@@ -451,15 +621,15 @@ function Profiles() {
     <>
       <Head topic="motion.profile">Moje profile</Head>
       {m.profiles.map((p) => (
-        <div key={p.id} className={'card-row' + (p.id === m.profile ? ' sel' : '')}>
-          <button type="button" aria-pressed={p.id === m.profile} onClick={() => m.loadProfile(p.id)}>
-            <span>
-              <b>{p.name}</b>
-              <small>{modeOf(p.mode).name}</small>
-            </span>
-          </button>
-          <IconButton icon="close" label={'Usuń profil ' + p.name} onClick={() => m.removeProfile(p.id)} />
-        </div>
+        <Item
+          key={p.id}
+          name={p.name}
+          text={modeOf(p.mode).name}
+          on={p.id === m.profile}
+          onClick={() => m.loadProfile(p.id)}
+        >
+          <IconButton icon="trash" label={'Usuń profil ' + p.name} onClick={() => m.removeProfile(p.id)} />
+        </Item>
       ))}
       <form
         className="row"
@@ -495,18 +665,16 @@ function Profiles() {
   );
 }
 
-// --- kalibracja ---
-function Calibration() {
+// --- ruch i kalibracja ---
+/** Podgląd punktów: pokazuje to, co zagra, po wszystkich filtrach. */
+function Aim({ numbers }: { numbers?: boolean }) {
   const app = useApp();
   const m = app.core.motion;
-  const c = m.config.hands[app.hand];
-  const set = (o: Partial<HandConfig>) => m.edit(app.hand, o);
   const view = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLDListElement>(null);
   useFrame(app, () => {
     const box = view.current;
-    const dl = text.current;
-    if (!box || !dl) return;
+    if (!box) return;
     m.engine.hands.forEach((h, i) => {
       const dot = box.children[i + 1] as HTMLElement;
       dot.hidden = !h.live;
@@ -515,108 +683,423 @@ function Calibration() {
       dot.style.background = m.config.hands[h.side].color;
       dot.classList.toggle('on', h.active);
     });
+    if (!text.current) return;
     const h = m.engine.hand(app.hand);
     const e = euler(h.orient.relative);
     const deg = (v: number) => (h.live ? Math.round(v) + '°' : '-');
     const v = [deg(e.pitch), deg(e.roll), deg(e.yaw), deg(h.orient.pose.twist)];
-    dl.querySelectorAll('dd').forEach((x, i) => {
+    text.current.querySelectorAll('dd').forEach((x, i) => {
       if (x.textContent !== v[i]) x.textContent = v[i];
     });
   });
+  return (
+    <div className="aim">
+      <div className="field" ref={view} role="img" aria-label="Położenie punktów na ekranie">
+        <s />
+        {SIDES.map((s) => (
+          <i key={s.id} />
+        ))}
+      </div>
+      {numbers && (
+        <dl className="facts" ref={text}>
+          {['Pitch', 'Roll', 'Yaw', 'Obrót'].map((x) => (
+            <Fragment key={x}>
+              <dt>{x}</dt>
+              <dd>-</dd>
+            </Fragment>
+          ))}
+        </dl>
+      )}
+    </div>
+  );
+}
+const GUIDE: Record<CalStep, [title: string, text: string]> = {
+  still: ['Odłóż kontroler', 'Połóż go na stole i nie dotykaj. Mierzę czujnik w spoczynku.'],
+  neutral: ['Weź go do ręki', 'Trzymaj tak, jak będziesz grać, i zatrzymaj rękę na sekundę. To będzie środek.'],
+  right: ['Przechyl w prawo', 'Przechyl kontroler w swoje prawo i przytrzymaj. Dzięki temu wiem, jak go trzymasz.'],
+  range: [
+    'Przechyl w cztery strony',
+    'W lewo, w prawo, do przodu i do siebie, tak daleko, jak wygodnie. Potem wróć na środek.'
+  ],
+  done: ['Gotowe', 'Porusz kontrolerem i sprawdź, czy punkt idzie za ręką.']
+};
+/** Kalibracja krok po kroku. Każdy krok zalicza się sam, gdy kontroler zrobi to, o co chodzi. */
+function Guide({ cal, side }: { cal: Calibrator; side: SideId }) {
+  const app = useApp();
+  const m = app.core.motion;
+  const bar = useRef<HTMLElement>(null);
+  const n = CAL_STEPS.indexOf(cal.step);
+  useFrame(app, () => {
+    if (bar.current) bar.current.style.transform = `scaleX(${cal.progress})`;
+  });
+  const [title, text] = GUIDE[cal.step];
+  const { result: r } = cal;
+  return (
+    <section className="unit guide" aria-label="Kalibracja">
+      <small>
+        Krok {Math.min(n + 1, 4)} z 4, {side === 'L' ? 'lewy' : 'prawy'} kontroler
+      </small>
+      <h3>{title}</h3>
+      <p role="status">{text}</p>
+      {cal.step !== 'done' && (
+        <div className="meter">
+          <i ref={bar} />
+        </div>
+      )}
+      <Aim />
+      {cal.step === 'done' && (
+        <dl className="facts">
+          <dt>Błąd żyroskopu</dt>
+          <dd>{r.bias ? 'zmierzony' : 'pominięty'}</dd>
+          <dt>Kierunek w prawo</dt>
+          <dd>{r.right ? 'zapamiętany' : 'bez zmian'}</dd>
+          <dt>Kąt do brzegu</dt>
+          <dd>{r.range ? r.range + '°' : 'bez zmian'}</dd>
+          <dt>Drżenie ręki</dt>
+          <dd>{r.tremor === undefined ? '-' : r.tremor.toFixed(1).replace('.', ',') + '°'}</dd>
+        </dl>
+      )}
+      <div className="row">
+        {cal.step === 'done' ? (
+          <>
+            <Button onClick={() => cal.again()}>Od nowa</Button>
+            <Button
+              className="on"
+              onClick={() => {
+                m.applyCalibration(side);
+                app.toast('Kalibracja zapisana');
+              }}
+            >
+              Zapisz
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button onClick={() => app.cancelCalibration(side)}>Przerwij</Button>
+            <Button onClick={() => cal.skip()}>Pomiń krok</Button>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+export function FeelTab() {
+  const app = useApp();
+  const m = app.core.motion;
+  const c = m.config.hands[app.hand];
   const h = m.engine.hand(app.hand);
+  // ruszony suwak oznacza własne ustawienia
+  const tune = (o: Partial<HandConfig>) => m.edit(app.hand, { ...o, feel: 'custom' });
+  const set = (o: Partial<HandConfig>) => m.edit(app.hand, o);
   const deg = (v: number) => Math.round(v) + '°';
+  if (h.cal) return <Guide cal={h.cal} side={app.hand} />;
   return (
     <>
       <SidePick />
-      <div className="aim">
-        <div className="field" ref={view} role="img" aria-label="Położenie punktów na ekranie">
-          <s />
-          {SIDES.map((s) => (
-            <i key={s.id} />
-          ))}
-        </div>
-        <dl className="facts" ref={text}>
-          <dt>Pitch</dt>
-          <dd>-</dd>
-          <dt>Roll</dt>
-          <dd>-</dd>
-          <dt>Yaw</dt>
-          <dd>-</dd>
-          <dt>Obrót</dt>
-          <dd>-</dd>
-        </dl>
-      </div>
-      <div className="row wrap">
-        <Button className="on" disabled={!h.live} onClick={() => app.centerPad()}>
-          Środek
-        </Button>
-        <Button disabled={!h.live} className={app.teaching ? 'hot' : ''} onClick={() => app.teachRight()}>
-          {app.teaching ? 'Przechyl…' : 'Wskaż prawo'}
-        </Button>
-        <Button disabled={!h.live} onClick={() => app.stillPad()}>
-          Spoczynek
+      <Aim numbers />
+      <Button className="wide on" disabled={!h.live} onClick={() => app.calibrate(app.hand)}>
+        Kalibracja krok po kroku
+      </Button>
+      <div className="row">
+        <Button className="grow" disabled={!h.live} onClick={() => app.centerPad(app.hand)}>
+          <Icon name="target" />
+          Ustaw środek
         </Button>
         <Info topic="motion.center" name="Kalibracja" />
       </div>
-      <div className="grid">
-        <Knob
-          id="motion.sens"
-          label="Czułość"
-          value={c.sens}
-          min={0.3}
-          max={3}
-          show={(v) => '×' + v.toFixed(1).replace('.', ',')}
-          onChange={(sens) => set({ sens })}
-        />
-        <Knob
-          id="motion.smooth"
-          label="Wygładzanie"
-          value={c.smooth}
-          min={0}
-          max={1}
-          show={pct}
-          onChange={(smooth) => set({ smooth })}
-        />
-        <Knob
-          id="motion.dead"
-          label="Martwa strefa"
-          value={c.dead}
-          min={0}
-          max={0.3}
-          show={pct}
-          onChange={(dead) => set({ dead })}
-        />
-        <Knob
-          id="motion.range"
-          label="Kąt do brzegu"
-          value={c.range}
-          min={15}
-          max={80}
-          show={deg}
-          onChange={(range) => set({ range })}
-        />
-        <Knob
-          id="motion.reach"
-          label="Zasięg ekranu"
-          value={c.reach}
-          min={0.2}
-          max={1}
-          show={pct}
-          onChange={(reach) => set({ reach })}
-        />
+      {!h.live && <p>Połącz kontroler z tej strony, żeby go skalibrować.</p>}
+      <Head topic="motion.feel">Charakter ruchu</Head>
+      <div className="chips">
+        {(Object.keys(FEELS) as (keyof typeof FEELS)[]).map((k) => (
+          <button
+            key={k}
+            type="button"
+            className={k === c.feel ? 'sel' : ''}
+            aria-pressed={k === c.feel}
+            onClick={() => set({ feel: k, ...FEELS[k].v })}
+          >
+            {FEELS[k].name}
+          </button>
+        ))}
+        {c.feel === 'custom' && (
+          <button type="button" className="sel" aria-pressed>
+            Własny
+          </button>
+        )}
       </div>
-      <div className="grid sws">
+      <p>{c.feel === 'custom' ? 'Twoje ustawienia. Wybierz profil, żeby zacząć od nowa.' : FEELS[c.feel].d}</p>
+      <Fold title="Dokładne ustawienia">
+        <div className="grid">
+          <Knob
+            id="motion.sens"
+            label="Czułość"
+            value={c.sens}
+            min={0.3}
+            max={3}
+            show={(v) => '×' + v.toFixed(1).replace('.', ',')}
+            onChange={(sens) => tune({ sens })}
+          />
+          <Knob
+            id="motion.range"
+            label="Kąt do brzegu"
+            value={c.range}
+            min={15}
+            max={80}
+            show={deg}
+            onChange={(range) => tune({ range })}
+          />
+          <Knob
+            id="motion.curve"
+            label="Precyzja środka"
+            value={c.curve}
+            min={0}
+            max={1}
+            show={pct}
+            onChange={(curve) => tune({ curve })}
+          />
+          <Knob
+            id="motion.accel"
+            label="Szybki ruch"
+            value={c.accel}
+            min={0}
+            max={1}
+            show={(v) => '+' + Math.round(v * 50) + '%'}
+            onChange={(accel) => tune({ accel })}
+          />
+          <Knob
+            id="motion.smooth"
+            label="Wygładzanie"
+            value={c.smooth}
+            min={0}
+            max={1}
+            show={pct}
+            onChange={(smooth) => tune({ smooth })}
+          />
+          <Knob
+            id="motion.dead"
+            label="Martwa strefa"
+            value={c.dead}
+            min={0}
+            max={0.3}
+            show={pct}
+            onChange={(dead) => tune({ dead })}
+          />
+          <Knob
+            id="motion.limit"
+            label="Limit skoków"
+            value={c.limit === 0 ? 8.1 : c.limit}
+            min={1}
+            max={8.1}
+            show={(v) => (v > 8 ? 'wyłączone' : v.toFixed(1).replace('.', ',') + '/s')}
+            onChange={(v) => tune({ limit: v > 8 ? 0 : v })}
+          />
+          <Knob
+            id="motion.predict"
+            label="Wyprzedzanie"
+            value={c.predict}
+            min={0}
+            max={40}
+            show={(v) => (v < 1 ? 'wyłączone' : Math.round(v) + ' ms')}
+            onChange={(v) => tune({ predict: v < 1 ? 0 : Math.round(v) })}
+          />
+          <Knob
+            id="motion.reach"
+            label="Zasięg ekranu"
+            value={c.reach}
+            min={0.2}
+            max={1}
+            show={pct}
+            onChange={(reach) => set({ reach })}
+          />
+        </div>
         <Switch id="motion.axes" label="Odwróć boki" on={c.invX} onChange={(invX) => set({ invX })} />
         <Switch id="motion.axes" label="Odwróć przód" on={c.invY} onChange={(invY) => set({ invY })} />
         <Switch id="motion.axes" label="Zamień osie" on={c.swap} onChange={(swap) => set({ swap })} />
-      </div>
+      </Fold>
+      <Locks />
       <Reset key={app.hand} side={app.hand} />
     </>
   );
 }
 
+// --- własne gesty ---
+/** Rysuje ślad gestu: oś pozioma to ruch na boki, pionowa przód–tył. */
+function TraceView({ list }: { list: readonly Trace[] }) {
+  const cv = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = cv.current;
+    const g = c?.getContext('2d');
+    if (!c || !g) return;
+    g.clearRect(0, 0, c.width, c.height);
+    g.lineCap = g.lineJoin = 'round';
+    const w = c.width / Math.max(1, list.length);
+    list.forEach((t, n) => {
+      g.strokeStyle = COLORS[n % COLORS.length][0];
+      g.lineWidth = 5;
+      g.beginPath();
+      for (let i = 0; i < t.p.length; i += 3)
+        g.lineTo(w * (n + 0.5) + t.p[i] * 26, c.height / 2 - (t.p[i + 1] + t.p[i + 2] * 0.35) * 26);
+      g.stroke();
+    });
+  }, [list]);
+  return <canvas className="trace" ref={cv} width={640} height={168} />;
+}
+export function GesturesTab() {
+  const app = useApp();
+  const { lab, engine } = app.core.motion;
+  const [name, setName] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
+  useEffect(
+    () => () => {
+      lab.capture(null);
+    },
+    [lab]
+  );
+  const g = lab.get(open);
+  if (g) {
+    const rec = lab.recording === g.id;
+    const ready = lab.ready(g);
+    const need = MIN_SAMPLES - g.samples.length;
+    return (
+      <>
+        <div className="bar">
+          <IconButton icon="back" label="Wszystkie gesty" onClick={() => setOpen(null)} />
+          <input
+            type="text"
+            id="gest-name"
+            key={g.id}
+            aria-label="Nazwa gestu"
+            maxLength={24}
+            defaultValue={g.name}
+            onBlur={(e) => lab.edit(g.id, { name: e.currentTarget.value.trim() || g.name })}
+          />
+        </div>
+        <TraceView list={g.samples} />
+        <p role="status">
+          {rec
+            ? `Wykonaj gest i zatrzymaj rękę. Nagrane powtórzenia: ${g.samples.length}`
+            : ready
+              ? `Nagrane powtórzenia: ${g.samples.length}. Gest działa.`
+              : `Nagraj ten sam ruch jeszcze ${need} ${need === 1 ? 'raz' : 'razy'}. Zaczynaj i kończ bez ruchu.`}
+        </p>
+        <div className="row">
+          <Button
+            className={'grow ' + (rec ? 'hot' : 'on')}
+            disabled={!engine.any || (!rec && g.samples.length >= MAX_SAMPLES)}
+            onClick={() => lab.capture(rec ? null : g.id)}
+          >
+            {rec ? 'Zakończ' : 'Nagraj powtórzenia'}
+          </Button>
+          <Button disabled={!g.samples.length} onClick={() => lab.clear(g.id)}>
+            Wyczyść
+          </Button>
+        </div>
+        {!engine.any && <p>Do nagrania gestu połącz kontroler.</p>}
+        <div className="grid">
+          <Field
+            id="motion.gesture"
+            label="Co robi"
+            value={g.action}
+            options={list(ACTIONS)}
+            onChange={(v) => lab.edit(g.id, { action: v as Action })}
+          />
+          <Field
+            id="motion.when"
+            label="Kiedy działa"
+            value={g.when}
+            options={list(WHEN)}
+            onChange={(v) => lab.edit(g.id, { when: v as When })}
+          />
+          <Knob
+            id="motion.match"
+            label="Tolerancja"
+            value={g.sens}
+            min={0}
+            max={1}
+            show={(v) => (v < 0.34 ? 'dokładnie' : v < 0.67 ? 'zwykła' : 'luźno')}
+            onChange={(sens) => lab.edit(g.id, { sens })}
+          />
+        </div>
+        <Button
+          className="wide"
+          onClick={() => {
+            setOpen(null);
+            lab.remove(g.id);
+          }}
+        >
+          Usuń gest
+        </Button>
+      </>
+    );
+  }
+  const { last } = lab;
+  return (
+    <>
+      <Head topic="motion.lab">Moje gesty</Head>
+      <p>Naucz aplikację własnego ruchu, na przykład zygzaka, koła albo ósemki, i wybierz, co ma robić.</p>
+      {lab.list.map((x) => (
+        <Item
+          key={x.id}
+          name={x.name}
+          text={lab.ready(x) ? ACTIONS[x.action] : `Nagrane powtórzenia: ${x.samples.length} z ${MIN_SAMPLES}`}
+          icon="motion"
+          onClick={() => setOpen(x.id)}
+        />
+      ))}
+      {lab.list.length < MAX_GESTURES && (
+        <form
+          className="row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const made = lab.create(name);
+            setName('');
+            if (made) setOpen(made.id);
+          }}
+        >
+          <input
+            type="text"
+            id="gest-new"
+            maxLength={24}
+            placeholder="Nazwa, np. Zygzak"
+            aria-label="Nazwa nowego gestu"
+            value={name}
+            onChange={(e) => setName(e.currentTarget.value)}
+          />
+          <button type="submit" className="btn on">
+            Dodaj
+          </button>
+        </form>
+      )}
+      {lab.list.some((x) => lab.ready(x)) && (
+        <section className="sec">
+          <header>
+            <Head>Wypróbuj</Head>
+            <Button className={lab.testing ? 'on' : ''} pressed={lab.testing} onClick={() => lab.test(!lab.testing)}>
+              {lab.testing ? 'Zakończ próbę' : 'Próba'}
+            </Button>
+          </header>
+          {lab.testing && (
+            <>
+              <p role="status">
+                {!last
+                  ? 'Wykonaj gest. Akcje są teraz wyłączone.'
+                  : last.ok
+                    ? `Rozpoznano: ${last.name}, podobieństwo ${last.score}%`
+                    : last.name
+                      ? `Nie rozpoznano. Najbliżej: ${last.name}, ${last.score}%`
+                      : 'Nie rozpoznano'}
+              </p>
+              {lab.seen && <TraceView list={[lab.seen]} />}
+            </>
+          )}
+        </section>
+      )}
+    </>
+  );
+}
+
 // --- przypisania ---
-function Mapping() {
+export function MapTab() {
   const app = useApp();
   const m = app.core.motion;
   const c = m.config.hands[app.hand];
@@ -656,7 +1139,7 @@ function Mapping() {
             groups={[{ items: targets }]}
             onPick={(v) => route(i, { dst: v as Target })}
           />
-          <IconButton icon="close" label={'Usuń przypisanie ' + TARGETS[r.dst]} onClick={() => route(i, null)} />
+          <IconButton icon="trash" label={'Usuń przypisanie ' + TARGETS[r.dst]} onClick={() => route(i, null)} />
           <input
             type="range"
             aria-label={'Siła: ' + TARGETS[r.dst]}
@@ -710,7 +1193,7 @@ function Mapping() {
 }
 
 // --- diagnostyka ---
-function Diagnostics() {
+export function Diagnostics() {
   const app = useApp();
   const m = app.core.motion;
   const d = m.devices.bySide(app.hand);
@@ -845,27 +1328,5 @@ export function MotionCursors() {
         <i key={s.id} hidden />
       ))}
     </div>
-  );
-}
-/** Mała ikona w dolnym pasku: wejście do panelu i stan obu kontrolerów. */
-export function MotionKey() {
-  const app = useApp();
-  const m = app.core.motion;
-  const busy = m.devices.list.some((d) => d.status === 'connecting' || d.status === 'starting' || d.status === 'wait');
-  return (
-    <button
-      type="button"
-      id="motion"
-      className={(app.open && app.tab === 'motion' ? 'sel' : '') + (busy ? ' busy' : '')}
-      aria-label={'Kontrolery ruchu, połączone: ' + m.engine.hands.filter((h) => h.live).length}
-      onClick={() => (app.open && app.tab === 'motion' ? app.close() : app.show('motion'))}
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M7 7l10 10-5 4.5V2.5L17 7 7 17" />
-      </svg>
-      {m.engine.hands.map((h) => (
-        <i key={h.side} style={h.live ? { background: m.config.hands[h.side].color } : undefined} />
-      ))}
-    </button>
   );
 }

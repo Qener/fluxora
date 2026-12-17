@@ -162,7 +162,7 @@ export const PARAMS = {
 } satisfies Record<string, ParamSpec>;
 export type ParamId = keyof typeof PARAMS;
 
-export const format = (id: ParamId, v: number) => UNITS[PARAMS[id].unit].f(v);
+export const format = (id: ParamId, v: number) => UNITS[PARAMS[id].unit].f(v).replace('.', ',');
 /** Rozumie „1,5 s”, „300 ms”, „2 kHz”, „-12”, „35%”. Zwraca null, gdy to nie liczba. */
 export function parse(id: ParamId, text: string): number | null {
   const s = PARAMS[id] as ParamSpec;
@@ -451,8 +451,8 @@ export const FEATURES = {
   quality: 'Jakość grafiki',
   power: 'Moc silnika dźwięku',
   latency: 'Opóźnienie dźwięku',
-  density: 'Zagęszczenie interfejsu',
-  view: 'Tryb zaawansowany',
+  density: 'Wielkość przycisków i tekstu',
+  favorites: 'Ulubione i ostatnie',
   listen: 'Podgląd dźwięku',
   welcomeSound: 'Dźwięk powitalny',
   report: 'Raport techniczny',
@@ -491,6 +491,27 @@ export const FEATURES = {
   makeFilm: 'Tworzenie filmu',
   hide: 'Ukrywanie',
   motion: 'Kontrolery ruchu',
+  'motion.mode': 'Tryby gry kontrolerami',
+  'motion.feel': 'Charakter ruchu',
+  'motion.curve': 'Dokładność przy środku',
+  'motion.accel': 'Zasięg szybkiego ruchu',
+  'motion.limit': 'Ograniczenie skoków',
+  'motion.predict': 'Wyprzedzanie ruchu',
+  'motion.quant': 'Trafianie w nuty',
+  'motion.key': 'Tonacja i zakres ręki',
+  'motion.glide': 'Przejście między nutami',
+  'motion.chord': 'Akordy z kontrolera',
+  'motion.lab': 'Własne gesty',
+  'motion.when': 'Kiedy działa gest',
+  'motion.match': 'Tolerancja gestu',
+  zones: 'Strefy na ekranie',
+  'zones.kind': 'Zadanie strefy',
+  'zones.show': 'Granice stref',
+  'zones.who': 'Kogo dotyczą strefy',
+  'loop.bars': 'Długość pętli',
+  'loop.q': 'Wyrównanie nut',
+  'loop.count': 'Odliczanie',
+  'loop.save': 'Zapis pętli',
   'motion.sim': 'Symulator kontrolerów',
   'motion.sound': 'Brzmienie kontrolera',
   'motion.act': 'Aktywacja dźwięku',

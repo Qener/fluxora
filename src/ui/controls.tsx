@@ -3,7 +3,7 @@ import type { HelpId } from '../help/content.ts';
 import type { Topic } from '../help/system.ts';
 import { clamp } from '../engine/util.ts';
 import { useApp } from './context.ts';
-import { Icon } from './Icon.tsx';
+import { Icon, type IconName } from './Icon.tsx';
 import {
   type ChoiceId,
   CHOICES,
@@ -55,14 +55,26 @@ export function Slider({ id }: { id: ParamId }) {
       <div className="hd">
         <label htmlFor={htmlId(id)}>{shortLabel(id)}</label>
         <Info topic={id} name={label} />
-        <button
-          type="button"
-          className={'val' + (changed ? ' mod' : '')}
-          aria-label={`${label}: ${format(id, value)}. Wpisz wartość`}
-          onClick={() => app.edit(id)}
-        >
-          {format(id, value)}
-        </button>
+        <span className="vals">
+          <button
+            type="button"
+            className={'val' + (changed ? ' mod' : '')}
+            aria-label={`${label}: ${format(id, value)}. Wpisz wartość`}
+            onClick={() => app.edit(id)}
+          >
+            {format(id, value)}
+          </button>
+          {changed && (
+            <button
+              type="button"
+              className="back1"
+              aria-label={`${label}: przywróć ${format(id, base)}`}
+              onClick={() => app.settings.set(id, base)}
+            >
+              <Icon name="reset" />
+            </button>
+          )}
+        </span>
       </div>
       <input
         type="range"
@@ -237,10 +249,66 @@ export function Fold({ title, children, start = false }: { title: string; childr
         <b>{title}</b>
         <Icon name="down" />
       </button>
-      {on && children}
+      {on && <div className="in">{children}</div>}
     </section>
   );
 }
+/** Sekcja kontrolek z przywracaniem wartości domyślnych. Przycisk pojawia się dopiero po zmianie. */
+export function Section({
+  title,
+  ids,
+  topic,
+  children,
+  before
+}: {
+  title: string;
+  ids: readonly (ParamId | ChoiceId)[];
+  topic?: Topic | HelpId;
+  children?: ReactNode;
+  before?: ReactNode;
+}) {
+  const app = useApp();
+  return (
+    <section className="sec">
+      <header>
+        <Head topic={topic}>{title}</Head>
+        {app.settings.changed(ids) && (
+          <Button className="mini" label={'Przywróć sekcję ' + title} onClick={() => app.settings.resetGroup(ids)}>
+            <Icon name="reset" />
+            Przywróć
+          </Button>
+        )}
+      </header>
+      {before}
+      <Controls ids={ids} />
+      {children}
+    </section>
+  );
+}
+interface ItemProps {
+  name: string;
+  text?: string;
+  on?: boolean;
+  dot?: string;
+  icon?: IconName;
+  onClick: () => void;
+  children?: ReactNode;
+  wrap?: boolean;
+}
+/** Wiersz listy: duży obszar wyboru i przyciski po prawej. */
+export const Item = ({ name, text, on, dot, icon, onClick, children, wrap }: ItemProps) => (
+  <div className={'item' + (on ? ' sel' : '') + (wrap ? ' two' : '')}>
+    <button type="button" className="main" aria-pressed={on} onClick={onClick}>
+      {dot && <i className="orb" style={{ background: dot }} />}
+      {icon && <Icon name={icon} />}
+      <span>
+        <b>{name}</b>
+        {text && <small>{text}</small>}
+      </span>
+    </button>
+    {children}
+  </div>
+);
 interface ButtonProps {
   children?: ReactNode;
   onClick: () => void;

@@ -1,73 +1,65 @@
 import { type JSX, useEffect, useLayoutEffect, useRef } from 'react';
-import { AppContext, useApp } from './context.ts';
-import { type AppController, HOME, type TabId } from './controller.ts';
 import { Deck, Dock, usePanelDrag } from './Dock.tsx';
+import { AppContext, useApp } from './context.ts';
+import type { AppController } from './controller.ts';
+import { Button, Menu, ValueEditor } from './controls.tsx';
+import { FxTab, LayersTab, ModTab, PlayTab, QuickFx, ShapeTab, SourceTab, Wizard } from './Creator.tsx';
 import { accent, orb } from './format.ts';
-import { Icon, IconButton } from './Icon.tsx';
-import { Menu, ValueEditor } from './controls.tsx';
 import { HelpCard, Manual } from './HelpUi.tsx';
-import { LayersTab } from './LayersTab.tsx';
-import { FxTab, LooperTab, PlayTab, RandomTab, SetupTab, SoundTab, VisTab } from './SoundTabs.tsx';
+import { IconButton } from './Icon.tsx';
+import { ThemesTab, VisTab } from './Look.tsx';
+import { LooperTab } from './LooperTab.tsx';
+import {
+  Diagnostics,
+  FeelTab,
+  GesturesTab,
+  MapTab,
+  ModeTab,
+  MotionCursors,
+  PadCard,
+  PadsTab,
+  QuickMotion
+} from './MotionTab.tsx';
+import { NavCenter } from './NavCenter.tsx';
+import { MODULES, tabDef, type TabId, tabsOf } from './nav.ts';
+import { SettingsTab } from './Settings.tsx';
+import { FavsTab, LibraryTab, OwnTab, RandomTab, RecentTab } from './Sounds.tsx';
 import { StageOverlay } from './StageOverlay.tsx';
-import { EasyLook, EasyMore, EasySounds, Wizard } from './Simple.tsx';
-import { MotionCursors, MotionTab } from './MotionTab.tsx';
 import { StudioTab } from './StudioTab.tsx';
+import { fitText } from './textscale.ts';
+import { TopBar } from './TopBar.tsx';
 import { Tutor } from './Tutor.tsx';
 import { WelcomeScreen } from './WelcomeScreen.tsx';
-import { fitText } from './textscale.ts';
+import { ZoneLines, ZonesTab } from './ZonesTab.tsx';
 
-interface Page {
-  id: TabId;
-  name: string;
-  /** Pasek „Przed / Teraz” i podgląd. */
-  listen: boolean;
-  /** Pierwsza zakładka jest zawsze, pozostałe tylko w trybie zaawansowanym. */
-  tabs: [TabId, string, () => JSX.Element][];
-}
-const PAGES: Page[] = [
-  {
-    id: 'library',
-    name: 'Brzmienia',
-    listen: true,
-    tabs: [
-      ['library', 'Wybierz', EasySounds],
-      ['random', 'Losuj', RandomTab]
-    ]
-  },
-  {
-    id: 'easy',
-    name: 'Stwórz',
-    listen: true,
-    tabs: [
-      ['easy', 'Kreator', Wizard],
-      ['layers', 'Warstwy', LayersTab],
-      ['sound', 'Synteza', SoundTab],
-      ['fx', 'Efekty', FxTab],
-      ['play', 'Gra', PlayTab]
-    ]
-  },
-  {
-    id: 'look',
-    name: 'Obraz',
-    listen: true,
-    tabs: [
-      ['look', 'Motywy', EasyLook],
-      ['vis', 'Szczegóły', VisTab]
-    ]
-  },
-  {
-    id: 'more',
-    name: 'Więcej',
-    listen: false,
-    tabs: [
-      ['more', 'Menu', EasyMore],
-      ['studio', 'Nagrania', StudioTab],
-      ['looper', 'Looper', LooperTab],
-      ['motion', 'Motion', MotionTab],
-      ['setup', 'System', SetupTab]
-    ]
-  }
-];
+const VIEWS: Record<TabId, () => JSX.Element> = {
+  library: LibraryTab,
+  favs: FavsTab,
+  recent: RecentTab,
+  own: OwnTab,
+  random: RandomTab,
+  easy: Wizard,
+  source: SourceTab,
+  layers: LayersTab,
+  shape: ShapeTab,
+  mod: ModTab,
+  fx: FxTab,
+  play: PlayTab,
+  pads: PadsTab,
+  mode: ModeTab,
+  feel: FeelTab,
+  map: MapTab,
+  gestures: GesturesTab,
+  zones: ZonesTab,
+  diag: Diagnostics,
+  look: ThemesTab,
+  vis: VisTab,
+  studio: StudioTab,
+  looper: LooperTab,
+  setup: SettingsTab,
+  qfx: QuickFx,
+  qmotion: QuickMotion
+};
 
 export function App({ app }: { app: AppController }) {
   return (
@@ -87,7 +79,7 @@ function Shell() {
   }, []);
   useLayoutEffect(() => {
     const root = document.documentElement.style;
-    root.setProperty('--a', accent(vis.pal));
+    root.setProperty('--tone', accent(vis.pal));
     root.setProperty('--orb', orb(vis.pal));
     root.setProperty('--bg', vis.bg);
   }, [vis.pal.join(), vis.bg]);
@@ -96,93 +88,125 @@ function Shell() {
     document.documentElement.style.setProperty('--ph', panel * 100 + '%');
   }, [density, panel]);
   useLayoutEffect(() => {
+    const { mode, player } = app.studio;
     const c = document.body.classList;
     c.toggle('intro', !app.started);
     c.toggle('open', app.open);
+    c.toggle('full', app.open && app.full);
     c.toggle('clean', app.clean);
     c.toggle('relax', app.relax);
     c.toggle('looping', app.looping);
-    c.toggle('simple', app.state.ui === 'simple');
+    c.toggle('decked', mode !== 'idle' || (player.state !== 'stop' && !!player.s));
     document.body.dataset.tutor = app.tutor === null || app.tutorDone ? '' : String(app.tutor);
     document.querySelector('#stage')?.classList.toggle('flat', !visual);
   });
   return (
     <>
       <StageOverlay />
+      <ZoneLines />
       <MotionCursors />
       <div id="breath" aria-hidden="true" />
+      <TopBar />
       <Dock />
-      {app.clean && <button id="back" type="button" aria-label="Pokaż interfejs" onClick={() => app.setClean(false)} />}
+      {app.clean && <IconBack />}
       <Deck />
-      <div id="toast" role="status" className={app.toastText ? 'on' : ''}>
-        {app.toastText}
-      </div>
       <Panel />
+      <NavCenter />
       <Tutor />
+      <PadCard />
       <Manual />
       <Menu />
       <ValueEditor />
       <HelpCard />
+      <div id="toast" role="status" className={app.toastText ? 'on' : ''}>
+        {app.toastText}
+      </div>
       <WelcomeScreen />
     </>
   );
 }
+function IconBack() {
+  const app = useApp();
+  return (
+    <button id="back" type="button" aria-label="Pokaż przyciski" onClick={() => app.setClean(false)}>
+      <svg
+        viewBox="0 0 24 24"
+        width="26"
+        height="26"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        aria-hidden="true"
+      >
+        <path d="M20 10h-6V4M14 10l6-6M4 14h6v6M10 14l-6 6" />
+      </svg>
+    </button>
+  );
+}
 
-/** Cofanie, porównanie „Przed / Teraz” i wyłącznik podglądu. Mieści się w jednym rzędzie z nazwą brzmienia. */
+/** Odsłuch: brzmienie sprzed ostatniej zmiany i bieżące, oraz podgląd po każdej zmianie. */
 function Listen() {
   const app = useApp();
   const { help, settings, state } = app;
   const busy = !app.canHear;
   return (
-    <>
-      <span className="duo">
-        <button
-          type="button"
-          className={help.playing === 'Przed' ? 'on' : help.loading === 'Przed' ? 'wait' : ''}
-          disabled={!app.before || busy}
-          aria-label="Zagraj brzmienie sprzed zmiany"
-          onClick={() => app.hearBefore()}
-        >
-          Przed
-        </button>
-        <button type="button" disabled={busy} aria-label="Zagraj bieżące brzmienie" onClick={() => app.hear()}>
-          Teraz
-        </button>
-      </span>
-      <button
-        type="button"
+    <div id="listen" role="group" aria-label="Odsłuch">
+      <b>{app.soundName()}</b>
+      <Button
+        className={help.playing === 'Przed' ? 'on' : help.loading === 'Przed' ? 'wait' : ''}
+        disabled={!app.before || busy}
+        label="Zagraj brzmienie sprzed zmiany"
+        onClick={() => app.hearBefore()}
+      >
+        Przed
+      </Button>
+      <Button disabled={busy} label="Zagraj bieżące brzmienie" onClick={() => app.hear()}>
+        Teraz
+      </Button>
+      <IconButton
+        icon={state.preview ? 'ear' : 'mute'}
         className={'del' + (state.preview ? ' lit' : '')}
-        role="switch"
-        aria-checked={state.preview}
-        aria-label="Podgląd po każdej zmianie"
+        label={state.preview ? 'Wyłącz podgląd po każdej zmianie' : 'Włącz podgląd po każdej zmianie'}
         onClick={() => {
           settings.set('preview', !state.preview);
           app.toast(state.preview ? 'Każda zmiana od razu gra' : 'Zmiany są ciche');
           if (state.preview) app.hear();
           else app.audition.stop();
         }}
-      >
-        <Icon name={state.preview ? 'ear' : 'mute'} />
-      </button>
-    </>
+      />
+    </div>
   );
 }
 
 function Panel() {
   const app = useApp();
   const body = useRef<HTMLDivElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
   const drag = usePanelDrag();
+  const { tab, full } = app;
   useEffect(() => {
     if (body.current) body.current.scrollTop = 0;
-  }, [app.tab, app.mood, app.view, app.step, app.family]);
-  const page = PAGES.find((p) => p.id === HOME[app.tab])!;
-  const pro = app.state.ui === 'pro';
-  const [, name, Tab] = page.tabs.find(([id]) => id === app.tab) ?? page.tabs[0];
-  const sub = !pro && app.tab !== page.id;
+  }, [tab, app.mood, app.view, app.step, app.family]);
+  useEffect(() => {
+    tabs.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [tab, full]);
+  const def = tabDef(tab);
+  const list = tabsOf(def.module);
+  const View = VIEWS[tab];
+  const inSession = tab === 'studio' && app.view !== null;
   return (
-    <aside id="panel" aria-label="Menu" inert={!app.open}>
-      <div id="head" {...drag}>
-        {page.listen && (
+    <aside id="panel" className={full ? 'full' : 'sheet'} aria-label={MODULES[def.module].name} inert={!app.open}>
+      {!full && <button id="grip" type="button" aria-label="Schowaj panel" {...drag} />}
+      <div id="head">
+        {full && (
+          <IconButton
+            icon="back"
+            label={inSession ? 'Wszystkie nagrania' : 'Wróć do grania'}
+            onClick={() => (inSession ? app.openSession(null) : app.close())}
+          />
+        )}
+        <h1>{full ? MODULES[def.module].name : def.name}</h1>
+        {def.listen && (
           <>
             <IconButton
               icon="undo"
@@ -190,32 +214,48 @@ function Panel() {
               disabled={!app.settings.canUndo}
               onClick={() => app.settings.undo()}
             />
-            <IconButton
-              icon="redo"
-              label="Ponów zmianę"
-              disabled={!app.settings.canRedo}
-              onClick={() => app.settings.redo()}
-            />
+            {full && (
+              <IconButton
+                icon="redo"
+                label="Ponów zmianę"
+                disabled={!app.settings.canRedo}
+                onClick={() => app.settings.redo()}
+              />
+            )}
           </>
         )}
-        {sub && <IconButton icon="back" label="Wróć" onClick={() => app.show(page.id)} />}
-        <h1 className={page.listen ? 'sr' : ''}>{sub ? name : page.name}</h1>
-        <small>{page.listen ? app.soundName() : ''}</small>
-        {page.listen && <Listen />}
-        <IconButton icon="help" label="Pomoc" onClick={() => app.help.showManual(true)} />
+        {full ? (
+          <IconButton
+            icon="help"
+            label="Pomoc do tej strony"
+            onClick={() => (def.help ? app.info(def.help) : app.help.showManual(true))}
+          />
+        ) : (
+          <>
+            <IconButton icon="grow" label="Otwórz na pełnym ekranie" onClick={() => app.expand()} />
+            <IconButton icon="close" label="Schowaj panel" onClick={() => app.close()} />
+          </>
+        )}
       </div>
-      {pro && (
-        <div id="tabs" role="tablist">
-          {page.tabs.map(([id, n]) => (
-            <button key={id} type="button" role="tab" aria-selected={id === app.tab} onClick={() => app.show(id)}>
-              {n}
+      {list.length > 1 && !def.quick && (
+        <div id="tabs" role="tablist" ref={tabs}>
+          {list.map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={id === tab}
+              onClick={() => app.show(id, full ? 'full' : 'sheet')}
+            >
+              {tabDef(id).name}
             </button>
           ))}
         </div>
       )}
       <div id="body" ref={body}>
-        {app.open && <Tab />}
+        {app.open && <View />}
       </div>
+      {def.listen && <Listen />}
     </aside>
   );
 }

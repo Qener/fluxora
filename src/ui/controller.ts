@@ -8,8 +8,20 @@ import { allGroups, MOODS } from '../engine/library/moods.ts';
 import { INSTRUMENTS, Library, MASTERS, MODES, RACKS, THEMES } from '../engine/library/index.ts';
 import { BASE_PATCH } from '../engine/sound.ts';
 import { LocalStorageAdapter, SettingsManager } from '../engine/settings.ts';
-import type { ExportFile, Instrument, SoundSet, ModSlot, Power, QualitySetting, Session } from '../engine/types.ts';
+import type {
+  ExportFile,
+  Instrument,
+  KeyValueStorage,
+  SoundSet,
+  ModSlot,
+  Power,
+  QualitySetting,
+  Session
+} from '../engine/types.ts';
+import type { LoopOptions } from '../engine/looper.ts';
 import type { MenuState } from './controls.tsx';
+import { FULL, tabDef, type TabId } from './nav.ts';
+import { Shelf } from './shelf.ts';
 import { HelpSystem, type Topic } from '../help/system.ts';
 import type { HelpId } from '../help/content.ts';
 import { clamp, Emitter, pick } from '../engine/util.ts';
@@ -32,41 +44,8 @@ import {
 
 // Sterownik aplikacji: łączy silnik z interfejsem React. Komponenty tylko rysują jego stan i wołają metody.
 
-export type TabId =
-  | 'library'
-  | 'random'
-  | 'easy'
-  | 'layers'
-  | 'sound'
-  | 'fx'
-  | 'play'
-  | 'look'
-  | 'vis'
-  | 'more'
-  | 'studio'
-  | 'looper'
-  | 'motion'
-  | 'setup';
-
-/** Strona prostego widoku, na której jest odpowiednik danej zakładki. */
-const EASY: Record<TabId, TabId> = {
-  library: 'library',
-  random: 'library',
-  easy: 'easy',
-  layers: 'easy',
-  sound: 'easy',
-  fx: 'easy',
-  play: 'easy',
-  look: 'look',
-  vis: 'look',
-  more: 'more',
-  studio: 'studio',
-  looper: 'more',
-  motion: 'motion',
-  setup: 'more'
-};
-/** Strona główna (przycisk na dole), do której należy zakładka. */
-export const HOME: Record<TabId, TabId> = { ...EASY, studio: 'more', motion: 'more' };
+/** Strony, które mają sens nad instrumentem: zmieniają dźwięk i od razu go słychać. */
+const SHEET = new Set<TabId>(['library', 'qfx', 'qmotion', 'looper']);
 
 export class AppController extends Emitter<{ change: void; frame: void }> {
   readonly lib: Library;
@@ -76,6 +55,9 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
   readonly gestures: GestureEngine;
   readonly help: HelpSystem;
   readonly audition: Audition;
+  /** Ulubione i ostatnio używane brzmienia. */
+  readonly shelf: Shelf;
+  private readonly storage: KeyValueStorage;
   readonly welcome = new WelcomeSound(welcomeFocus);
   /** Brzmienie sprzed ostatniej zmiany, do porównania „Przed”. */
   before: SoundSet | null = null;
@@ -86,10 +68,16 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
 
   started = false;
   open = false;
+  /** Panel na cały ekran zamiast nad instrumentem. */
+  full = false;
+  /** Centrum nawigacji. */
+  nav = false;
   clean = false;
   relax = false;
   tab: TabId = 'library';
   mood = MOODS[0].id;
+  /** Co pokazuje biblioteka. */
+  kind: 'all' | 'sets' | 'inst' = 'all';
   /** Krok kreatora i wybrana rodzina instrumentów („Moje” = sample). */
   step = 0;
   family: string | null = null;
@@ -122,15 +110,14 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
   private toastTimer?: ReturnType<typeof setTimeout>;
   /** Kontroler wybrany w panelu Motion. */
   hand: SideId = 'L';
-  /** Trwa nauka kierunku „w prawo”. */
-  teaching = false;
   readonly hasBluetooth: boolean;
   private motionTimer?: ReturnType<typeof setTimeout>;
 
   constructor(canvas: HTMLCanvasElement, stage: HTMLElement) {
     super();
     this.small = Math.min(innerWidth, innerHeight) < 700 || matchMedia('(pointer: coarse)').matches;
-    const storage = new LocalStorageAdapter();
+    const storage = (this.storage = new LocalStorageAdapter());
+    this.shelf = new Shelf(storage);
     this.lib = new Library(storage);
     this.settings = new SettingsManager(storage, this.lib);
     this.visual = new VisualEngine(canvas, this.small);
@@ -179,7 +166,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
         this.audition.stop();
         this.welcome.fade(0.12);
       }
-      this.core.input({ ...g, src: 'live' });
+      this.core.play({ ...g, src: 'live' });
       this.watchTutor(g);
     });
     const changed = () => this.emit('change');
@@ -190,7 +177,12 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     void SAMPLES.open().then(changed);
     this.settings.on('change', (what) => {
       if (this.tutor === 3 && what === 'program') this.passTutor();
-      if (this.tutor === 4 && this.open && HOME[this.tab] === 'easy' && /^(patch|layer|perf|fx|program)/.test(what))
+      if (
+        this.tutor === 4 &&
+        this.open &&
+        tabDef(this.tab).module === 'create' &&
+        /^(patch|layer|perf|fx|program)/.test(what)
+      )
         this.passTutor();
       this.touched(what);
       changed();
@@ -206,6 +198,9 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     });
     motion.on('lost', (name) => this.toast(`Utracono połączenie: ${name}. Łączę ponownie`));
     motion.on('action', ({ action, side }) => this.motionAction(action, side));
+    motion.on('custom', (name) => this.toast(name));
+    this.core.zones.on('change', changed);
+    this.core.zones.on('action', (a) => this.motionAction(a, this.hand));
     motion.on('always', ({ side, on }) =>
       this.toast(`${side === 'L' ? 'Lewy' : 'Prawy'} kontroler: zawsze włączony ${on ? 'WŁ.' : 'WYŁ.'}`)
     );
@@ -262,7 +257,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     this.started = true;
     void this.core.motion.devices.resume();
     if (this.state.welcomeAnim) this.splash();
-    if (!this.state.sound) this.toast('Dźwięk jest wyłączony. Włączysz go w „Więcej”');
+    if (!this.state.sound) this.toast('Dźwięk jest wyłączony. Włączysz go w Ustawieniach');
     if (!this.state.taught) this.startTutor();
     this.emit('change');
   }
@@ -370,13 +365,6 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
   }
 
   // --- nawigacja ---
-  setView(ui: 'simple' | 'pro') {
-    this.state.ui = ui;
-    if (this.tutor !== null) this.endTutor();
-    this.show(this.tab);
-    this.settings.set('ui', ui);
-    this.toast(ui === 'pro' ? 'Na każdej stronie doszły zakładki ze szczegółami' : 'Zostały tylko najważniejsze opcje');
-  }
   openMenu(m: MenuState | null) {
     this.menu = m;
     this.emit('change');
@@ -503,10 +491,14 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     this.locks.clear();
     return this.roll();
   }
-  show(tab: TabId) {
-    this.tab = this.state.ui === 'simple' ? EASY[tab] : tab;
+  /** Otwiera stronę. `size`: nad instrumentem albo na cały ekran; bez niego panel zostaje, jaki jest. */
+  show(tab: TabId, size?: 'sheet' | 'full') {
+    const quick = tabDef(tab).quick;
+    this.tab = tab;
+    this.full = quick ? false : size ? size === 'full' : this.open ? this.full : !SHEET.has(tab);
     this.open = true;
-    if (this.state.panel < 0.38) this.resizePanel(0.56, true);
+    this.nav = false;
+    if (this.clean) this.setClean(false);
     this.emit('change');
   }
   close() {
@@ -514,16 +506,28 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     this.audition.stop();
     this.emit('change');
   }
+  /** Klawisz dolnego paska: otwiera szybki panel, a drugie dotknięcie go chowa. */
   toggle(tab: TabId) {
-    if (this.open && HOME[this.tab] === tab) this.close();
-    else this.show(tab);
+    if (this.open && !this.full && tabDef(this.tab).module === tabDef(tab).module) this.close();
+    else this.show(tab, 'sheet');
+  }
+  /** Szybki panel na cały ekran. */
+  expand() {
+    this.show(FULL[this.tab] ?? this.tab, 'full');
+  }
+  setNav(on: boolean) {
+    this.nav = on;
+    if (on && !this.full) this.open = false;
+    this.emit('change');
   }
   openSession(s: Session | null) {
     this.view = s;
+    if (s && this.open) this.full = true;
     this.emit('change');
   }
   setClean(on: boolean) {
     this.clean = on;
+    this.nav = false;
     if (on) this.open = false;
     else this.relax = false;
     this.emit('change');
@@ -534,9 +538,10 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     else if (this.help.manual) this.help.showManual(false);
     else if (this.menu) this.openMenu(null);
     else if (this.editing) this.edit(null);
+    else if (this.pad) this.openPad(null);
+    else if (this.nav) this.setNav(false);
     else if (this.clean) this.setClean(false);
     else if (this.open && this.tab === 'studio' && this.view) this.openSession(null);
-    else if (this.open && this.tab === 'studio' && this.state.ui === 'simple') this.show('more');
     else if (this.open) this.close();
     else return false;
     return true;
@@ -545,7 +550,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
   // --- brzmienie ---
   /** Wysokość panelu jako część ekranu. */
   resizePanel(f: number, keep = false) {
-    this.state.panel = clamp(f, 0.38, 0.86);
+    this.state.panel = clamp(f, 0.36, 0.86);
     document.documentElement.style.setProperty('--ph', this.state.panel * 100 + '%');
     if (keep) this.settings.set('panel', this.state.panel);
   }
@@ -602,6 +607,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
       l !== 'armed' &&
       l !== 'rec' &&
       l !== 'over' &&
+      l !== 'count' &&
       !this.fingers.size
     );
   }
@@ -619,7 +625,9 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
   }
   loadSet(id: string) {
     const set = this.lib.load(id, this.state);
-    if (set) this.settings.apply(set, true, true);
+    if (!set) return;
+    this.settings.apply(set, true, true);
+    this.shelf.used('s:' + id);
   }
   saveSet(name: string) {
     const p = this.lib.save(name.trim() || 'Mój zestaw', this.settings.snapshot());
@@ -627,10 +635,12 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     this.state.dirty = false;
     this.settings.set('presetId', p.id);
     this.state.dirty = false;
+    this.shelf.used('s:' + p.id);
     this.toast(p.kept ? `Zapisano „${p.name}”` : 'Pamięć jest zablokowana: zestaw zniknie po zamknięciu');
   }
   removeSet(id: string) {
     this.lib.remove(id);
+    this.shelf.forget('s:' + id);
     if (this.state.presetId === id) this.settings.set('presetId', null);
     this.emit('change');
   }
@@ -647,6 +657,25 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
         this.settings.setInstrument(id);
       }
     });
+  }
+  /** Sam instrument zamiast całego brzmienia. */
+  playInst(id: string) {
+    this.settings.solo(id);
+    if (!id.startsWith(PREFIX)) this.shelf.used('i:' + id);
+  }
+  favorite(key: string) {
+    this.shelf.toggle(key);
+    this.emit('change');
+  }
+  setKind(k: AppController['kind']) {
+    this.kind = k;
+    this.emit('change');
+  }
+  /** Z biblioteki prosto do pierwszego kroku kreatora, z otwartymi samplami. */
+  addSampleFlow() {
+    this.step = 0;
+    this.family = 'Moje';
+    this.show('easy', 'full');
   }
   setSlot(i: number, slot: ModSlot | null) {
     const mx = this.state.patch.mx.map((m) => [...m] as ModSlot);
@@ -713,6 +742,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     l.toggle();
     const tip = {
       armed: 'Zagraj: pętla zacznie się nagrywać z pierwszym dotykiem',
+      count: 'Odliczam. Zacznij grać na raz',
       over: 'Dogrywasz kolejną warstwę pętli',
       play: was === 'rec' ? 'Pętla gra. Ten sam przycisk ją wyłącza' : 'Pętla gra',
       empty: 'Anulowano',
@@ -720,17 +750,43 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
       stop: 'Pętla wyłączona. Dotknij, aby włączyć'
     }[l.state];
     if (tip) this.toast(tip);
+    if (this.full && (l.state === 'armed' || l.state === 'count')) this.close();
   }
-  /** Dogranie kolejnej warstwy do pętli. */
-  dubLoop() {
+  /** Dogranie kolejnej warstwy do pętli albo, z numerem, nagranie jej od nowa. */
+  dubLoop(i?: number) {
     this.core.startAudio();
-    this.core.looper.dub();
-    this.toast('Dogrywasz warstwę. Zakończ przyciskiem pętli');
+    const l = this.core.looper;
+    if (!l.dub(i)) {
+      if (l.full) this.toast(`Ten telefon zagra najwyżej ${l.max} warstw naraz`);
+      return;
+    }
+    if (this.full) this.close();
+    this.toast(i === undefined ? 'Dogrywasz warstwę. Zakończ przyciskiem pętli' : 'Nagrywasz tę warstwę od nowa');
+  }
+  loopOptions(o: Partial<LoopOptions>) {
+    const l = this.core.looper;
+    l.setOptions(o);
+    this.storage.set('looper', l.opts);
+  }
+  /** Pętla jako zwykła sesja w Studio: do miksu, eksportu i późniejszego otwarcia. */
+  async saveLoop(times: number) {
+    const n = this.studio.list.filter((s) => s.loop).length + 1;
+    const s = this.core.looper.toSession(times, 'Pętla ' + n);
+    if (!s) return;
+    this.view = await this.studio.add(s);
+    this.show('studio', 'full');
+    this.toast('Pętla jest w Studio, każda warstwa na własnej ścieżce');
+  }
+  openLoop(s: Session) {
+    this.core.startAudio();
+    this.studio.player.stop();
+    if (!this.core.looper.load(s)) return;
+    if (s.bpm !== this.state.bpm) this.settings.set('bpm', s.bpm);
+    this.show('looper', this.full ? 'full' : 'sheet');
   }
   /** Pętla istnieje albo się nagrywa: dolny pasek pokazuje wtedy jej rząd. */
   get looping() {
-    const l = this.core.looper.state;
-    return l !== 'empty' && l !== 'armed';
+    return this.core.looper.state !== 'empty';
   }
   autoplay() {
     this.core.startAudio();
@@ -762,7 +818,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     const s = await this.studio.stop();
     if (!s) return;
     this.view = s;
-    this.show('studio');
+    this.show('studio', 'full');
     if (over) this.toast('Warstwa dodana');
   }
   playPause() {
@@ -840,37 +896,56 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     this.core.startAudio();
     this.core.motion.simulate(on);
   }
-  centerPad() {
-    this.core.motion.engine.center(this.hand);
+  /** Kontroler, którego ustawienia są otwarte w oknie (jego adres). */
+  pad: string | null = null;
+  openPad(address: string | null) {
+    this.pad = address;
+    this.emit('change');
+  }
+  findPads() {
+    this.core.startAudio();
+    const d = this.core.motion.devices;
+    if (d.scanning) d.stopScan();
+    else void d.scan();
+  }
+  calibrate(side: SideId) {
+    this.hand = side;
+    this.core.motion.engine.startCalibration(side);
+    this.show('feel', 'full');
+  }
+  /** Przerwana kalibracja niczego nie zmienia. */
+  cancelCalibration(side: SideId) {
+    const d = this.core.motion.devices.bySide(side);
+    const { orient } = this.core.motion.engine.hand(side);
+    if (d) orient.grip = d.saved.grip ?? 0;
+    this.core.motion.engine.stopCalibration(side);
+  }
+  centerPad(side: SideId) {
+    this.core.motion.engine.center(side);
     this.toast('To jest teraz środek');
   }
-  stillPad() {
-    this.core.motion.engine.still(this.hand);
-    this.toast('Połóż kontroler nieruchomo na sekundę');
-  }
-  /** Czeka, aż użytkownik przechyli kontroler w swoje prawo, i zapamiętuje ten kierunek. */
-  teachRight() {
-    if (this.teaching) return;
-    const side = this.hand;
-    const h = this.core.motion.engine.hand(side);
-    const until = performance.now() + 7000;
-    let held = 0;
-    this.teaching = true;
-    this.toast('Przechyl kontroler w prawo i chwilę przytrzymaj');
-    const step = () => {
-      const { tiltX, tiltY } = h.orient.pose;
-      held = Math.hypot(tiltX, tiltY) > 18 ? held + 1 : 0;
-      const done = held >= 8 && this.core.motion.learnRight(side);
-      if (!done && h.live && performance.now() < until) return void setTimeout(step, 50);
-      this.teaching = false;
-      this.toast(done ? 'Zapamiętane. Wróć do środka i graj' : 'Nie widzę przechylenia. Spróbuj jeszcze raz');
-    };
-    step();
-  }
   private motionAction(a: Action, side: SideId) {
+    const l = this.core.looper;
     if (a === 'record') void this.record();
     else if (a === 'loop') this.loop();
-    else if (a === 'next' || a === 'prev') {
+    else if (a === 'dub') {
+      if (l.state === 'over') this.loop();
+      else this.dubLoop();
+    } else if (a === 'undo') {
+      if (!l.layers.length) return;
+      l.undo();
+      this.toast('Cofnięto warstwę pętli');
+    } else if (a === 'theme') {
+      const i = THEMES.findIndex((t) => t.id === this.state.theme);
+      const t = THEMES[(i + 1) % THEMES.length];
+      this.settings.setTheme(t.id);
+      this.toast(t.name);
+    } else if (a === 'rack') {
+      const i = RACKS.findIndex((r) => r.id === this.state.rack);
+      const r = RACKS[(i + 1) % RACKS.length];
+      this.settings.setRack(r.id);
+      this.toast(r.name);
+    } else if (a === 'next' || a === 'prev') {
       const ids = MASTERS.map((m) => m.id);
       const i = ids.indexOf(this.state.presetId ?? '');
       const id = ids[(i + (a === 'next' ? 1 : ids.length - 1) + (i < 0 && a === 'prev' ? 1 : 0)) % ids.length];

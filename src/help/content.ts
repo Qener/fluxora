@@ -1271,12 +1271,6 @@ export const HELP: HelpBase = {
     'Wybierz Stabilne, jeśli słychać przerwy.',
     'Zmiana działa po ponownym uruchomieniu. Słuchawki Bluetooth zawsze dodają opóźnienie.'
   ),
-  view: c(
-    'Dokłada do każdej strony menu zakładki ze szczegółami.',
-    'Nie zmienia dźwięku. Podstawowe strony wyglądają tak samo.',
-    'Włącz, gdy kreator to za mało: znajdziesz warstwy, syntezę, efekty i looper.',
-    'Przełącznik jest na stronie Więcej.'
-  ),
   wizard: c(
     'Buduje brzmienie po kolei: instrument lub sampel, barwa, efekty, sposób gry, obraz i zapis.',
     'Każde dotknięcie od razu gra podgląd i zmienia tylko swój krok.',
@@ -1362,17 +1356,23 @@ export const HELP: HelpBase = {
     'To parametr R z obwiedni ADSR. Reverb dodatkowo wydłuża ogon.'
   ),
   density: c(
-    'Wielkość kontrolek: Compact, Standard lub Large.',
-    'Compact pokazuje najwięcej parametrów naraz. Obszar reagujący na dotyk jest większy niż widoczny przycisk.',
-    'Wybierz Large na tablecie albo gdy trudno trafić w suwak.',
-    'Wysokość menu zmienisz, przeciągając jego nagłówek.'
+    'Wielkość przycisków, suwaków i tekstu.',
+    'Działa niezależnie od powiększenia tekstu w Androidzie. Obszar reagujący na dotyk ma zawsze co najmniej 44 punkty.',
+    'Wybierz Duże, gdy trudno trafić w suwak albo przeczytać opis.',
+    'Wysokość panelu zmienisz, przeciągając kreskę na jego górze.'
+  ),
+  favorites: c(
+    'Ulubione i ostatnio używane brzmienia.',
+    'Serce zapamiętuje zestaw albo instrument. „Ostatnie” zapisuje się samo i trzyma 20 pozycji.',
+    'Oznacz kilka brzmień przed występem, a potem zmieniaj je jednym dotknięciem.',
+    'Usunięcie z ulubionych nie usuwa brzmienia.'
   ),
   // --- biblioteka ---
   masters: c(
     'Gotowe komplety: instrumenty, tryb gry, efekty i obraz.',
     'Jedno dotknięcie zmienia wszystko naraz.',
     'Zacznij od zestawu, a potem podmień sam instrument lub efekty.',
-    'Zmienia też obraz, chyba że wybierzesz własny na stronie Obraz. Zapisane przez Ciebie zestawy są na górze listy.'
+    'Zmienia też obraz, chyba że wybierzesz własny w Wizualizacjach. Zestawy zapisane przez Ciebie są w zakładce Moje.'
   ),
   instruments: c(
     'Źródła dźwięku podzielone na kategorie.',
@@ -1384,25 +1384,25 @@ export const HELP: HelpBase = {
     'Sposób, w jaki gesty sterują dźwiękiem.',
     'Zmienia przyciąganie do skali, oś Y, dynamikę, pulsy i ślizgi. Nie zmienia instrumentu ani obrazu.',
     'Ta sama harfa w trybie Glissando i Theremin zachowuje się zupełnie inaczej.',
-    'Szczegóły ustawisz w Stwórz → Gra.'
+    'Szczegóły ustawisz w Kreator → Gra i skala.'
   ),
   racks: c(
     'Gotowe ustawienia toru efektów.',
     'Zmieniają przestrzeń i kolor wszystkich warstw. Nie zmieniają instrumentu ani obrazu.',
     'Zacznij od Sucho, aby usłyszeć sam instrument.',
-    'Szczegóły ustawisz w Stwórz → Efekty.'
+    'Szczegóły ustawisz w Kreator → Efekty.'
   ),
   themes: c(
     'Wygląd wizualizacji.',
     'Zmienia kolory i zachowanie płynu. Nie zmienia dźwięku.',
     'Połącz spokojny pad z motywem Ogień, jeśli masz ochotę.',
-    'Szczegóły ustawisz w Obraz → Szczegóły. Kolor interfejsu pochodzi z palety motywu.'
+    'Szczegóły ustawisz w Wizualizacje → Płyn i kolory.'
   ),
   layers: c(
     'Do czterech instrumentów granych jednym palcem.',
     'Każda warstwa ma własną głośność, panoramę, transpozycję, filtr, obwiednię i strefę.',
     'Bas na dole ekranu, pad wszędzie, dzwon na górze.',
-    'Więcej warstw to większe obciążenie. Stwórz → Synteza edytuje zaznaczoną warstwę.'
+    'Więcej warstw to większe obciążenie. Kreator → Źródło edytuje zaznaczoną warstwę.'
   ),
   matrix: c(
     'Sześć dowolnych połączeń: źródło porusza celem.',
@@ -1437,9 +1437,9 @@ export const HELP: HelpBase = {
   // --- granie ---
   looper: c(
     'Powtarza zagrane gesty w kółko, warstwa po warstwie.',
-    'Każda warstwa pamięta swoje brzmienie i rysuje swój obraz.',
+    'Każda warstwa ma własne brzmienie, głośność, panoramę, wyciszenie i solo.',
     'Naciśnij „Pętla”, zagraj i zamknij. Potem ten sam przycisk wyłącza i włącza pętlę, a „Dograj” dodaje warstwę.',
-    'Długość zaokrągla się do pełnych taktów. W nagraniu każda warstwa staje się osobną ścieżką.'
+    'Długość zaokrągla się do pełnych taktów. Liczba warstw zależy od mocy telefonu: od 3 do 8.'
   ),
   auto: c(
     'Aplikacja gra sama w wybranej skali.',
@@ -1451,13 +1451,13 @@ export const HELP: HelpBase = {
     'Wolna, samogrająca muzyka z kręgiem prowadzącym oddech.',
     'Wybiera spokojny zestaw, ustawia 60 BPM i chowa interfejs.',
     'Wdychaj, gdy krąg rośnie. Cykl trwa dziesięć sekund.',
-    'Aby wyjść, dotknij kropki w rogu. Poprzednie brzmienie przywróci cofanie.'
+    'Aby wyjść, dotknij przycisku w prawym górnym rogu. Poprzednie brzmienie przywróci cofanie.'
   ),
   hide: c(
     'Chowa wszystkie przyciski.',
     'Zostaje obraz i gra.',
     'Przydaje się do występu.',
-    'Interfejs wraca po dotknięciu małej kropki w prawym dolnym rogu.'
+    'Przyciski wracają po dotknięciu ikony w prawym górnym rogu albo gestem wstecz.'
   ),
   // --- studio ---
   record: c(
@@ -1491,7 +1491,7 @@ export const HELP: HelpBase = {
     'Nagrane przywraca pierwotne brzmienie. Tryb gry pozostaje z nagrania.'
   ),
   trackMix: c(
-    'Wycisz, Solo i suwak poziomu dla każdej ścieżki.',
+    'M wycisza ścieżkę, S zostawia tylko ją. Suwaki ustawiają głośność i panoramę.',
     'Ustala proporcje miksu i zawartość eksportu.',
     'Solo pozwala sprawdzić jedną partię.',
     'Wyciszone ścieżki nie trafiają do WAV, ale trafiają do Osobnych ścieżek.'
@@ -1543,7 +1543,7 @@ export const HELP: HelpBase = {
     'Instrument lub zestaw, którym gra ten kontroler.',
     '„Bieżące brzmienie” gra tym samym co palec i idzie za każdą zmianą suwaka.',
     'Lewa ręka: bas. Prawa ręka: lead.',
-    'Skala i tonacja są wspólne dla całej aplikacji.'
+    'Tonację i zakres ustawisz osobno dla każdej ręki w dziale Nuty.'
   ),
   'motion.act': c(
     'Co włącza dźwięk kontrolera.',
@@ -1586,15 +1586,141 @@ export const HELP: HelpBase = {
   ),
   'motion.profile': c(
     'Twoje zapisane ustawienia obu kontrolerów.',
-    'Profil pamięta tryb, brzmienia, przypisania i czułość.',
+    'Profil pamięta tryb, brzmienia, nuty, przypisania i charakter ruchu.',
     'Zapisz osobny profil do spokojnego grania i do bębnów.',
     '„Przywróć” wraca do ustawień wybranego trybu.'
   ),
   'motion.center': c(
-    'Trzy kroki, dzięki którym punkt słucha dłoni.',
-    '„Środek” przyjmuje bieżące ułożenie za środek ekranu. „Wskaż prawo” uczy aplikację kierunku, bo kontroler jest okrągły. „Spoczynek” mierzy błąd żyroskopu, gdy kontroler leży nieruchomo.',
-    'Chwyć kontroler wygodnie, dotknij „Środek”, potem „Wskaż prawo” i przechyl go w prawo.',
+    'Cztery krótkie kroki, dzięki którym punkt słucha dłoni.',
+    'Aplikacja mierzy czujnik w spoczynku, zapamiętuje pozycję gry i kierunek w prawo, bo kontroler jest okrągły, a na końcu sprawdza, jak daleko sięga ręka.',
+    'Zrób ją raz dla każdego kontrolera. Potem zwykle wystarczy „Ustaw środek”.',
     'Środek ustawisz też gestem, jeśli go przypiszesz.'
+  ),
+  'motion.mode': c(
+    'Gotowy sposób grania kontrolerami.',
+    'Ustawia, co robi każda ręka. Kalibracja, głośność i kolory zostają.',
+    'Zacznij od Air Cursor. Air Chords gra całe akordy, a Motion FX steruje efektami, gdy grasz palcem.',
+    'Każdy tryb możesz potem zmienić po swojemu i zapisać jako profil.'
+  ),
+  'motion.feel': c(
+    'Jak punkt odpowiada na ruch ręki.',
+    'Profil ustawia naraz czułość, dokładność przy środku, zasięg szybkiego ruchu i wygładzanie. Każda ręka może mieć inny.',
+    'Precyzyjny do melodii, Dynamiczny do efektów i perkusji.',
+    'Ruszenie dowolnego suwaka zamienia profil na Własny.'
+  ),
+  'motion.curve': c(
+    'Zwalnia punkt blisko środka.',
+    'Mały ruch jest dokładniejszy, a pełne przechylenie nadal dochodzi do brzegu.',
+    'Zwiększ, gdy trudno trafić w sąsiednie nuty.',
+    'Przy 0% punkt porusza się wszędzie tak samo.'
+  ),
+  'motion.accel': c(
+    'Dodatkowy zasięg przy szybkim ruchu.',
+    'Szybki wymach przesuwa punkt dalej niż wolny o ten sam kąt. Na środku dodatek znika, więc punkt nie ucieka.',
+    'Włącz do szerokich skoków, wyłącz do spokojnych melodii.',
+    'Działa razem z czułością.'
+  ),
+  'motion.limit': c(
+    'Największa szybkość punktu na ekranie.',
+    'Szarpnięcie ręki nie przerzuca punktu przez pół ekranu.',
+    'Ustaw 2–3 ekrany na sekundę, jeśli dźwięk skacze przy uderzeniach.',
+    'Niska wartość opóźnia szybkie ruchy.'
+  ),
+  'motion.predict': c(
+    'Przesuwa punkt tam, gdzie ręka będzie za chwilę.',
+    'Zmniejsza odczuwane opóźnienie, ale przy nagłym zatrzymaniu punkt lekko mija cel.',
+    'Spróbuj 10–20 ms w szybkich, płynnych ruchach.',
+    'Na początku wyłączone, bo sam kontroler reaguje szybko, a wygładzanie maleje z prędkością.'
+  ),
+  'motion.quant': c(
+    'Jak punkt trafia w nuty.',
+    '„Płynnie” ślizga się przez wszystkie wysokości. „Półtony” i „Nuty skali” zawsze trafiają w dźwięk.',
+    'Nuty skali do melodii, płynnie do theremina.',
+    'Dotyczy tylko tej ręki. Palec gra według ustawień brzmienia.'
+  ),
+  'motion.key': c(
+    'Własna tonacja, skala i zakres tej ręki.',
+    'Bez zmian ręka gra tak, jak całe brzmienie.',
+    'Lewa ręka: najniższa oktawa 2, jedna oktawa zakresu. Prawa: oktawa 4.',
+    'Różne tonacje w obu rękach mogą brzmieć fałszywie.'
+  ),
+  'motion.glide': c(
+    'Czas przejścia z jednej nuty na drugą.',
+    'Krótki daje wyraźne kroki, długi łączy nuty ślizgiem.',
+    '40–80 ms brzmi jak smyczek.',
+    'Najlepiej słychać to przy „Nuty skali”.'
+  ),
+  'motion.chord': c(
+    'Dokłada do każdej nuty akord w tej samej skali.',
+    '„Obrotem dłoni” sprawdza skręt dłoni w chwili naciśnięcia: w lewo zawieszony, na wprost trójdźwięk, w prawo septymowy.',
+    'Przesuń punkt na stopień skali i naciśnij przycisk.',
+    'Akord to kilka nut naraz, więc mocniej obciąża telefon.'
+  ),
+  'motion.lab': c(
+    'Własne gesty, których uczysz aplikację.',
+    'Nagraj ten sam ruch co najmniej trzy razy. Aplikacja porównuje jego kształt, więc możesz go potem zrobić wolniej, szybciej, szerzej lub węziej.',
+    'Narysuj w powietrzu zygzak i przypisz mu „Pętla: dograj warstwę”.',
+    'Między gestami zatrzymaj rękę na chwilę. Podobne do siebie gesty wzajemnie się blokują.'
+  ),
+  'motion.when': c(
+    'Kiedy aplikacja szuka tego gestu.',
+    '„Gdy nie gram” pomija ruchy wykonywane podczas nuty. „Z przyciskiem” wymaga trzymania przycisku.',
+    'Przy ciągłym graniu wybierz „Z przyciskiem” albo „Zawsze”.',
+    'Po rozpoznaniu gest działa znowu po niecałej sekundzie.'
+  ),
+  'motion.match': c(
+    'Jak podobny musi być ruch do nagranego.',
+    '„Dokładnie” rzadziej myli gesty, „luźno” łatwiej je łapie.',
+    'Użyj Próby na stronie gestów i sprawdź podobieństwo.',
+    'Jeśli gest włącza się sam, zmniejsz tolerancję.'
+  ),
+  zones: c(
+    'Dzieli pole gry na prostokąty z różnymi zadaniami.',
+    'Każda strefa może mieć własny instrument, oktawę, akord, bęben, efekt albo przycisk loopera. Przejazd przez granicę zmienia dźwięk.',
+    'Bas po lewej i melodia po prawej albo perkusja w dolnym rzędzie.',
+    'Działa dla palca i kontrolerów, także w nagraniach i pętli.'
+  ),
+  'zones.kind': c(
+    'Zadanie jednej strefy.',
+    '„Efekt” rośnie, im wyżej w strefie jest palec. „Looper” reaguje na dotknięcie i nie gra dźwięku.',
+    'Ustaw strefę w rogu na „Dograj warstwę”.',
+    'Zwykła strefa gra bieżącym brzmieniem.'
+  ),
+  'zones.show': c(
+    'Cienkie linie i nazwy stref na polu gry.',
+    'Strefa, w której jest palec lub punkt, rozjaśnia się.',
+    'Wyłącz, gdy znasz układ na pamięć.',
+    'Ukryte strefy działają dalej.'
+  ),
+  'zones.who': c(
+    'Dla kogo działa podział na strefy.',
+    'Możesz grać palcem po całym ekranie, a kontrolerom zostawić strefy, albo odwrotnie.',
+    'Strefy perkusyjne dla palca, melodia z kontrolera.',
+    'Wyłączone dla obu nie zmieniają niczego.'
+  ),
+  'loop.bars': c(
+    'Ile taktów ma mieć pętla.',
+    'Z wybraną długością nagrywanie pierwszej warstwy kończy się samo, równo z taktem.',
+    '4 takty i odliczanie: masz wolne ręce i równą pętlę.',
+    '„Dowolna” kończy się przyciskiem i zaokrągla do taktu.'
+  ),
+  'loop.q': c(
+    'Przesuwa początki nagranych nut na równe miejsca taktu.',
+    'Poprawia drobne spóźnienia. Długość i ruch nuty zostają.',
+    'Ósemki do melodii, szesnastki do perkusji.',
+    'Działa na warstwy nagrane po włączeniu.'
+  ),
+  'loop.count': c(
+    'Uderzenia przed początkiem pierwszej warstwy.',
+    '„Od dotknięcia” zaczyna pętlę z pierwszą nutą. Odliczanie daje czas, żeby złapać rytm.',
+    'Włącz 1 takt, gdy grasz kontrolerem albo z metronomem.',
+    'Odliczania nie słychać w pętli ani w nagraniu.'
+  ),
+  'loop.save': c(
+    'Zamienia pętlę w sesję Studia.',
+    'Każda warstwa trafia na własną ścieżkę, powtórzona tyle razy, ile wybierzesz. Stamtąd zapiszesz WAV lub osobne ścieżki.',
+    'Zapisz 4×, wyeksportuj WAV i wyślij znajomym.',
+    'Taką sesję otworzysz znów w looperze i dograsz kolejne warstwy.'
   ),
   'motion.sens': c(
     'Jak mocno punkt reaguje na przechylenie.',
@@ -1626,7 +1752,7 @@ export const HELP: HelpBase = {
   'motion.axes': c(
     'Zmienia strony, w które jedzie punkt.',
     'Odwraca ruch albo zamienia przechył w bok z przechyłem w przód.',
-    'Punkt jedzie w lewo, gdy przechylasz w prawo? Najpierw użyj „Wskaż prawo”.'
+    'Punkt jedzie w lewo, gdy przechylasz w prawo? Najpierw zrób kalibrację.'
   ),
   'motion.always': c(
     'Kontroler gra bez trzymania przycisku.',

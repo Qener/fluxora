@@ -1,0 +1,52 @@
+/* Wąskie telefony, tablety i poziomy układ. */
+@media (max-width: 345px) {
+  #top > button {
+    width: 46px;
+  }
+  .chips button,
+  .btn {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .aim .facts {
+    width: 92px;
+  }
+}
+/* poziomo: szybki panel staje się kolumną po prawej, a pole gry zostaje po lewej */
+@media (min-width: 700px) and (min-aspect-ratio: 1/1), (max-height: 520px) and (min-width: 520px) {
+  body {
+    --w: min(400px, 50vw);
+  }
+  #panel.sheet {
+    left: auto;
+    right: calc(8px + var(--r));
+    top: calc(var(--top) + 14px + var(--t));
+    bottom: calc(8px + var(--b));
+    height: auto;
+    width: var(--w);
+    transform: translateX(calc(100% + 30px));
+  }
+  .open #panel.sheet {
+    transform: none;
+  }
+  #panel.sheet #grip {
+    display: none;
+  }
+  .open:not(.full) #dock {
+    left: calc((100vw - var(--w) - 8px) / 2);
+    width: min(560px, calc(100vw - var(--w) - 26px));
+  }
+  .open:not(.full) #deck,
+  .open #tutor {
+    left: calc((100vw - var(--w) - 8px) / 2);
+  }
+}
+@media (max-height: 420px) {
+  body {
+    --key: 50px;
+    --top: 50px;
+  }
+  #dock .keys > button {
+    gap: 2px;
+  }
+}

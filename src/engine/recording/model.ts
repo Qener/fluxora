@@ -3,6 +3,7 @@ import type {
   Clip,
   EventKind,
   GestureEvent,
+  Mod,
   NoteEvent,
   Perf,
   Program,
@@ -138,6 +139,8 @@ export function sceneAt(s: Session, scene: Scene | null, a: Automation): Scene {
 }
 
 const TYPE = { d: 'down', m: 'move', u: 'up' } as const;
+/** Panorama ścieżki dokłada się do tej z gestu. */
+const panned = (m: Mod | undefined, pan?: number) => (pan ? { ...m, pan: (m?.pan ?? 0) + pan } : m);
 export const toEvent = (x: TimelineNote, s: Session): GestureEvent & { prog: Program } => ({
   type: TYPE[x.k],
   id: x.id,
@@ -150,7 +153,7 @@ export const toEvent = (x: TimelineNote, s: Session): GestureEvent & { prog: Pro
   swirl: x.e[6],
   press: x.e[7],
   finger: x.e[9] ?? 0,
-  mod: unpackMod(x.e[10])
+  mod: panned(unpackMod(x.e[10]), x.tr.pan)
 });
 
 /** Pełne ćwierćnuty, a przy pulsach pełne takty: siatka rytmiczna nie przeskakuje na końcu pętli. */

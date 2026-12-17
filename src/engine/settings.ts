@@ -39,14 +39,16 @@ const PREFS = [
   'density',
   'panel',
   'power',
-  'ui',
   'taught',
   'preview',
   'pinVis',
   'welcomeSound',
   'welcomeAnim',
-  'sound'
+  'sound',
+  'uiv'
 ] as const;
+/** Wersja układu interfejsu. Przy zmianie stare rozmiary panelu i kontrolek tracą sens. */
+export const UI_VERSION = 2;
 const SOUND = ['layers', 'perf', 'fx', 'vis', 'mode', 'rack', 'theme', 'presetId', 'tonal', 'bpm'] as const;
 export const MAX_LAYERS = 4;
 
@@ -88,16 +90,16 @@ export class SettingsManager extends Emitter<{ change: string }> {
       guides: true,
       quality: 'auto',
       power: 'auto',
-      density: 'compact',
-      ui: 'simple',
+      density: 'standard',
       taught: false,
       preview: true,
       welcomeSound: true,
       welcomeAnim: true,
       pinVis: false,
-      panel: 0.5,
+      panel: 0.58,
       latency: 'auto',
       film: false,
+      uiv: UI_VERSION,
       dirty: false
     } as Omit<AppState, 'layer' | 'patch'>;
     Object.defineProperties(state, {
@@ -106,7 +108,7 @@ export class SettingsManager extends Emitter<{ change: string }> {
     });
     this.state = state as AppState;
     for (const k of PREFS) if (old[k] !== undefined) Object.assign(this.state, { [k]: old[k] });
-    if ((this.state.ui as string) !== 'pro') this.state.ui = 'simple'; // „full” z wersji 0.5 zastąpił nowy układ
+    if (old.uiv !== UI_VERSION) Object.assign(this.state, { uiv: UI_VERSION, density: 'standard', panel: 0.58 });
     this.base = this.snapshot();
     this.refresh();
   }
@@ -169,8 +171,30 @@ export class SettingsManager extends Emitter<{ change: string }> {
       fx: () => (s.rack ? this.lib.fx(s.rack) : BASE_FX),
       vis: () => (s.theme ? this.lib.vis(s.theme) : BASE_VIS)
     };
-    if (!b) return { master: 0.8, bpm: 104 }[a];
+    if (!b) return { master: 0.8, bpm: this.base?.bpm ?? 104 }[a];
     return (src[a]?.() as Record<string, unknown> | undefined)?.[b];
+  }
+
+  /** Czy któryś z parametrów odbiega od wartości domyślnej. */
+  changed(ids: readonly string[]) {
+    return ids.some((id) => {
+      const base = this.original(id);
+      const now = this.get(id);
+      return base !== undefined && (typeof base === 'number' ? Math.abs(base - (now as number)) > 1e-6 : base !== now);
+    });
+  }
+  /** Przywraca wartości domyślne całej sekcji. Jedno „Cofnij” oddaje wszystkie zmiany. */
+  resetGroup(ids: readonly string[]) {
+    this.mark();
+    for (const id of ids) {
+      const base = this.original(id);
+      if (base === undefined) continue;
+      const [a, b] = id.split('.');
+      if (b) Object.assign((this.state as unknown as Record<string, object>)[a], { [b]: base });
+      else Object.assign(this.state, { [a]: base });
+    }
+    this.state.dirty = true;
+    this.done('program');
   }
 
   // --- niezależne wybory ---

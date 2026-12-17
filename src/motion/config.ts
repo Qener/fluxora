@@ -1,6 +1,9 @@
 import type { Fx, Perf, Vis } from '../engine/types.ts';
 import { clamp, clone } from '../engine/util.ts';
+import { SCALES } from '../engine/mapping.ts';
+import { CHORDS, type ChordId } from '../engine/chords.ts';
 import type { GestureId } from './detect.ts';
+import { type FeelConfig, FEELS, PLAIN } from './feel.ts';
 
 // Ustawienia kontrolerów: strony, tryby gry, przypisania i profile. Same dane, bez DOM i dźwięku.
 
@@ -65,14 +68,19 @@ export const ACTIVATIONS: Record<Activation, string> = {
 export const ACTIONS = {
   none: 'Nic',
   always: 'Zawsze włączone',
+  hit: 'Krótka nuta',
   fx: 'Rozbłysk efektów',
   accent: 'Akcent',
   center: 'Ustaw środek',
   next: 'Następny zestaw',
   prev: 'Poprzedni zestaw',
   inst: 'Następny instrument',
+  rack: 'Następne efekty',
+  theme: 'Następny motyw',
   record: 'Nagrywanie',
-  loop: 'Pętla'
+  loop: 'Pętla: nagraj, zamknij, włącz',
+  dub: 'Pętla: dograj warstwę',
+  undo: 'Pętla: cofnij warstwę'
 } as const;
 export type Action = keyof typeof ACTIONS;
 export const GESTURES: Record<GestureId, string> = {
@@ -114,16 +122,29 @@ export interface Play {
   sound: string;
   /** Instrumenty perkusyjne: przechył w lewo, środek, przechył w prawo. */
   kit: [string, string, string];
+  /** Nuty dogrywane do granej: akord w skali. */
+  chord: ChordId | 'twist';
+  quant: Quant;
 }
-export interface HandConfig extends Play {
+/** Jak punkt trafia w nuty: sound = tak, jak ustawiono w brzmieniu. */
+export const QUANTS = {
+  sound: 'Domyślnie',
+  free: 'Płynnie',
+  chromatic: 'Półtony',
+  scale: 'Nuty skali'
+} as const;
+export type Quant = keyof typeof QUANTS;
+export interface HandConfig extends Play, FeelConfig {
+  /** Własna tonacja, skala i zakres. null = takie, jak w brzmieniu. */
+  root: number | null;
+  scale: string | null;
+  oct: number | null;
+  octs: number | null;
+  /** Czas przejścia między nutami w sekundach. null = jak w brzmieniu. */
+  glide: number | null;
   vol: number;
   pan: number;
   color: string;
-  /** Przechylenie w stopniach, które dociera do brzegu przy czułości 1. */
-  range: number;
-  sens: number;
-  dead: number;
-  smooth: number;
   /** Jaka część ekranu jest w zasięgu. */
   reach: number;
   invX: boolean;
@@ -157,11 +178,23 @@ const BASE_PLAY: Play = {
   routes: [...XY, r('twist', 'cut', 0.5)],
   perf: {},
   sound: '',
-  kit: ['stopa', 'werbel', 'talerz']
+  kit: ['stopa', 'werbel', 'talerz'],
+  chord: 'none',
+  quant: 'sound'
 };
 const quiet = { shake: 'none', jolt: 'none', spinL: 'none', spinR: 'none', double: 'none', triple: 'always' } as const;
 
-export type ModeId = 'cursor' | 'theremin' | 'drums' | 'fx' | 'dual' | 'master' | 'fluid' | 'harmony' | 'cross';
+export type ModeId =
+  | 'cursor'
+  | 'theremin'
+  | 'chords'
+  | 'drums'
+  | 'fx'
+  | 'dual'
+  | 'master'
+  | 'fluid'
+  | 'harmony'
+  | 'cross';
 export interface ModeDef {
   id: ModeId;
   name: string;
@@ -188,7 +221,20 @@ export const MOTION_MODES: readonly ModeDef[] = [
     play: both({
       activation: 'toggle',
       routes: [...XY, r('twist', 'morph', 1), r('speed', 'vib', 0.3)],
-      perf: { snap: 0, y: 'volume', glide: 0.09, gate: false, strum: false }
+      perf: { snap: 0, y: 'volume', glide: 0.09, gate: false, strum: false },
+      quant: 'free'
+    })
+  },
+  {
+    id: 'chords',
+    name: 'Air Chords',
+    need: 1,
+    d: 'Na boki wybierasz stopień skali, a przycisk gra cały akord. Obrót przed naciśnięciem zmienia jego rodzaj.',
+    play: both({
+      chord: 'twist',
+      quant: 'scale',
+      routes: [...XY, r('speed', 'cut', 0.4)],
+      perf: { y: 'volume', glide: 0, gate: false, strum: false }
     })
   },
   {
@@ -290,10 +336,13 @@ export const baseHand = (side: SideId, mode: ModeId = 'cursor'): HandConfig => (
   vol: 0.8,
   pan: side === 'L' ? -0.25 : 0.25,
   color: SIDES.find((s) => s.id === side)!.color,
-  range: 45,
-  sens: 1,
-  dead: 0.05,
-  smooth: 0.35,
+  feel: 'balanced',
+  ...FEELS.balanced.v,
+  root: null,
+  scale: null,
+  oct: null,
+  octs: null,
+  glide: null,
   reach: 1,
   invX: false,
   invY: false,
@@ -317,6 +366,17 @@ const oneOf = <T extends string>(v: unknown, set: object, d: T): T =>
   typeof v === 'string' && Object.hasOwn(set, v) ? (v as T) : d;
 const within = (v: unknown, a: number, b: number, d: number) =>
   typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : d;
+const maybe = (v: unknown, a: number, b: number) =>
+  typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : null;
+/**
+ * Ustawienia z wersji 0.10 nie mają profilu ruchu. Nieruszane dostają nowy, zrównoważony,
+ * a zmienione ręcznie zostają dokładnie takie, jakie były.
+ */
+function upgrade(h: Partial<HandConfig>): Partial<HandConfig> {
+  if (h.feel) return h;
+  const same = (['range', 'sens', 'dead', 'smooth'] as const).every((k) => h[k] === undefined || h[k] === PLAIN[k]);
+  return same ? { ...h, feel: 'balanced', ...FEELS.balanced.v } : { ...PLAIN, ...h, feel: 'custom' };
+}
 /** Uzupełnia i prostuje dane z pamięci, także z przyszłych lub uszkodzonych zapisów. */
 export function complete(raw: unknown): MotionConfig {
   const o = (raw ?? {}) as Partial<MotionConfig>;
@@ -324,7 +384,7 @@ export function complete(raw: unknown): MotionConfig {
   const hands = {} as Record<SideId, HandConfig>;
   for (const { id } of SIDES) {
     const d = baseHand(id, mode);
-    const h = { ...d, ...(o.hands?.[id] ?? {}) } as HandConfig;
+    const h = { ...d, ...upgrade(o.hands?.[id] ?? {}) } as HandConfig;
     hands[id] = {
       role: oneOf(h.role, { note: 1, fx: 1, drums: 1, harmony: 1 }, d.role),
       activation: oneOf(h.activation, ACTIVATIONS, d.activation),
@@ -345,6 +405,18 @@ export function complete(raw: unknown): MotionConfig {
       perf: h.perf && typeof h.perf === 'object' ? h.perf : {},
       sound: typeof h.sound === 'string' ? h.sound : '',
       kit: Array.isArray(h.kit) && h.kit.length === 3 ? h.kit : d.kit,
+      chord: h.chord === 'twist' ? 'twist' : oneOf<ChordId>(h.chord, CHORDS, 'none'),
+      quant: oneOf<Quant>(h.quant, QUANTS, d.quant),
+      root: maybe(h.root, 0, 11),
+      scale: typeof h.scale === 'string' && Object.hasOwn(SCALES, h.scale) ? h.scale : null,
+      oct: maybe(h.oct, 1, 5),
+      octs: maybe(h.octs, 1, 5),
+      glide: maybe(h.glide, 0, 0.6),
+      feel: oneOf(h.feel, { ...FEELS, custom: 1 }, 'custom'),
+      curve: within(h.curve, 0, 1, d.curve),
+      accel: within(h.accel, 0, 1, d.accel),
+      limit: within(h.limit, 0, 8, d.limit),
+      predict: within(h.predict, 0, 40, 0),
       vol: within(h.vol, 0, 1, d.vol),
       pan: within(h.pan, -1, 1, d.pan),
       color: /^#[0-9a-f]{6}$/i.test(h.color) ? h.color : d.color,
@@ -362,12 +434,6 @@ export function complete(raw: unknown): MotionConfig {
     };
   }
   return { mode, hands };
-}
-
-/** Wartość osi po czułości, martwej strefie i ograniczeniu, w zakresie -1..1. */
-export function shape(v: number, dead: number) {
-  const a = Math.abs(v);
-  return a <= dead ? 0 : Math.sign(v) * Math.min(1, (a - dead) / (1 - dead));
 }
 
 export interface FxMod {

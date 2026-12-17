@@ -3,7 +3,7 @@ import { PREFIX, SAMPLES } from '../engine/samples.ts';
 import { clamp, noteName } from '../engine/util.ts';
 import { micAllowed } from '../platform/native.ts';
 import { useApp } from './context.ts';
-import { Button, Controls, Head, Info, Switch } from './controls.tsx';
+import { Button, Controls, Head, Info, Item, Switch } from './controls.tsx';
 import { IconButton } from './Icon.tsx';
 
 /** Wczytywanie własnego dźwięku i lista zapisanych sampli. */
@@ -14,7 +14,7 @@ export function SampleList() {
   const now = app.state.layer.patch.eng === 'sample' ? app.state.layer.patch.smp : '';
   return (
     <>
-      <div className="row top">
+      <div className="row">
         <Button
           className={'grow on' + (app.loadingSample ? ' wait' : '')}
           disabled={app.loadingSample}
@@ -50,24 +50,23 @@ export function SampleList() {
       </div>
       {!SAMPLES.list.length && <p>Może to być głos, stuknięcie w stół albo fragment nagrania. Zagrasz nim melodię.</p>}
       {SAMPLES.list.map((s) => (
-        <div key={s.id} className={'card-row' + (s.id === now ? ' sel' : '')}>
-          <button type="button" aria-pressed={s.id === now} onClick={() => app.settings.solo(PREFIX + s.id)}>
-            <span>
-              <b>{s.name}</b>
-              <small>
-                {(s.data.length / s.sr).toFixed(1).replace('.', ',')} s,{' '}
-                {s.root === null ? 'bez wyraźnej nuty' : 'nuta ' + noteName(Math.round(s.root))}
-              </small>
-            </span>
-          </button>
+        <Item
+          key={s.id}
+          name={s.name}
+          text={`${(s.data.length / s.sr).toFixed(1).replace('.', ',')} s, ${
+            s.root === null ? 'bez wyraźnej nuty' : 'nuta ' + noteName(Math.round(s.root))
+          }`}
+          on={s.id === now}
+          onClick={() => app.playInst(PREFIX + s.id)}
+        >
           {sure === s.id ? (
             <Button className="mini hot" onClick={() => void app.removeSample(s.id)}>
               Usuń
             </Button>
           ) : (
-            <IconButton icon="close" label={'Usuń ' + s.name} onClick={() => setSure(s.id)} />
+            <IconButton icon="trash" label={'Usuń ' + s.name} onClick={() => setSure(s.id)} />
           )}
-        </div>
+        </Item>
       ))}
     </>
   );
@@ -99,7 +98,7 @@ export function SampleEditor() {
       const y = Math.max(2, m * h * 0.92);
       g.fillRect(x, (h - y) / 2, 3, y);
     }
-  }, [s, patch.smS, patch.smE, app.state.vis.pal.join()]);
+  }, [s, patch.smS, patch.smE, s?.id]);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     box.current?.scrollIntoView({ block: 'center' });
