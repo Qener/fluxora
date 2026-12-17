@@ -1,5 +1,14 @@
 # Historia zmian
 
+## 0.10.0 (17.12.2026)
+
+- FLUXORA Motion: granie kontrolerami ruchu TRIKI przez Bluetooth, także dwoma naraz i razem z ekranem.
+- Dziewięć trybów: od punktu sterowanego przechyłem, przez bębny w powietrzu, po harmonię na dwie ręce.
+- Własne przypisania ruchów, gestów i przycisku oraz zapisywane profile.
+- Każdy kontroler nagrywa się na osobnej ścieżce i działa z pętlą.
+- Symulator kontrolerów i diagnostyka połączenia.
+- Wersja próbna: kod sprawdzono na symulatorze, a nie na prawdziwych TRIKI.
+
 ## 0.9.2 (16.12.2026)
 
 - Układ nie rozjeżdża się już na telefonach z powiększoną czcionką systemową.

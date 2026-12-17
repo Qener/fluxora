@@ -489,7 +489,30 @@ export const FEATURES = {
   export: 'Eksport',
   import: 'Wczytywanie sesji',
   makeFilm: 'Tworzenie filmu',
-  hide: 'Ukrywanie'
+  hide: 'Ukrywanie',
+  motion: 'Kontrolery ruchu',
+  'motion.sim': 'Symulator kontrolerów',
+  'motion.sound': 'Brzmienie kontrolera',
+  'motion.act': 'Aktywacja dźwięku',
+  'motion.vol': 'Głośność kontrolera',
+  'motion.pan': 'Panorama kontrolera',
+  'motion.color': 'Kolor kontrolera',
+  'motion.kit': 'Bębny w powietrzu',
+  'motion.hit': 'Próg uderzenia',
+  'motion.gap': 'Odstęp uderzeń',
+  'motion.profile': 'Profile kontrolerów',
+  'motion.center': 'Kalibracja kontrolera',
+  'motion.sens': 'Czułość ruchu',
+  'motion.smooth': 'Wygładzanie ruchu',
+  'motion.dead': 'Martwa strefa',
+  'motion.range': 'Kąt do brzegu',
+  'motion.reach': 'Zasięg ekranu',
+  'motion.axes': 'Kierunki osi',
+  'motion.map': 'Przypisania ruchu',
+  'motion.button': 'Przycisk kontrolera',
+  'motion.gesture': 'Gesty kontrolera',
+  'motion.rate': 'Częstotliwość czujnika',
+  'motion.log': 'Dane czujnika'
 } as const;
 export type FeatureId = keyof typeof FEATURES;
 

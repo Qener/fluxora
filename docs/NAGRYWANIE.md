@@ -27,10 +27,11 @@ płótno + dźwięk ───► Visual Recorder ──► film na żywo
 session     id, name, dur, bpm, beat0, meter, progs[], automation[], master, tracks[]
  └ track    id, name, instrument, gain, mute, solo, clips[]
     └ clip  id, start, offset, dur, ev[]
-       └ ev [czas, d|m|u, nuta, x, y, prędkość, skręt, nacisk, indeks brzmienia]
+       └ ev [czas, d|m|u, nuta, x, y, prędkość, skręt, nacisk, indeks brzmienia, palec?, zmiany z kontrolera?]
 ```
 
 - Nagrywane jest **wykonanie**, a nie tylko dźwięk. `track.instrument` podmienia brzmienie całej ścieżki, a gesty i skala zostają bez zmian.
+- Dwa ostatnie pola zdarzenia są opcjonalne, więc starsze nagrania działają bez migracji. Ścieżka z kontrolera ma `track.ctl` („L” albo „R”), a jego gesty są w automatyce jako `motion.gesture` i `motion.hit`.
 - `session.master` podmienia efekty i obraz całej sesji.
 - `automation` przechowuje zmiany ustawień w czasie.
 - Po edycji plik dźwiękowy powstaje z gestów przez `offline-render.ts`, na tym samym silniku co na żywo.

@@ -516,6 +516,17 @@ export function EasyMore() {
         />
       )}
       <Line
+        icon="motion"
+        id="motion"
+        title="Kontrolery ruchu"
+        text={
+          app.core.motion.engine.any
+            ? 'Połączone. Graj, przechylając dłoń'
+            : 'Graj kontrolerami TRIKI, bez dotykania ekranu'
+        }
+        onClick={() => app.show('motion')}
+      />
+      <Line
         icon="auto"
         id="auto"
         title="Niech gra samo"

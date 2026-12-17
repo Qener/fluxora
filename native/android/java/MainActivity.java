@@ -28,6 +28,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(FluxoraNativePlugin.class);
+        registerPlugin(FluxoraMotionPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);

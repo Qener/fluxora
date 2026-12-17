@@ -1,4 +1,4 @@
-import type { GestureEvent, Mapped, Program, Scene, KeyValueStorage } from './types.ts';
+import type { Fx, GestureEvent, Mapped, Program, Scene, KeyValueStorage, Vis } from './types.ts';
 import type { SettingsManager } from './settings.ts';
 import type { VisualEngine } from './visual.ts';
 import { AudioEngine, type PowerLevel } from './audio.ts';
@@ -9,6 +9,7 @@ import { Transport } from './transport.ts';
 import { Looper } from './looper.ts';
 import { Studio } from './recording/studio.ts';
 import { AutoPlayer } from './auto.ts';
+import { MotionLink } from '../motion/link.ts';
 // FluxoraCore: jedna szyna gestów. Palec, looper, sesja i tryb Auto wołają to samo input(),
 // a każdy gest trafia równocześnie do dźwięku i obrazu.
 
@@ -21,6 +22,10 @@ export class FluxoraCore {
   looper: Looper;
   studio: Studio;
   auto: AutoPlayer;
+  /** Kontrolery ruchu. */
+  readonly motion: MotionLink;
+  /** Efekty i obraz zmienione ruchem: nakładka na ustawienia, która znika razem z ruchem. */
+  private over: { fx: Partial<Fx>; vis: Partial<Vis> } = { fx: {}, vis: {} };
   readonly device: Device;
   readonly watch = new GlitchWatch();
   /** Dźwięk czeka na chwilę ciszy, żeby wystartować z większym buforem. */
@@ -46,6 +51,7 @@ export class FluxoraCore {
     this.looper = new Looper(this);
     this.studio = new Studio(this, storage);
     this.auto = new AutoPlayer(this);
+    this.motion = new MotionLink(this, storage);
     this.transport.onStep((i, t) => this.step(i, t));
     settings.on('change', (k: string) => this.sync(k));
     this.sync('program');
@@ -140,6 +146,7 @@ export class FluxoraCore {
     // pauza nagrania: staje zegar audio, obraz, looper i pogłos, więc wznowienie jest bez szwu
     this.frozen = f;
     this.visual.frozen = f;
+    this.motion.engine.pause(f);
     if (f) {
       this.onFreeze?.();
       (this.audio?.ac as AudioContext | undefined)?.suspend();
@@ -155,9 +162,29 @@ export class FluxoraCore {
   render() {
     const s = this.settings.state,
       v = this.scene || s;
-    this.visual.setVis(v.vis, v.fx);
+    this.visual.setVis({ ...v.vis, ...this.over.vis }, { ...v.fx, ...this.over.fx });
     this.visual.on = s.visual;
-    this.audio?.apply({ ...s, fx: v.fx, bpm: this.transport.bpm });
+    this.audio?.apply({ ...s, fx: { ...v.fx, ...this.over.fx }, bpm: this.transport.bpm });
+  }
+  /** Efekty bez udziału ruchu: ustawienia użytkownika albo odtwarzana sesja. */
+  get base() {
+    return this.scene || this.settings.state;
+  }
+  /** Nakłada efekty z kontrolera. Omija ustawienia, więc nie zmienia brzmienia użytkownika ani nie odświeża menu. */
+  overlay(fx: Partial<Fx>, vis: Partial<Vis>) {
+    const was = this.over;
+    this.over = { fx, vis };
+    const b = this.base;
+    this.visual.setVis({ ...b.vis, ...vis }, { ...b.fx, ...fx });
+    this.audio?.fx.apply({ ...b.fx, ...fx }, this.transport.bpm);
+    for (const [g, now, old] of [
+      ['fx', fx, was.fx],
+      ['vis', vis, was.vis]
+    ] as const)
+      for (const k of new Set([...Object.keys(now), ...Object.keys(old)])) {
+        const v = (now as Record<string, number>)[k] ?? (b[g] as unknown as Record<string, number>)[k];
+        if (v !== (old as Record<string, number>)[k]) this.studio.mark(`${g}.${k}`, Math.round(v * 1e3) / 1e3);
+      }
   }
   sync(k: string) {
     const s = this.settings.state,
@@ -178,7 +205,7 @@ export class FluxoraCore {
       a = this.audio;
     if (ev.type === 'down') {
       this.meta.set(ev.id, pr);
-      a?.on(ev.id, pr, m, ev.t, ev.lane, ev.finger);
+      a?.on(ev.id, pr, m, ev.t, ev.lane, ev.finger, ev.follow);
       this.visual.down(ev.id, ev, m, pr);
     } else if (ev.type === 'move') {
       a?.move(ev.id, m, ev.t);
@@ -216,6 +243,7 @@ export class FluxoraCore {
     this.transport.tick();
     this.looper.tick();
     this.auto.tick();
+    this.motion.engine.tick();
     this.audio?.tick(this.device.audio > 1 ? 0.1 : 0.2);
   }
 }

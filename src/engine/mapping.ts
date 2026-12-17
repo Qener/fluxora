@@ -1,4 +1,4 @@
-import type { GesturePoint, Mapped, Program } from './types.ts';
+import type { GesturePoint, Mapped, Mod, ModPack, Program } from './types.ts';
 import { perfOf } from './sound.ts';
 import { clamp, lerp } from './util.ts';
 // Mapping Engine: czysta matematyka gest -> parametry dźwięku i obrazu. Bez DOM, bez audio: łatwe do testów i portu.
@@ -20,6 +20,33 @@ export const SCALES: Record<string, [name: string, steps: number[]]> = {
   hirajoshi: ['Hirajoshi', [0, 2, 3, 7, 8]]
 };
 export const INSET = 0.05; // margines: systemowy gest "wstecz" na Androidzie zaczyna się od krawędzi
+
+const MODS = ['pitch', 'gain', 'pan', 'cut', 'res', 'vib', 'fm', 'morph', 'tint'] as const;
+/** Zmiany z kontrolera w zwartej postaci do nagrania i pętli. */
+export const packMod = (m?: Mod): ModPack | undefined =>
+  m && MODS.map((k) => (m[k] === undefined ? null : Math.round(m[k] * 1e3) / 1e3));
+export const unpackMod = (p?: ModPack): Mod | undefined =>
+  p && (Object.fromEntries(MODS.map((k, i) => [k, p[i]]).filter(([, v]) => typeof v === 'number')) as Mod);
+
+/** Nakłada zmiany z kontrolera na gotowy wynik mapowania. */
+function withMod(m: Mapped, o: Mod): Mapped {
+  const semis = o.pitch ?? 0;
+  const gain = m.gain * (o.gain ?? 1);
+  return {
+    ...m,
+    midi: m.midi + semis,
+    cents: m.cents + semis * 100,
+    gain,
+    amp: clamp(m.amp * (o.gain ?? 1)),
+    pan: clamp(m.pan + (o.pan ?? 0), -1, 1),
+    cut: m.cut + (o.cut ?? 0),
+    vib: m.vib + (o.vib ?? 0),
+    morph: clamp(m.morph + (o.morph ?? 0)),
+    res: o.res,
+    fm: o.fm,
+    tint: o.tint
+  };
+}
 
 export class MappingEngine {
   base(pr: Program) {
@@ -61,7 +88,11 @@ export class MappingEngine {
     const g = sn >= 0.995 ? 0 : Math.sign(f) * 0.5 * Math.abs(2 * f) ** (1 + 9 * sn * sn);
     return this.base(pr) + this.semis(c + g, pr);
   }
-  map(g: Pick<GesturePoint, 'x' | 'y'> & Partial<GesturePoint>, pr: Program): Mapped {
+  map(g: Pick<GesturePoint, 'x' | 'y'> & Partial<GesturePoint> & { mod?: Mod }, pr: Program): Mapped {
+    const m = this.touch(g, pr);
+    return g.mod ? withMod(m, g.mod) : m;
+  }
+  private touch(g: Pick<GesturePoint, 'x' | 'y'> & Partial<GesturePoint>, pr: Program): Mapped {
     const f = perfOf(pr),
       y = clamp(g.y),
       sp = g.speed || 0,

@@ -1,24 +1,41 @@
 import type { FluxoraCore } from './core.ts';
-import type { GestureEvent, GesturePoint, Program } from './types.ts';
+import type { GestureEvent, GesturePoint, Mod, ModPack, Program } from './types.ts';
+import { packMod, unpackMod } from './mapping.ts';
 import { perfOf } from './sound.ts';
 import { Emitter } from './util.ts';
 // Looper na żywo: zapisuje gesty w ćwierćnutach, więc odtwarza też obraz i reaguje na zmianę BPM.
 
 const r3 = (v: number) => Math.round((v || 0) * 1000) / 1000;
-type Point = [t: number, x: number, y: number, speed: number, swirl: number, press: number, finger?: number];
-const pack = (t: number, g: GesturePoint & { finger?: number }): Point => [
-  Math.round(t * 1e4) / 1e4,
-  r3(g.x),
-  r3(g.y),
-  r3(g.speed),
-  r3(g.swirl),
-  r3(g.press),
-  g.finger || 0
+type Point = [
+  t: number,
+  x: number,
+  y: number,
+  speed: number,
+  swirl: number,
+  press: number,
+  finger?: number,
+  mod?: ModPack
 ];
-const unpack = (e: Point) => ({ x: e[1], y: e[2], speed: e[3], swirl: e[4], press: e[5], finger: e[6] ?? 0 });
+const pack = (t: number, g: GesturePoint & { finger?: number; mod?: Mod }): Point => {
+  const p: Point = [Math.round(t * 1e4) / 1e4, r3(g.x), r3(g.y), r3(g.speed), r3(g.swirl), r3(g.press), g.finger || 0];
+  const mod = packMod(g.mod);
+  if (mod) p.push(mod);
+  return p;
+};
+const unpack = (e: Point) => ({
+  x: e[1],
+  y: e[2],
+  speed: e[3],
+  swirl: e[4],
+  press: e[5],
+  finger: e[6] ?? 0,
+  mod: unpackMod(e[7])
+});
 const BAR = 4;
 
 interface Stroke {
+  /** Końcówka nazwy ścieżki: każdy kontroler ma w pętli własny kanał dźwięku. */
+  part?: string;
   s: number;
   ev: Point[];
   prog: Program;
@@ -30,6 +47,7 @@ export interface LoopLayer {
   mute: boolean;
   lane: string;
 }
+const laneOf = (l: LoopLayer, s: Stroke) => l.lane + (s.part ? '-' + s.part : '');
 interface LoopPlayer {
   l: LoopLayer;
   s: Stroke;
@@ -106,7 +124,7 @@ export class Looper extends Emitter<{ change: void }> {
     for (const s of c.open.values())
       s.ev.push([
         now - this.epoch - s.s,
-        ...(s.ev[s.ev.length - 1].slice(1) as [number, number, number, number, number, number])
+        ...(s.ev[s.ev.length - 1].slice(1) as [number, number, number, number, number, number, ModPack?])
       ]);
     c.open.clear();
     if (!this.len) {
@@ -139,7 +157,7 @@ export class Looper extends Emitter<{ change: void }> {
     if (this.state !== 'rec' && this.state !== 'over') return;
     const b = this.beat - this.epoch;
     if (ev.type === 'down') {
-      const s = { s: b, ev: [pack(0, ev)], prog: ev.prog!, n: 0 };
+      const s: Stroke = { s: b, ev: [pack(0, ev)], prog: ev.prog!, n: 0, part: ev.ctl };
       c.strokes.push(s);
       c.open.set(ev.id, s);
     } else {
@@ -165,7 +183,7 @@ export class Looper extends Emitter<{ change: void }> {
   }
   stopPlayers() {
     for (const p of this.players || [])
-      this.c.input({ type: 'up', id: p.id, src: 'loop', lane: p.l.lane, prog: p.s.prog, ...unpack(p.last) });
+      this.c.input({ type: 'up', id: p.id, src: 'loop', lane: laneOf(p.l, p.s), prog: p.s.prog, ...unpack(p.last) });
     this.players = [];
   }
   mute(i: number) {
@@ -183,7 +201,7 @@ export class Looper extends Emitter<{ change: void }> {
   cut(l: LoopLayer) {
     this.players = this.players.filter((p) => {
       if (p.l !== l) return true;
-      this.c.input({ type: 'up', id: p.id, src: 'loop', lane: l.lane, prog: p.s.prog, ...unpack(p.last) });
+      this.c.input({ type: 'up', id: p.id, src: 'loop', lane: laneOf(l, p.s), prog: p.s.prog, ...unpack(p.last) });
       return false;
     });
   }
@@ -207,7 +225,7 @@ export class Looper extends Emitter<{ change: void }> {
           type: p.i === 0 ? 'down' : p.i === ev.length - 1 ? 'up' : 'move',
           id: p.id,
           src: 'loop',
-          lane: p.l.lane,
+          lane: laneOf(p.l, p.s),
           prog: p.s.prog,
           t: tr.timeAt(p.at + e[0]),
           ...unpack(e)
@@ -215,7 +233,7 @@ export class Looper extends Emitter<{ change: void }> {
         p.i++;
       }
       if (p.i >= ev.length && ev.length === 1)
-        this.c.input({ type: 'up', id: p.id, src: 'loop', lane: p.l.lane, prog: p.s.prog, ...unpack(p.last) });
+        this.c.input({ type: 'up', id: p.id, src: 'loop', lane: laneOf(p.l, p.s), prog: p.s.prog, ...unpack(p.last) });
       return p.i < ev.length;
     });
   }

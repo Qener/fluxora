@@ -35,6 +35,20 @@ if (!xml.includes('android.hardware.microphone'))
     '</manifest>',
     '    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n</manifest>'
   );
+
+// Kontrolery ruchu przez Bluetooth LE. Aplikacja nie ustala położenia, stąd neverForLocation; zgoda na lokalizację
+// dotyczy tylko Androida 11 i starszych, gdzie system wymaga jej do samego skanowania.
+const BLE = `    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" android:maxSdkVersion="30" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+`;
+if (!xml.includes('BLUETOOTH_SCAN')) xml = xml.replace('</manifest>', BLE + '</manifest>');
 writeFileSync(manifest, xml);
 
 const gradle = join('android/app/build.gradle');

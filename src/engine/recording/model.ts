@@ -12,6 +12,7 @@ import type {
   Track
 } from '../types.ts';
 
+import { unpackMod } from '../mapping.ts';
 import { perfOf } from '../sound.ts';
 
 // Model sesji: nieniszczący projekt wielościeżkowy. Bez DOM i audio.
@@ -148,7 +149,8 @@ export const toEvent = (x: TimelineNote, s: Session): GestureEvent & { prog: Pro
   speed: x.e[5],
   swirl: x.e[6],
   press: x.e[7],
-  finger: x.e[9] ?? 0
+  finger: x.e[9] ?? 0,
+  mod: unpackMod(x.e[10])
 });
 
 /** Pełne ćwierćnuty, a przy pulsach pełne takty: siatka rytmiczna nie przeskakuje na końcu pętli. */

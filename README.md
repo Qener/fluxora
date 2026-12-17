@@ -32,9 +32,19 @@ Nie musisz znać nut. Dźwięki dopasowują się do wybranej skali, samouczek pr
 | **Sample** | Własne dźwięki z pliku albo nagrane mikrofonem |
 | **Nagrania** | Pętle, dogrywanie kolejnych warstw, zapis do WAV i filmu |
 | **Obraz** | 21 motywów, które reagują na dźwięk i ruch palców |
+| **Kontrolery ruchu** | Jeden lub dwa TRIKI przez Bluetooth, 9 trybów (wersja próbna) |
 | **Prywatność** | Działa bez internetu i nie wysyła żadnych danych |
 
 ## Co nowego
+
+### 0.10.0
+
+- FLUXORA Motion: granie kontrolerami ruchu TRIKI przez Bluetooth, także dwoma naraz i razem z ekranem.
+- Dziewięć trybów: od punktu sterowanego przechyłem, przez bębny w powietrzu, po harmonię na dwie ręce.
+- Własne przypisania ruchów, gestów i przycisku oraz zapisywane profile.
+- Każdy kontroler nagrywa się na osobnej ścieżce i działa z pętlą.
+- Symulator kontrolerów i diagnostyka połączenia.
+- Wersja próbna: kod sprawdzono na symulatorze, a nie na prawdziwych TRIKI.
 
 ### 0.9.2
 
@@ -83,9 +93,11 @@ Nie musisz znać nut. Dźwięki dopasowują się do wybranej skali, samouczek pr
 
 **Wymagania:** Android 8.0 lub nowszy i aktualny składnik Android System WebView. Nowsza wersja instaluje się jako aktualizacja i zachowuje nagrania.
 
-FLUXORA jest w fazie testów. Mikrofonu używa tylko wtedy, gdy nagrywasz własny sampel.
+FLUXORA jest w fazie testów. Mikrofonu używa tylko wtedy, gdy nagrywasz własny sampel, a Bluetooth tylko do kontrolerów ruchu.
 
 ## Dla programistów
+
+Obsługa TRIKI korzysta z ustaleń projektu [TrikiScope](https://github.com/Maku-hub/TrikiScope) (licencja MIT). Szczegóły: [docs/MOTION.md](docs/MOTION.md) i [docs/LICENCJE.md](docs/LICENCJE.md). FLUXORA nie jest powiązana z firmą Żabka.
 
 React, TypeScript, Vite i Capacitor. Dźwięk: Web Audio. Obraz: WebGL2. Część natywna: Java. Każda zmiana na gałęzi `main` buduje APK w GitHub Actions i publikuje go w zakładce Releases.
 

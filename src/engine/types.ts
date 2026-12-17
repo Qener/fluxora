@@ -342,6 +342,25 @@ export interface Gesture extends GesturePoint {
   /** Który z kolei palec na ekranie, od 0. */
   finger?: number;
 }
+/** Zmiany pojedynczej nuty z kontrolera ruchu, dodawane do wyniku mapowania. Brak pola = bez zmiany. */
+export interface Mod {
+  /** Półtony. */
+  pitch?: number;
+  /** Mnożnik głośności. */
+  gain?: number;
+  pan?: number;
+  /** Oktawy filtra. */
+  cut?: number;
+  res?: number;
+  /** Głębokość vibrato w centach. */
+  vib?: number;
+  fm?: number;
+  morph?: number;
+  /** Przesunięcie koloru w palecie. */
+  tint?: number;
+}
+/** Zapis zmian w nagraniu i pętli: pitch, gain, pan, cut, res, vib, fm, morph, tint. */
+export type ModPack = (number | null)[];
 export type Source = 'live' | 'loop' | 'auto' | 'play';
 export interface GestureEvent extends Gesture {
   src: Source;
@@ -350,6 +369,12 @@ export interface GestureEvent extends Gesture {
   prog?: Program;
   /** Planowany czas na zegarze audio. */
   t?: number;
+  mod?: Mod;
+  /** Kontroler ruchu, z którego pochodzi gest, i jego nazwa na ścieżce nagrania. */
+  ctl?: string;
+  label?: string;
+  /** Nuta gra bieżącym brzmieniem, więc idzie za zmianami suwaków. */
+  follow?: boolean;
 }
 /** Wynik mapowania gestu: wspólny dla wszystkich warstw nuty. */
 export interface Mapped {
@@ -368,6 +393,10 @@ export interface Mapped {
   yRaw: number;
   sw: number;
   sp: number;
+  /** Dodatkowy rezonans i FM z kontrolera ruchu. */
+  res?: number;
+  fm?: number;
+  tint?: number;
 }
 export interface Levels {
   rms: number;
@@ -384,8 +413,8 @@ export interface KeyValueStorage {
 
 // --- sesje ---
 export type EventKind = 'd' | 'm' | 'u';
-/** [czas, rodzaj, nuta, x, y, prędkość, skręt, nacisk, indeks brzmienia, palec] */
-export type NoteEvent = [number, EventKind, number, number, number, number, number, number, number, number?];
+/** [czas, rodzaj, nuta, x, y, prędkość, skręt, nacisk, indeks brzmienia, palec, zmiany z kontrolera] */
+export type NoteEvent = [number, EventKind, number, number, number, number, number, number, number, number?, ModPack?];
 export interface Clip {
   id: string;
   start: number;
@@ -409,6 +438,8 @@ export interface Track {
   mute: boolean;
   solo: boolean;
   clips: Clip[];
+  /** Kontroler ruchu, którym nagrano ścieżkę: „L” albo „R”. */
+  ctl?: string;
 }
 export type Automation =
   | { t: number; k: 'scene'; v: Scene & Partial<Snapshot> }

@@ -48,6 +48,23 @@ Każda zmiana od razu gra. U góry menu są cofanie, porównanie **Przed / Teraz
 
 Dotknij **Nagraj**, zagraj i dotknij **Stop**. Nagranie jest w **Więcej → Moje nagrania**. Możesz dograć warstwy, zmienić brzmienie już nagranej partii i zapisać WAV, osobne ścieżki, film albo plik sesji. Pliki trafiają do folderów FLUXORA w Muzyce, Filmach i Pobranych.
 
+## Kontrolery ruchu TRIKI
+
+**Połączenie**
+
+1. Zamknij aplikację Żappka, bo TRIKI łączy się z jednym programem naraz.
+2. Dotknij małej ikony Bluetooth na dolnym pasku, a potem **Szukaj**. Zezwól na „Urządzenia w pobliżu”.
+3. Naciśnij przycisk na TRIKI, żeby go obudzić, i wybierz go z listy. Pierwszy zostaje lewym, drugi prawym.
+4. Drugi kontroler dołącz tak samo. Strony zamienisz przyciskiem **Zamień lewy z prawym**.
+
+**Kalibracja**, osobno dla każdego kontrolera
+
+1. Połóż go nieruchomo i dotknij **Spoczynek**.
+2. Chwyć go wygodnie i dotknij **Środek**.
+3. Dotknij **Wskaż prawo**, przechyl kontroler w prawo i chwilę przytrzymaj.
+
+Przechylenie przesuwa punkt, przycisk gra. Tryby, przypisania i profile są w tym samym panelu. Bez kontrolera wypróbujesz je, włączając **Symulator kontrolerów**.
+
 ## Ustawienia
 
 W **Więcej → Ustawienia** wyłączysz dźwięk powitalny, animację startową, linie nut i podgląd. **Tryb zaawansowany** odsłania zakładki z pełną syntezą, warstwami i efektami.
@@ -60,5 +77,8 @@ W **Więcej → Ustawienia** wyłączysz dźwięk powitalny, animację startową
 | Brak dźwięku przy starcie | Telefon jest całkiem wyciszony albo gra inna aplikacja |
 | Nieruchome tło startowe | W Androidzie wyłączono animacje |
 | Trzaski albo opóźnienie | Tryb zaawansowany → **Więcej → System**: moc dźwięku „Oszczędna”, opóźnienie „Stabilne” |
+| Nie widać TRIKI | Obudź go przyciskiem i rozłącz w Żappce. Na Androidzie 11 i starszym włącz lokalizację |
+| Punkt jedzie w złą stronę | **Kalibracja → Wskaż prawo** |
+| Bęben gra sam albo gubi uderzenia | **Tryb gry → Próg uderzenia** |
 | Za małe napisy | Tryb zaawansowany → **Więcej → System → Wielkość kontrolek** |
 | Wolny obraz | W tym samym miejscu obniż jakość grafiki |

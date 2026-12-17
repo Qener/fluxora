@@ -1,15 +1,16 @@
-# FLUXORA: architektura aplikacji 0.8
+# FLUXORA: architektura aplikacji 0.10
 
 ## Przepływ
 
 ```
 palec / mysz ─ Gesture Engine ─┐
+kontrolery ─── Motion Engine ──┤
 looper ────────────────────────┤
 odtwarzana sesja ──────────────┼─► FluxoraCore.input(gest) ─► Mapping Engine ─┬─► Audio Engine ─► Effects Engine ─► głośnik
 tryb Auto ─────────────────────┘                                            └─► Visual Engine ◄─ poziomy pasm (FFT)
 ```
 
-Gest to `{type, id, x, y, speed, swirl, press, src, prog}`. Ponieważ wszystkie źródła używają tego samego wejścia, pętla i nagranie odtwarzają dźwięk razem z obrazem.
+Gest to `{type, id, x, y, speed, swirl, press, src, prog}`, a z kontrolera także `mod` (zmiany nuty) i `ctl` (strona). Ponieważ wszystkie źródła używają tego samego wejścia, pętla i nagranie odtwarzają dźwięk razem z obrazem.
 
 ## Moduły
 
@@ -31,6 +32,7 @@ Gest to `{type, id, x, y, speed, swirl, press, src, prog}`. Ponieważ wszystkie 
 | Ekran startowy | `src/ui/WelcomeScreen.tsx`, `ribbons.ts` | Osobne warstwy: wstęgi (jeden shader), znak, napis SVG, przycisk. Po wejściu znika z drzewa i zwalnia kontekst GPU. Do tego czasu symulacja stoi. |
 | Motyw powitalny | `src/engine/welcome-sound.ts` | Krople, powiew i rozkwit akordu we własnym AudioContext, więc poza nagraniem i looperem. Raz na uruchomienie. Zgodę daje `FluxoraNative.audioFocus`. |
 | Dobór mocy | `src/engine/device.ts`, `bench.ts` | Pomiar silnika daje poziom 0–3 osobno dla dźwięku i obrazu. Zacięcia, wolne klatki i awarie go obniżają, trzy spokojne uruchomienia podnoszą. |
+| Kontrolery ruchu | `src/motion/` | Bluetooth, parser ramek, orientacja, gesty, tryby i przypisania. Opis: `MOTION.md`. |
 | Looper | `src/engine/looper.ts` | Pętla na żywo z warstwami. `toggle()` włącza i wyłącza, `dub()` dogrywa, `cancel()` porzuca bieżące nagranie. W nagraniu każda warstwa jest osobną ścieżką. |
 | Settings Manager | `src/engine/settings.ts` | Stan aplikacji, zdarzenia zmian, wymienny magazyn danych. |
 | UI Controller | `src/ui/controller.ts` | Stan aplikacji i akcje. Komponenty React w `src/ui/*.tsx` tylko go rysują. |

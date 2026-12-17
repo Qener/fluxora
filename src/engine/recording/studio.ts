@@ -165,7 +165,7 @@ export class Studio extends Emitter<StudioEvents> {
       this.mode = 'idle';
       p.endless = false;
       p.stop();
-      const au = g.automation.filter((a) => a.k === 'param' && /^(fx|vis)\./.test(a.p));
+      const au = g.automation.filter((a) => a.k === 'param' && /^(fx|vis|motion)\./.test(a.p));
       if (g.tracks.length || au.length)
         this.edit(s, () => {
           s.progs = g.progs;
@@ -178,7 +178,7 @@ export class Studio extends Emitter<StudioEvents> {
                 : 0
           );
           for (const t of g.tracks) {
-            t.name = 'Warstwa ' + (s.tracks.length + 1);
+            t.name = t.ctl ? t.name : 'Warstwa ' + (s.tracks.length + 1);
             t.clips[0].dur = s.dur;
             s.tracks.push(t);
           }
@@ -196,6 +196,10 @@ export class Studio extends Emitter<StudioEvents> {
   }
   capture(ev: GestureEvent) {
     this.gestures.capture(ev);
+  }
+  /** Zmiana parametru, która nie pochodzi z ustawień: efekty z kontrolera ruchu i jego gesty. */
+  mark(p: string, v: unknown) {
+    if (this.recording) this.gestures.param(p, v);
   }
   change(path: string) {
     if (!this.recording || !this.gestures.on) return;

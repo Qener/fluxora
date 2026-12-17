@@ -1,5 +1,6 @@
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor, type PluginListenerHandle, registerPlugin } from '@capacitor/core';
 import type { ExportFile } from '../engine/types.ts';
+import type { Ble, BleEvents, BleStatus } from '../motion/ble.ts';
 
 // Most do Androida. Kod natywny: native/android/java/FluxoraNativePlugin.java.
 // W przeglądarce (npm run dev) zapis działa jako zwykłe pobranie pliku.
@@ -117,4 +118,57 @@ export async function exitInfo(): Promise<ExitInfo | null> {
   } catch {
     return null;
   }
+}
+
+// --- Bluetooth. Kod natywny: native/android/java/FluxoraMotionPlugin.java ---
+interface Packets {
+  address: string;
+  /** Czas odebrania w ms na zegarze telefonu i bajty w base64, w kolejności przyjścia. */
+  times: number[];
+  data: string[];
+  /** Kiedy odebrano pierwszy pakiet według zegara ściennego. */
+  wall: number;
+}
+interface FluxoraMotion {
+  status(): Promise<BleStatus>;
+  prepare(): Promise<BleStatus>;
+  scan(o: { on: boolean; quick: boolean }): Promise<void>;
+  connect(o: Record<string, string | undefined>): Promise<void>;
+  disconnect(o: { address: string }): Promise<void>;
+  write(o: { address: string; characteristic: string; data: string }): Promise<void>;
+  rssi(o: { address: string }): Promise<void>;
+  addListener(e: 'data', f: (x: Packets) => void): Promise<PluginListenerHandle>;
+  addListener<K extends Exclude<keyof BleEvents, 'data'>>(
+    e: K,
+    f: (x: BleEvents[K]) => void
+  ): Promise<PluginListenerHandle>;
+}
+/** Radio telefonu. null = platforma go nie ma, wtedy działa tylko symulator. */
+export function bluetooth(): Ble | null {
+  if (!isNative) return null;
+  const p = registerPlugin<FluxoraMotion>('FluxoraMotion');
+  return {
+    listen(h) {
+      for (const k of ['found', 'state', 'battery', 'rssi', 'adapter'] as const) void p.addListener(k, (e) => h(k, e));
+      void p.addListener('data', (e) =>
+        h('data', {
+          address: e.address,
+          packets: e.times.map((t, i) => ({
+            t: t / 1000,
+            bytes: Uint8Array.from(atob(e.data[i]), (c) => c.charCodeAt(0))
+          })),
+          delay: Date.now() - e.wall
+        })
+      );
+    },
+    status: () => p.status(),
+    prepare: () => p.prepare(),
+    scan: (on, quick = false) => p.scan({ on, quick }),
+    connect: (address, d) =>
+      p.connect({ address, service: d.service, notify: d.notify, battery: d.battery, led: d.led }),
+    disconnect: (address) => p.disconnect({ address }),
+    write: (address, characteristic, bytes) =>
+      p.write({ address, characteristic, data: btoa(String.fromCharCode(...bytes)) }),
+    rssi: (address) => p.rssi({ address })
+  };
 }

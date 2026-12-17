@@ -5,7 +5,7 @@ import { FluxoraCore } from '../engine/core.ts';
 import { GestureEngine } from '../engine/gestures.ts';
 import { autoLevel, generate, type LockId, randomName, type StyleId, tame } from '../engine/generator.ts';
 import { allGroups, MOODS } from '../engine/library/moods.ts';
-import { INSTRUMENTS, Library, MODES, RACKS, THEMES } from '../engine/library/index.ts';
+import { INSTRUMENTS, Library, MASTERS, MODES, RACKS, THEMES } from '../engine/library/index.ts';
 import { BASE_PATCH } from '../engine/sound.ts';
 import { LocalStorageAdapter, SettingsManager } from '../engine/settings.ts';
 import type { ExportFile, Instrument, SoundSet, ModSlot, Power, QualitySetting, Session } from '../engine/types.ts';
@@ -15,9 +15,12 @@ import type { HelpId } from '../help/content.ts';
 import { clamp, Emitter, pick } from '../engine/util.ts';
 import { VisualEngine } from '../engine/visual.ts';
 import { WelcomeSound } from '../engine/welcome-sound.ts';
+import type { Action, SideId } from '../motion/config.ts';
+import type { Device as PadDevice } from '../motion/devices.ts';
 import {
   type ExitInfo,
   type SavedFile,
+  bluetooth,
   deviceAudio,
   exitInfo,
   keepAwake,
@@ -42,6 +45,7 @@ export type TabId =
   | 'more'
   | 'studio'
   | 'looper'
+  | 'motion'
   | 'setup';
 
 /** Strona prostego widoku, na której jest odpowiednik danej zakładki. */
@@ -58,10 +62,11 @@ const EASY: Record<TabId, TabId> = {
   more: 'more',
   studio: 'studio',
   looper: 'more',
+  motion: 'motion',
   setup: 'more'
 };
 /** Strona główna (przycisk na dole), do której należy zakładka. */
-export const HOME: Record<TabId, TabId> = { ...EASY, studio: 'more' };
+export const HOME: Record<TabId, TabId> = { ...EASY, studio: 'more', motion: 'more' };
 
 export class AppController extends Emitter<{ change: void; frame: void }> {
   readonly lib: Library;
@@ -115,6 +120,12 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
   /** Powód ostatniego zamknięcia według systemu Android. */
   exit: ExitInfo | null = null;
   private toastTimer?: ReturnType<typeof setTimeout>;
+  /** Kontroler wybrany w panelu Motion. */
+  hand: SideId = 'L';
+  /** Trwa nauka kierunku „w prawo”. */
+  teaching = false;
+  readonly hasBluetooth: boolean;
+  private motionTimer?: ReturnType<typeof setTimeout>;
 
   constructor(canvas: HTMLCanvasElement, stage: HTMLElement) {
     super();
@@ -124,9 +135,15 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     this.settings = new SettingsManager(storage, this.lib);
     this.visual = new VisualEngine(canvas, this.small);
     this.core = new FluxoraCore(this.settings, this.visual, storage);
-    const { device } = this.core;
+    const { device, motion } = this.core;
+    const radio = bluetooth();
+    this.hasBluetooth = radio !== null;
+    if (radio) motion.use(radio);
     this.core.busy = () =>
-      this.fingers.size > 0 || ['waiting', 'playing'].includes(this.welcome.state) || this.micFrom !== null;
+      this.fingers.size > 0 ||
+      motion.engine.any ||
+      ['waiting', 'playing'].includes(this.welcome.state) ||
+      this.micFrom !== null;
     this.visual.onSlow = () => {
       if (this.state.quality === 'auto') device.slowVisual();
     };
@@ -179,11 +196,21 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
       changed();
     });
     this.core.looper.on('change', changed);
+    // skanowanie i siła sygnału zmieniają się wiele razy na sekundę, a menu wystarczy odświeżyć kilka
+    motion.on('change', () => {
+      this.motionTimer ??= setTimeout(() => {
+        this.motionTimer = undefined;
+        this.awake();
+        changed();
+      }, 120);
+    });
+    motion.on('lost', (name) => this.toast(`Utracono połączenie: ${name}. Łączę ponownie`));
+    motion.on('action', ({ action, side }) => this.motionAction(action, side));
     this.core.studio
       .on('change', () => {
         const s = this.core.studio;
         if (this.view && !s.list.includes(this.view)) this.view = null;
-        keepAwake(this.started && (s.mode !== 'idle' || s.player.state === 'play' || this.core.auto.on));
+        this.awake();
         changed();
       })
       .on('progress', changed)
@@ -216,6 +243,9 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
   private onVisibility() {
     const ac = this.core.audio?.ac as AudioContext | undefined;
     this.core.device.alive(!document.hidden);
+    const { engine, devices } = this.core.motion;
+    engine.pause(document.hidden || this.core.frozen);
+    devices.sleep(document.hidden);
     if (document.hidden) {
       this.gestures.releaseAll();
       this.studio.pause();
@@ -227,6 +257,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     this.welcome.enter();
     this.core.startAudio();
     this.started = true;
+    void this.core.motion.devices.resume();
     if (this.state.welcomeAnim) this.splash();
     if (!this.state.sound) this.toast('Dźwięk jest wyłączony. Włączysz go w „Więcej”');
     if (!this.state.taught) this.startTutor();
@@ -564,6 +595,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
       this.studio.mode === 'idle' &&
       this.studio.player.state !== 'play' &&
       !this.core.auto.on &&
+      !this.core.motion.engine.hands.some((h) => h.note) &&
       l !== 'armed' &&
       l !== 'rec' &&
       l !== 'over' &&
@@ -702,7 +734,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     const a = this.core.auto;
     if (a.on) a.stop();
     else a.start();
-    keepAwake(a.on);
+    this.awake();
     this.toast(a.on ? 'Auto gra. Możesz grać razem z nim' : 'Auto wyłączone');
   }
   startRelax() {
@@ -775,6 +807,102 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
       this.openSession(await this.studio.importSession(await file.text()));
     } catch {
       this.toast('To nie jest plik sesji FLUXORA');
+    }
+  }
+
+  // --- kontrolery ruchu ---
+  /** Ekran nie gaśnie, gdy coś gra samo albo gdy gra się kontrolerem, czyli bez dotykania ekranu. */
+  private awake() {
+    const s = this.studio;
+    keepAwake(
+      this.started &&
+        (s.mode !== 'idle' ||
+          s.player.state === 'play' ||
+          this.core.auto.on ||
+          this.core.motion.devices.linked.length > 0)
+    );
+  }
+  setHand(side: SideId) {
+    this.hand = side;
+    this.emit('change');
+  }
+  /** Znany kontroler: najpierw zgody, potem połączenie. */
+  connectPad(d: PadDevice) {
+    this.core.startAudio();
+    const m = this.core.motion.devices;
+    if (d.sim) return m.connect(d);
+    void m.ensure().then((ok) => (ok ? m.connect(d) : this.toast('Włącz Bluetooth i zezwól na połączenie')));
+  }
+  simulateMotion(on: boolean) {
+    this.core.startAudio();
+    this.core.motion.simulate(on);
+  }
+  centerPad() {
+    this.core.motion.engine.center(this.hand);
+    this.toast('To jest teraz środek');
+  }
+  stillPad() {
+    this.core.motion.engine.still(this.hand);
+    this.toast('Połóż kontroler nieruchomo na sekundę');
+  }
+  /** Czeka, aż użytkownik przechyli kontroler w swoje prawo, i zapamiętuje ten kierunek. */
+  teachRight() {
+    if (this.teaching) return;
+    const side = this.hand;
+    const h = this.core.motion.engine.hand(side);
+    const until = performance.now() + 7000;
+    let held = 0;
+    this.teaching = true;
+    this.toast('Przechyl kontroler w prawo i chwilę przytrzymaj');
+    const step = () => {
+      const { tiltX, tiltY } = h.orient.pose;
+      held = Math.hypot(tiltX, tiltY) > 18 ? held + 1 : 0;
+      const done = held >= 8 && this.core.motion.learnRight(side);
+      if (!done && h.live && performance.now() < until) return void setTimeout(step, 50);
+      this.teaching = false;
+      this.toast(done ? 'Zapamiętane. Wróć do środka i graj' : 'Nie widzę przechylenia. Spróbuj jeszcze raz');
+    };
+    step();
+  }
+  private motionAction(a: Action, side: SideId) {
+    if (a === 'record') void this.record();
+    else if (a === 'loop') this.loop();
+    else if (a === 'next' || a === 'prev') {
+      const ids = MASTERS.map((m) => m.id);
+      const i = ids.indexOf(this.state.presetId ?? '');
+      const id = ids[(i + (a === 'next' ? 1 : ids.length - 1) + (i < 0 && a === 'prev' ? 1 : 0)) % ids.length];
+      this.loadSet(id);
+      this.toast(this.lib.name(id) ?? '');
+    } else if (a === 'inst') {
+      const m = this.core.motion;
+      const now = m.config.hands[side].sound.slice(2) || this.state.layer.inst || '';
+      const cat = INSTRUMENTS.find((x) => x.id === now)?.cat ?? 'Synth Lead';
+      const same = INSTRUMENTS.filter((x) => x.cat === cat);
+      const next = same[(same.findIndex((x) => x.id === now) + 1) % same.length];
+      m.edit(side, { sound: 'i:' + next.id });
+      this.toast(next.name);
+    }
+  }
+  /** Zapis surowych danych czujnika: drugie dotknięcie kończy i zapisuje plik. */
+  logMotion(d: PadDevice) {
+    const m = this.core.motion.devices;
+    if (!m.log) {
+      m.startLog(d);
+      return this.toast('Nagrywam dane czujnika');
+    }
+    const text = m.stopLog();
+    if (!text) return this.toast('Nie było danych do zapisania');
+    void this.export(() => ({
+      filename: 'fluxora-ruch.jsonl',
+      data: new Blob([text], { type: 'application/x-ndjson' })
+    }));
+  }
+  async replayMotion(f: File) {
+    try {
+      this.core.startAudio();
+      this.core.motion.replay(await f.text());
+    } catch {
+      this.toast('To nie jest zapis ruchu');
     }
   }
 

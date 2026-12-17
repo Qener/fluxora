@@ -353,7 +353,7 @@ class Voice {
     const p = this.p,
       ac = this.en.ac;
     // modulacja podłączona tylko wtedy, gdy ma źródło: pusta i tak kosztowałaby pełne liczenie
-    const fm = p.fmI > 0 || this.f.swirl > 0.9 || p.mx.some((m) => m[1] === 'fm' && m[2]);
+    const fm = p.fmI > 0 || this.m.fm !== undefined || this.f.swirl > 0.9 || p.mx.some((m) => m[1] === 'fm' && m[2]);
     if (fm) this.osc('sine', p.fmR, 0, t, this.fm);
     const list: [Wave, number, number, number][] = [
       [p.o1, p.l1, 0, 0],
@@ -669,12 +669,12 @@ class Voice {
       cents: m.cents + (p.shift - (this.first.shift ?? 0)) * 1200 + L.trans * 100,
       gain: m.gain * p.gain * L.gain,
       cut: m.cut + L.cut,
-      fm: p.fmI * (on('timbre') ? 0.1 + 2.2 * m.yRaw : 1) + m.sw * f.swirl * 0.6 * (0.3 + p.fmI),
+      fm: p.fmI * (on('timbre') ? 0.1 + 2.2 * m.yRaw : 1) + m.sw * f.swirl * 0.6 * (0.3 + p.fmI) + (m.fm ?? 0),
       noise: p.noise * (on('timbre') ? 0.4 + m.yRaw : 1) * (0.6 + m.sp),
       vib: p.vibD * (on('vibrato') ? 0.2 + 4 * m.yRaw : 1) + m.vib,
       pan: m.pan + L.pan,
       pos: p.pos + (on('timbre') ? (m.yRaw - 0.5) * 0.9 : 0) + m.sw * f.swirl * 0.25,
-      res: 0,
+      res: m.res ?? 0,
       morph: m.morph
     };
     v.gain *= clamp(2 ** ((-(v.cents / 100 + 9) / 12) * 0.2), 0.45, 1.5); // wysokie tony nie kłują w uszy
@@ -711,7 +711,7 @@ class Voice {
     go(this.amp.gain, v.gain, 0.018);
     for (const f of this.filters) {
       go(f.detune, v.cut * 1200, 0.025);
-      if (v.res) go(f.Q, Math.max(0.1, p.res + v.res), 0.05);
+      if (v.res || m.res !== undefined) go(f.Q, Math.max(0.1, p.res + v.res), 0.05);
     }
     go(this.vib.gain, v.vib, 0.05);
     go(this.fm.gain, v.fm * 440 * p.fmR, 0.03);
@@ -988,7 +988,8 @@ export class AudioEngine {
     this.fx.apply(s.fx, s.bpm);
     to(this.fx.n.master.gain, s.master ** 1.5 * 1.5);
     s.layers.forEach((l, i) => {
-      for (const lane of ['live#', 'preview#']) this.channels.get(lane + i)?.apply({ ...l.patch });
+      for (const lane of ['live', 'preview', ...this.followers])
+        this.channels.get(`${lane}#${i}`)?.apply({ ...l.patch });
     });
     for (const v of this.voices) if (v.slot >= 0 && s.layers[v.slot]) v.follow(s.layers[v.slot], this.ac.currentTime);
     to(this.fx.mute.gain, s.sound && !this.hushed ? 1 : 0, 0.02);
@@ -1008,7 +1009,11 @@ export class AudioEngine {
   time(t?: number) {
     return Math.max(t || 0, this.ac.currentTime);
   }
-  on(id: string, pr: Program, m: Mapped, t?: number, lane = 'live', finger = 0) {
+  /** Ścieżki kontrolerów ruchu, które grają bieżącym brzmieniem. */
+  private followers = new Set<string>();
+  on(id: string, pr: Program, m: Mapped, t?: number, lane = 'live', finger = 0, follow = false) {
+    if (follow) this.followers.add(lane);
+    else this.followers.delete(lane);
     const at = this.time(t);
     this.off(id, at);
     const f = perfOf(pr),
@@ -1021,7 +1026,17 @@ export class AudioEngine {
       ch.apply(p);
       const l = ch.last,
         from = f.glide > 0.03 && l && l.off && at - l.off < 1.2 ? l.cents : undefined,
-        v = new Voice(this, ch, L, f, full(pr.patch), m, at, from, lane === 'live' || lane === 'preview' ? i : -1);
+        v = new Voice(
+          this,
+          ch,
+          L,
+          f,
+          full(pr.patch),
+          m,
+          at,
+          from,
+          follow || lane === 'live' || lane === 'preview' ? i : -1
+        );
       this.voices.add(v);
       made.push(v);
       ch.last = { cents: m.cents + (p.shift - full(pr.patch).shift) * 1200 + L.trans * 100 };

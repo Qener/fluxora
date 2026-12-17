@@ -1,4 +1,5 @@
-import type { Automation, GestureEvent, NoteEvent, Program, Snapshot, Source, Track } from '../types.ts';
+import type { Automation, GestureEvent, ModPack, NoteEvent, Program, Snapshot, Source, Track } from '../types.ts';
+import { packMod } from '../mapping.ts';
 import { makeTrack } from './model.ts';
 
 // Gesture Recorder: współrzędne dotyku, czas, cechy gestu, parametry syntezatora i zmiany ustawień.
@@ -8,9 +9,20 @@ const r4 = (v: number | undefined) => Math.round((v || 0) * 1e4) / 1e4;
 
 interface Lane {
   src: Source;
+  label?: string;
+  ctl?: string;
   ev: NoteEvent[];
 }
-type Body = [x: number, y: number, speed: number, swirl: number, press: number, prog: number, finger?: number];
+type Body = [
+  x: number,
+  y: number,
+  speed: number,
+  swirl: number,
+  press: number,
+  prog: number,
+  finger?: number,
+  mod?: ModPack
+];
 interface OpenNote {
   n: number;
   lane: Lane;
@@ -62,11 +74,13 @@ export class GestureRecorder {
     const t = r4(Math.max(0, this.clock(ev.t)));
     const key = ev.lane || 'live';
     let lane = this.lanes.get(key);
-    if (!lane) this.lanes.set(key, (lane = { src: ev.src, ev: [] }));
+    if (!lane) this.lanes.set(key, (lane = { src: ev.src, label: ev.label, ctl: ev.ctl, ev: [] }));
     let i = this.progs.indexOf(ev.prog);
     if (i < 0) i = this.progs.push(ev.prog) - 1;
     const body: Body = [r4(ev.x), r4(ev.y), r4(ev.speed), r4(ev.swirl), r4(ev.press), i];
-    if (ev.finger) body.push(ev.finger);
+    const mod = packMod(ev.mod);
+    if (mod) body.push(ev.finger ?? 0, mod);
+    else if (ev.finger) body.push(ev.finger);
     let o = this.open.get(ev.id);
     let type = ev.type;
 
@@ -104,13 +118,15 @@ export class GestureRecorder {
     const tracks = [...this.lanes.values()]
       .filter((l) => l.ev.length)
       .map((l) => {
-        const n = (count[l.src] = (count[l.src] || 0) + 1);
-        const name = l.src === 'auto' ? names.auto : `${names[l.src]} ${n}`;
-        return makeTrack(
+        const n = l.label ? 0 : (count[l.src] = (count[l.src] || 0) + 1);
+        const name = l.label ?? (l.src === 'auto' ? names.auto : `${names[l.src]} ${n}`);
+        const track = makeTrack(
           name,
           l.ev.sort((a, b) => a[0] - b[0]),
           dur
         );
+        if (l.ctl) track.ctl = l.ctl;
+        return track;
       });
     return { dur, tracks, progs: this.progs, automation: this.auto };
   }

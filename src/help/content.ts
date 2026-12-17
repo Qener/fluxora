@@ -1525,6 +1525,138 @@ export const HELP: HelpBase = {
     'Aplikacja odtwarza gesty i filmuje obraz.',
     'Zmień motyw obrazu sesji i nagraj drugą wersję filmu.',
     'Trwa tyle, ile sesja. Nie zamykaj aplikacji w tym czasie.'
+  ),
+  // --- kontrolery ruchu ---
+  motion: c(
+    'Granie kontrolerami TRIKI przez Bluetooth, bez dotykania ekranu.',
+    'Przechylenie kontrolera przesuwa punkt na ekranie, a przycisk gra jak dotknięcie palcem. Możesz używać dwóch kontrolerów i ekranu naraz.',
+    'Obudź TRIKI przyciskiem, dotknij „Szukaj” i wybierz go z listy.',
+    'Dźwięk, obraz, pętla i nagrywanie działają tak samo jak przy dotyku.'
+  ),
+  'motion.sim': c(
+    'Dwa kontrolery na niby, które same się poruszają.',
+    'Grają tą samą drogą co prawdziwe, więc od razu słychać i widać działanie trybu.',
+    'Włącz symulator, zmieniaj tryby i słuchaj różnic.',
+    'Nie sprawdza zasięgu ani opóźnienia prawdziwego kontrolera.'
+  ),
+  'motion.sound': c(
+    'Instrument lub zestaw, którym gra ten kontroler.',
+    '„Bieżące brzmienie” gra tym samym co palec i idzie za każdą zmianą suwaka.',
+    'Lewa ręka: bas. Prawa ręka: lead.',
+    'Skala i tonacja są wspólne dla całej aplikacji.'
+  ),
+  'motion.act': c(
+    'Co włącza dźwięk kontrolera.',
+    '„Przycisk” gra do puszczenia, „Przełącznik” gra do drugiego naciśnięcia. „Cały czas” gra bez przerwy, a „Ruch” milknie, gdy zatrzymasz dłoń.',
+    'Do melodii wybierz „Przycisk”, do tła „Cały czas”.',
+    'Po utracie połączenia dźwięk zawsze gaśnie.'
+  ),
+  'motion.vol': c(
+    'Poziom dźwięku tego kontrolera.',
+    'Zmienia głośność jego nut, bez wpływu na palce i drugi kontroler.',
+    'Ścisz bas, jeśli zagłusza melodię.'
+  ),
+  'motion.pan': c(
+    'Miejsce kontrolera w stereo.',
+    'Przesuwa jego dźwięk w lewo lub w prawo.',
+    'Lewy kontroler 25% w lewo, prawy 25% w prawo.',
+    'Najlepiej słychać to w słuchawkach.'
+  ),
+  'motion.color': c(
+    'Kolor śladu, który kontroler zostawia w cieczy.',
+    'Barwi smugi i punkt na ekranie.',
+    'Dwa różne kolory pokazują, która ręka gra.'
+  ),
+  'motion.kit': c(
+    'Trzy dźwięki perkusyjne wybierane przechyłem.',
+    'Uderzenie gra bęben z tej strony, w którą przechylasz kontroler.',
+    'Stopa na wprost, tom po lewej, konga po prawej.',
+    'Siłę ruchu słychać jako głośność.'
+  ),
+  'motion.hit': c(
+    'Jak mocny ruch liczy się jako uderzenie.',
+    'Niski próg łapie lekkie machnięcia, wysoki tylko zdecydowane uderzenia.',
+    'Zwiększ, jeśli bęben gra sam. Zmniejsz, jeśli gubi uderzenia.',
+    'Współpracuje z odstępem uderzeń.'
+  ),
+  'motion.gap': c(
+    'Najkrótsza przerwa między dwoma uderzeniami.',
+    'Chroni przed podwójnym dźwiękiem z jednego ruchu.',
+    'Zacznij od 110 ms. Do szybkich rytmów zejdź do 70 ms.'
+  ),
+  'motion.profile': c(
+    'Twoje zapisane ustawienia obu kontrolerów.',
+    'Profil pamięta tryb, brzmienia, przypisania i czułość.',
+    'Zapisz osobny profil do spokojnego grania i do bębnów.',
+    '„Przywróć” wraca do ustawień wybranego trybu.'
+  ),
+  'motion.center': c(
+    'Trzy kroki, dzięki którym punkt słucha dłoni.',
+    '„Środek” przyjmuje bieżące ułożenie za środek ekranu. „Wskaż prawo” uczy aplikację kierunku, bo kontroler jest okrągły. „Spoczynek” mierzy błąd żyroskopu, gdy kontroler leży nieruchomo.',
+    'Chwyć kontroler wygodnie, dotknij „Środek”, potem „Wskaż prawo” i przechyl go w prawo.',
+    'Środek ustawisz też gestem, jeśli go przypiszesz.'
+  ),
+  'motion.sens': c(
+    'Jak mocno punkt reaguje na przechylenie.',
+    'Większa czułość: mały ruch dłoni przesuwa punkt przez cały ekran.',
+    'Zacznij od ×1 i zwiększaj, aż dojdziesz do brzegu bez wysiłku.',
+    'Zależy od kąta do brzegu.'
+  ),
+  'motion.smooth': c(
+    'Tłumi drżenie dłoni.',
+    'Więcej wygładzania to spokojniejszy punkt, ale odrobinę późniejsza reakcja przy wolnych ruchach.',
+    'Bębny: 10%. Melodie: 35%. Tła: 60%.'
+  ),
+  'motion.dead': c(
+    'Obszar wokół środka, w którym nic się nie dzieje.',
+    'Punkt stoi pewnie na środku mimo drobnych ruchów.',
+    'Zwykle 5%. Zwiększ, gdy środek ucieka.'
+  ),
+  'motion.range': c(
+    'O ile stopni trzeba przechylić kontroler, aby dojść do brzegu ekranu.',
+    'Mały kąt daje szybkie granie, duży precyzyjne.',
+    '45° na start, 30° do szybkich melodii.',
+    'Czułość działa jak mnożnik tego ustawienia.'
+  ),
+  'motion.reach': c(
+    'Jaką część ekranu obejmuje kontroler.',
+    'Ogranicza zakres ruchu wokół środka, więc także zakres nut.',
+    '60%, gdy skrajne nuty są za wysokie lub za niskie.'
+  ),
+  'motion.axes': c(
+    'Zmienia strony, w które jedzie punkt.',
+    'Odwraca ruch albo zamienia przechył w bok z przechyłem w przód.',
+    'Punkt jedzie w lewo, gdy przechylasz w prawo? Najpierw użyj „Wskaż prawo”.'
+  ),
+  'motion.map': c(
+    'Lista połączeń: który ruch co zmienia i jak mocno.',
+    'Suwak w prawo działa zgodnie z ruchem, w lewo odwrotnie. Efekty i siła obrazu dotyczą całości, reszta tylko nut tego kontrolera.',
+    'Obrót → Cutoff 50%: skręt dłoni otwiera brzmienie.',
+    'Głębokość FM słychać w brzmieniach z falami i FM. Obrót po chwili wraca do zera, bo kontroler nie ma kompasu.'
+  ),
+  'motion.button': c(
+    'Co robi przycisk na kontrolerze.',
+    'Gra dźwięk albo wykonuje wybraną akcję, np. zmienia zestaw.',
+    'W trybie „Cały czas” ustaw przycisk na „Następny zestaw”.',
+    'Gdy przycisk ma grać, zostaw „Gra dźwięk”.'
+  ),
+  'motion.gesture': c(
+    'Akcje przypisane do ruchów.',
+    'Potrząśnięcie, szarpnięcie, szybki obrót i dwa szybkie naciśnięcia mogą włączać efekt, akcent, pętlę albo nagrywanie.',
+    'Potrząśnięcie → Rozbłysk efektów.',
+    'Rozpoznane gesty zapisują się też w nagraniu.'
+  ),
+  'motion.rate': c(
+    'Ile pomiarów na sekundę wysyła kontroler.',
+    'Więcej pomiarów to szybsza reakcja i większe zużycie jego baterii.',
+    'Zostaw 104 Hz. Zmniejsz do 52 Hz, jeśli w diagnostyce przybywa przerw.',
+    'Ustawienie działa dla obu kontrolerów.'
+  ),
+  'motion.log': c(
+    'Zapis surowych danych z kontrolera do pliku.',
+    'Nie ma w nim dźwięku. Pozwala odtworzyć ten sam ruch bez kontrolera i znaleźć przyczynę błędu.',
+    'Nagraj 20 sekund ruchu, który źle działa, i wyślij plik twórcy.',
+    'Format jest zgodny z programem TrikiScope.'
   )
 };
 

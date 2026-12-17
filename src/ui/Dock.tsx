@@ -3,6 +3,7 @@ import { useApp, useFrame } from './context.ts';
 import { HOME, type TabId } from './controller.ts';
 import { clock } from './format.ts';
 import { Icon, IconButton } from './Icon.tsx';
+import { MotionKey } from './MotionTab.tsx';
 
 /** Przeciąganie menu za strzałkę lub za nagłówek: zmienia wysokość, a ruch na sam dół je chowa. */
 export function usePanelDrag(onTap?: () => void) {
@@ -117,6 +118,7 @@ export function Dock() {
             {app.open ? 'Schowaj' : 'Menu'}
           </span>
         </button>
+        <MotionKey />
         {app.looping && <LoopRow />}
         <div className="keys">
           <button id="sound" type="button" className={on('library')} onClick={() => app.toggle('library')}>

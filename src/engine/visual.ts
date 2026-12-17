@@ -404,7 +404,10 @@ export class VisualEngine {
         continue;
       }
       const amp = (t.env * (0.25 + 0.75 * t.m.amp) + t.hit * 1.2) * (0.75 + 0.5 * this.lv.rms),
-        c = this.color(t.m.tone + 0.16 * Math.sin(this.T * 2.1 + t.m.midi) + 0.1 * Math.sin(this.T * 5.3), t.pal),
+        c = this.color(
+          t.m.tone + (t.m.tint ?? 0) + 0.16 * Math.sin(this.T * 2.1 + t.m.midi) + 0.1 * Math.sin(this.T * 5.3),
+          t.pal
+        ),
         w = 0.25 + t.m.bright * 0.35,
         col = c.map((k: number) => lerp(k, 1, clamp(t.m.bright - 0.6) * 0.35));
       const dx = (t.x - t.px) * this.A,

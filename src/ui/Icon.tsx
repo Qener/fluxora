@@ -35,6 +35,12 @@ const PATHS = {
       <circle cx="19" cy="16" r="2" />
     </>
   ),
+  motion: (
+    <>
+      <rect x="8" y="7" width={8} height={13} rx="4" />
+      <path d="M12 11v.1M5 9a9 9 0 0 1 14 0M8 4.5a9 9 0 0 1 8 0" />
+    </>
+  ),
   hide: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
   stop: <rect x="7" y="7" width={10} height={10} rx="1.5" fill="currentColor" />,
   play: <path d="M8 5l11 7-11 7z" fill="currentColor" />,

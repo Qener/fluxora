@@ -1,5 +1,6 @@
 import { zip } from '../engine/recording/export.ts';
 import type { ExportFile } from '../engine/types.ts';
+import type { Ble } from '../motion/ble.ts';
 import type { DeviceAudio, ExitInfo, SavedFile } from './native.ts';
 
 // Warstwa platformy dla artefaktu Claude. Ten sam interfejs co native.ts, podmieniana przez tools/artifact.mjs.
@@ -101,3 +102,5 @@ export async function prepare() {
 }
 export function refreshRate(_high: boolean) {}
 export const exitInfo = async (): Promise<ExitInfo | null> => null;
+/** Artefakt nie ma dostępu do Bluetooth: kontrolery można wypróbować symulatorem. */
+export const bluetooth = (): Ble | null => null;

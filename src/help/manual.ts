@@ -50,6 +50,15 @@ export const CHAPTERS: { id: string; title: string; text: string[] }[] = [
     ]
   },
   {
+    id: 'motion',
+    title: 'Kontrolery ruchu',
+    text: [
+      'Mała ikona obok „Menu” otwiera panel Motion. Obudź TRIKI przyciskiem, dotknij „Szukaj” i wybierz go z listy. Drugi dołączysz tak samo.',
+      'W Kalibracji ustaw środek, a potem wskaż prawo. Przechylenie przesuwa punkt, przycisk gra.',
+      'Każdy kontroler nagrywa się na własnej ścieżce i działa z pętlą. Nagranie odtworzysz bez kontrolera.'
+    ]
+  },
+  {
     id: 'layers',
     title: 'Warstwy i strefy',
     text: [
