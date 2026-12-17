@@ -19,14 +19,15 @@
 
 Interfejs i silnik przetestowano w Chromium z emulacją ekranu telefonu. Na fizycznych urządzeniach trzeba zmierzyć:
 
-0. Wersja 0.9.1 na Redmi Note 13 Pro 5G: zacięcia dźwięku i awarie zgłoszone w 0.9.0. Przyczyny awarii nie znamy, dopóki nie będzie raportu z telefonu.
-1. Czas od dotyku do dźwięku. Najprościej nagrać stuknięcie i dźwięk drugim telefonem.
-2. Płynność obrazu oraz nagrzewanie po 10 minutach grania.
-3. Nagrywanie filmu: dostępność i format zależą od wersji WebView.
-4. Obciążenie czterema warstwami i czas losowania.
-5. Motyw powitalny: zimny start, telefon wyciszony, muzyka z innej aplikacji, powrót z tła.
-6. Nagrywanie mikrofonem i okno zgody Androida.
-7. Brzmienie na słuch: instrumenty zmierzono, ale nikt ich jeszcze nie ocenił muzycznie.
+1. Redmi Note 13 Pro 5G: czy poprawki z 0.9.1 usunęły zacięcia dźwięku i awarie zgłoszone w 0.9.0. Przyczyny awarii nie znamy, dopóki nie będzie raportu z telefonu.
+2. Huawei P30 Pro: czy układ z 0.9.2 jest poprawny przy powiększonej czcionce systemowej.
+3. Czas od dotyku do dźwięku. Najprościej nagrać stuknięcie i dźwięk drugim telefonem.
+4. Płynność obrazu oraz nagrzewanie po 10 minutach grania.
+5. Nagrywanie filmu: dostępność i format zależą od wersji WebView.
+6. Obciążenie czterema warstwami i czas losowania.
+7. Motyw powitalny: zimny start, telefon wyciszony, muzyka z innej aplikacji, powrót z tła.
+8. Nagrywanie mikrofonem i okno zgody Androida.
+9. Brzmienie na słuch: instrumenty zmierzono, ale nikt ich jeszcze nie ocenił muzycznie.
 
 ## Przy każdym wydaniu
 

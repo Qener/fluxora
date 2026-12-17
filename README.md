@@ -7,6 +7,10 @@
   <img src="docs/img/start.webp" alt="Ekran startowy" width="220">
   <img src="docs/img/granie.webp" alt="Gra trzema palcami" width="220">
   <img src="docs/img/kreator.webp" alt="Kreator brzmienia" width="220">
+  <br>
+  <img src="docs/img/brzmienia.webp" alt="Gotowe brzmienia" width="220">
+  <img src="docs/img/motywy.webp" alt="Motywy wizualne" width="220">
+  <img src="docs/img/synteza.webp" alt="Synteza w trybie zaawansowanym" width="220">
   <br><sub>Zrzuty z wersji 0.9.2</sub>
 </p>
 

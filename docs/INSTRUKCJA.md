@@ -42,7 +42,7 @@ Każda zmiana od razu gra. U góry menu są cofanie, porównanie **Przed / Teraz
 
 ## Własny sampel
 
-**Stwórz → Podstawa → Mój sampel**, potem **Wczytaj plik** albo **Nagraj mikrofonem** (do 30 sekund). Przeciągnij brzegi na wykresie, aby wybrać fragment. W trybie **Ziarna** ruch palca w górę przesuwa miejsce odtwarzania.
+**Stwórz → Podstawa → Mój sampel**, potem **Wczytaj plik** albo **Mikrofon** (do 30 sekund). Przeciągnij brzegi na wykresie, aby wybrać fragment. W trybie **Ziarna** ruch palca w górę przesuwa miejsce odtwarzania.
 
 ## Nagrania
 
@@ -60,4 +60,5 @@ W **Więcej → Ustawienia** wyłączysz dźwięk powitalny, animację startową
 | Brak dźwięku przy starcie | Telefon jest całkiem wyciszony albo gra inna aplikacja |
 | Nieruchome tło startowe | W Androidzie wyłączono animacje |
 | Trzaski albo opóźnienie | Tryb zaawansowany → **Więcej → System**: moc dźwięku „Oszczędna”, opóźnienie „Stabilne” |
+| Za małe napisy | Tryb zaawansowany → **Więcej → System → Wielkość kontrolek** |
 | Wolny obraz | W tym samym miejscu obniż jakość grafiki |
