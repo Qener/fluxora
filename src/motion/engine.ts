@@ -6,6 +6,7 @@ import {
   type FxMod,
   GESTURES,
   type HandConfig,
+  type Lock,
   type MotionConfig,
   shape,
   type SideId,
@@ -32,6 +33,9 @@ export interface MotionHost {
   now(): number;
 }
 export type { Fx, Vis };
+
+/** Przy tych akcjach przycisku szybkie kliknięcia są zwykłą obsługą, więc nie włączają „Zawsze włączone”. */
+const STEPS: ReadonlySet<string> = new Set(['next', 'prev', 'inst', 'record', 'loop', 'always']);
 
 interface Note {
   id: string;
@@ -65,6 +69,10 @@ export class Hand {
   seen = -9;
   sampleT: number | null = null;
   latched = false;
+  /** „Zawsze włączone”: gra bez trzymania przycisku, aż do wyłączenia. */
+  always = false;
+  /** Wyciszona tym samym skrótem, gdy kontroler i tak gra cały czas. */
+  muted = false;
   quietFrom = -1;
   hold = 0;
   sent = { t: -9, x: 0.5, y: 0.5, speed: 0 };
@@ -76,7 +84,11 @@ export class Hand {
   }
 }
 
-export class MotionEngine extends Emitter<{ change: void; gesture: { side: SideId; id: string } }> {
+export class MotionEngine extends Emitter<{
+  change: void;
+  gesture: { side: SideId; id: string };
+  always: { side: SideId; on: boolean };
+}> {
   readonly hands: Hand[] = SIDES.map((s, i) => new Hand(s.id, i));
   config: MotionConfig;
   /** Wstrzymanie: pauza nagrania albo aplikacja w tle. */
@@ -109,6 +121,7 @@ export class MotionEngine extends Emitter<{ change: void; gesture: { side: SideI
   attach(side: SideId, bias?: [number, number, number], grip?: number) {
     const h = this.hand(side);
     this.silence(h);
+    h.muted = false;
     if (bias) h.orient.bias = [...bias];
     h.orient.grip = grip ?? 0;
     h.orient.restart();
@@ -143,11 +156,15 @@ export class MotionEngine extends Emitter<{ change: void; gesture: { side: SideI
         a.perf !== b.perf
       );
     });
-    if (hard) this.releaseAll();
+    if (hard) {
+      this.releaseAll();
+      for (const h of this.hands) h.muted = false;
+    }
     this.config = c;
     for (const h of this.hands) {
       h.detect.threshold = this.cfg(h).hit;
       h.detect.gap = this.cfg(h).gap;
+      h.detect.triple = this.cfg(h).gestures.triple !== 'none';
     }
     this.flushFx(true);
   }
@@ -176,9 +193,37 @@ export class MotionEngine extends Emitter<{ change: void; gesture: { side: SideI
     this.silence(h);
     h.orient.calibrate();
   }
-  private silence(h: Hand) {
+  /** Włącza albo wyłącza granie bez trzymania przycisku. Przy aktywacji „Cały czas” wycisza i przywraca. */
+  setAlways(side: SideId, on: boolean) {
+    const h = this.hand(side);
+    const c = this.cfg(h);
+    if (!h.live || c.role === 'drums' || h.orient.settling) return;
+    if (c.activation === 'continuous') h.muted = !on;
+    else h.always = on;
+    h.latched = false;
+    this.end(h); // także krótka nuta z pierwszych kliknięć
+    h.active = false;
+    if (on) this.turn(h, true);
+    else {
+      this.harmony();
+      this.flushFx(true);
+    }
+    this.emit('always', { side, on });
+    this.emit('change');
+  }
+  /** Czy kontroler gra bez trzymania przycisku. */
+  isAlways(side: SideId) {
+    const h = this.hand(side);
+    return this.cfg(h).activation === 'continuous' ? h.live && !h.muted : h.always;
+  }
+  /** keep = krótka przerwa w danych: „Zawsze włączone” wraca razem z nimi. */
+  private silence(h: Hand, keep = false) {
     this.end(h);
     h.active = h.latched = false;
+    if (!keep && h.always) {
+      h.always = false;
+      this.emit('always', { side: h.side, on: false });
+    }
     h.quietFrom = -1;
     h.hold = 0;
     this.harmony();
@@ -215,13 +260,16 @@ export class MotionEngine extends Emitter<{ change: void; gesture: { side: SideI
     if (c.swap) [tx, ty] = [ty, tx];
     if (c.invX) tx = -tx;
     if (c.invY) ty = -ty;
+    const free = (k: Lock) => (c.locks.includes(k) ? 0 : 1);
+    tx *= free('tiltX');
+    ty *= free('tiltY');
     // wygładzanie maleje z prędkością: drżenie znika, a szybki ruch nie ma opóźnienia
     const u = 1 - Math.exp(-dt / Math.max(0.0005, (c.smooth * 0.16) / (1 + p.spin / 90)));
     const ax = h.axes;
     ax.tiltX += (tx - ax.tiltX) * u;
     ax.tiltY += (ty - ax.tiltY) * u;
-    ax.twist += (shape((p.twist / 90) * c.sens, c.dead) - ax.twist) * u;
-    ax.speed += (clamp(p.spin / 500) - ax.speed) * (1 - Math.exp(-dt / 0.08));
+    ax.twist += (shape((p.twist / 90) * c.sens, c.dead) * free('twist') - ax.twist) * u;
+    ax.speed += (clamp(p.spin / 500) * free('speed') - ax.speed) * (1 - Math.exp(-dt / 0.08));
     const at = this.axis(h, 'x', 0);
     const up = this.axis(h, 'y', 0);
     h.x = clamp(0.5 + at * 0.5 * c.reach);
@@ -248,6 +296,7 @@ export class MotionEngine extends Emitter<{ change: void; gesture: { side: SideI
   }
   private press(h: Hand, on: boolean) {
     const c = this.cfg(h);
+    if (h.always && c.button === 'note') return;
     if (c.button !== 'note') {
       if (on) this.act(h, c.button);
       return;
@@ -265,8 +314,8 @@ export class MotionEngine extends Emitter<{ change: void; gesture: { side: SideI
   private byMotion(h: Hand, spin: number, t: number) {
     const c = this.cfg(h);
     if (c.role === 'drums') return;
-    if (c.activation === 'continuous') {
-      if (!h.active) this.turn(h, true);
+    if (h.always || c.activation === 'continuous') {
+      if (!h.active && !h.muted) this.turn(h, true);
     } else if (c.activation === 'motion') {
       if (spin > 70) {
         h.quietFrom = -1;
@@ -285,11 +334,13 @@ export class MotionEngine extends Emitter<{ change: void; gesture: { side: SideI
     h.lastGestureAt = this.host.now();
     this.host.mark('motion.gesture', { side: h.side, id: g.id, force: Math.round(g.force * 100) / 100 });
     this.emit('gesture', { side: h.side, id: g.id });
-    if (c.role !== 'drums' && c.activation === 'gesture' && g.id === c.trigger) {
+    if (c.role !== 'drums' && c.activation === 'gesture' && g.id === c.trigger && !h.always) {
       this.end(h);
       h.active = true;
       this.begin(h, g.force, 0.7);
     }
+    if (c.locks.includes('gestures') && g.id !== 'double' && g.id !== 'triple') return;
+    if (c.gestures[g.id] === 'always' && STEPS.has(c.button)) return;
     this.act(h, c.gestures[g.id], g.force);
   }
   private act(h: Hand, a: Action, force = 1) {
@@ -304,6 +355,7 @@ export class MotionEngine extends Emitter<{ change: void; gesture: { side: SideI
         this.begin(h, 1);
       }
     } else if (a === 'center') this.center(h.side);
+    else if (a === 'always') this.setAlways(h.side, !this.isAlways(h.side));
     else this.host.action(a, h.side);
   }
 
@@ -447,7 +499,7 @@ export class MotionEngine extends Emitter<{ change: void; gesture: { side: SideI
         h.active = false;
       }
       if (h.live && now - h.seen > STALL && (h.active || h.note || h.extra.size)) {
-        this.silence(h);
+        this.silence(h, true);
         h.button = false; // przycisk trzymany po powrocie danych zagra od nowa
         this.flushFx(true);
       }

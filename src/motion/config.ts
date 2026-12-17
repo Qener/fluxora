@@ -64,6 +64,7 @@ export const ACTIVATIONS: Record<Activation, string> = {
 };
 export const ACTIONS = {
   none: 'Nic',
+  always: 'Zawsze włączone',
   fx: 'Rozbłysk efektów',
   accent: 'Akcent',
   center: 'Ustaw środek',
@@ -79,8 +80,21 @@ export const GESTURES: Record<GestureId, string> = {
   jolt: 'Gwałtowny ruch',
   spinL: 'Obrót w lewo',
   spinR: 'Obrót w prawo',
-  double: 'Podwójny przycisk'
+  double: 'Podwójny klik',
+  triple: 'Potrójny klik'
 };
+
+/** Ruchy, które można zablokować. Zablokowana oś stoi na środku, a zablokowane gesty nic nie robią. */
+export const LOCKS = {
+  tiltX: 'Na boki',
+  tiltY: 'Przód–tył',
+  twist: 'Obrót',
+  speed: 'Szybkość',
+  gestures: 'Gesty ruchem'
+} as const;
+export type Lock = keyof typeof LOCKS;
+/** Najprostsze sterowanie: zostaje samo przechylanie i przycisk. */
+export const EASY_LOCKS: readonly Lock[] = ['twist', 'speed', 'gestures'];
 
 /** note = gra nutę, fx = tylko steruje, drums = uderza, harmony = dogrywa do pierwszego kontrolera. */
 export type Role = 'note' | 'fx' | 'drums' | 'harmony';
@@ -115,6 +129,7 @@ export interface HandConfig extends Play {
   invX: boolean;
   invY: boolean;
   swap: boolean;
+  locks: readonly Lock[];
   /** Próg uderzenia w g i odstęp uderzeń w sekundach. */
   hit: number;
   gap: number;
@@ -138,13 +153,13 @@ const BASE_PLAY: Play = {
   activation: 'hold',
   trigger: 'jolt',
   button: 'note',
-  gestures: { shake: 'fx', jolt: 'accent', spinL: 'none', spinR: 'none', double: 'none' },
+  gestures: { shake: 'fx', jolt: 'accent', spinL: 'none', spinR: 'none', double: 'none', triple: 'always' },
   routes: [...XY, r('twist', 'cut', 0.5)],
   perf: {},
   sound: '',
   kit: ['stopa', 'werbel', 'talerz']
 };
-const quiet = { shake: 'none', jolt: 'none', spinL: 'none', spinR: 'none', double: 'none' } as const;
+const quiet = { shake: 'none', jolt: 'none', spinL: 'none', spinR: 'none', double: 'none', triple: 'always' } as const;
 
 export type ModeId = 'cursor' | 'theremin' | 'drums' | 'fx' | 'dual' | 'master' | 'fluid' | 'harmony' | 'cross';
 export interface ModeDef {
@@ -182,8 +197,8 @@ export const MOTION_MODES: readonly ModeDef[] = [
     need: 1,
     d: 'Machnij jak pałką. Przechył wybiera jeden z trzech bębnów, a siła ruchu głośność.',
     play: {
-      L: { role: 'drums', gestures: { ...quiet }, kit: ['tom', 'stopa', 'konga'] },
-      R: { role: 'drums', gestures: { ...quiet }, kit: ['klocek', 'werbel', 'talerz'] }
+      L: { role: 'drums', gestures: { ...quiet, triple: 'none' }, kit: ['tom', 'stopa', 'konga'] },
+      R: { role: 'drums', gestures: { ...quiet, triple: 'none' }, kit: ['klocek', 'werbel', 'talerz'] }
     }
   },
   {
@@ -283,6 +298,7 @@ export const baseHand = (side: SideId, mode: ModeId = 'cursor'): HandConfig => (
   invX: false,
   invY: false,
   swap: false,
+  locks: [],
   hit: 1.2,
   gap: 0.11
 });
@@ -340,6 +356,7 @@ export function complete(raw: unknown): MotionConfig {
       invX: h.invX === true,
       invY: h.invY === true,
       swap: h.swap === true,
+      locks: (Object.keys(LOCKS) as Lock[]).filter((k) => Array.isArray(h.locks) && h.locks.includes(k)),
       hit: within(h.hit, 0.4, 4, d.hit),
       gap: within(h.gap, 0.05, 0.5, d.gap)
     };

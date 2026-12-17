@@ -208,6 +208,8 @@ export class DeviceManager extends Emitter<DeviceEvents> {
   }
   private async close(d: Device) {
     const r = this.radio(d);
+    if (d.led && d.driver.led) await r.write(d.address, d.driver.led, [0]).catch(() => {});
+    d.led = d.led === null ? null : false;
     await r.write(d.address, d.driver.write, d.driver.stop).catch(() => {});
     await r.disconnect(d.address).catch(() => {});
   }

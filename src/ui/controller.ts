@@ -206,6 +206,9 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     });
     motion.on('lost', (name) => this.toast(`Utracono połączenie: ${name}. Łączę ponownie`));
     motion.on('action', ({ action, side }) => this.motionAction(action, side));
+    motion.on('always', ({ side, on }) =>
+      this.toast(`${side === 'L' ? 'Lewy' : 'Prawy'} kontroler: zawsze włączony ${on ? 'WŁ.' : 'WYŁ.'}`)
+    );
     this.core.studio
       .on('change', () => {
         const s = this.core.studio;

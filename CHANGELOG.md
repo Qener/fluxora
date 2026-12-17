@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 0.10.1 (17.12.2026)
+
+- Trzy szybkie kliknięcia na kontrolerze włączają granie bez trzymania przycisku, następne trzy je wyłączają.
+- Blokady ruchów: obrót, boki, przód–tył, szybkość i gesty. „Samo przechylanie” ustawia najprostsze sterowanie jednym dotknięciem.
+- Ustawienia domyślne osobno dla każdego kontrolera, z możliwością cofnięcia.
+
 ## 0.10.0 (17.12.2026)
 
 - FLUXORA Motion: granie kontrolerami ruchu TRIKI przez Bluetooth, także dwoma naraz i razem z ekranem.

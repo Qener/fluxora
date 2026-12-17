@@ -39,6 +39,8 @@ TRIKI ─BLE─► FluxoraMotionPlugin (Java, samo radio) ─► DeviceManager �
 - **Brak danych przez 0,35 s wycisza rękę.** Żadna nuta nie zależy od tego, czy przyszło zdarzenie puszczenia przycisku.
 - **Efekty z ruchu są nakładką** (`FluxoraCore.overlay`). Nie zmieniają ustawień użytkownika i znikają razem z ruchem.
 - **Ponowne łączenie czeka na rozgłaszanie** kontrolera. Uśpiony TRIKI nie odpowiada, więc ślepe próby tylko zajmowałyby radio. Po 90 s szukanie się kończy.
+- **„Zawsze włączone”** to stan grania, a nie ustawienie: rozłączenie, zmiana trybu i schowanie aplikacji go kasują, krótka przerwa w danych nie. Dioda kontrolera pokazuje ten stan.
+- **Trzy kliknięcia** liczą się, gdy odstępy są krótsze niż 0,42 s, a trzymanie krótsze niż 0,28 s. Skrót działa dopiero po końcu serii, więc cztery i więcej szybkich nut go nie wywoła.
 - **W tle** kontrolery dostają komendę stop, a połączenie zostaje.
 
 ## Testy
@@ -58,7 +60,7 @@ Przy każdym kroku zapisz wynik. Jeśli coś nie działa: **Diagnostyka → Nagr
 3. **Spoczynek**, **Środek**, **Wskaż prawo**. Leżący kontroler ma żyroskop blisko 0.
 4. Air Cursor: punkt dochodzi do czterech brzegów i wraca na środek. Po minucie środek się nie przesunął.
 5. Przycisk gra, puszczenie wycisza.
-6. Diagnostyka pokazuje każde naciśnięcie. Dioda się zapala i gaśnie.
+6. Diagnostyka pokazuje każde naciśnięcie. Dioda się zapala i gaśnie. Trzy kliknięcia włączają granie ciągłe, kolejne trzy je wyłączają.
 7. Drugi TRIKI łączy się jako prawy.
 8. Dual Instrument: obie ręce grają naraz i niezależnie.
 9. Do obu kontrolerów dołóż palec na ekranie.

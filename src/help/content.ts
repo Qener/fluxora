@@ -1628,6 +1628,24 @@ export const HELP: HelpBase = {
     'Odwraca ruch albo zamienia przechył w bok z przechyłem w przód.',
     'Punkt jedzie w lewo, gdy przechylasz w prawo? Najpierw użyj „Wskaż prawo”.'
   ),
+  'motion.always': c(
+    'Kontroler gra bez trzymania przycisku.',
+    'Trzy szybkie kliknięcia włączają ciągłe granie, następne trzy je wyłączają i przycisk działa jak wcześniej. Pojedyncze kliknięcia niczego wtedy nie przerywają.',
+    'Kliknij trzy razy i steruj samym przechylaniem.',
+    'Punkt na ekranie ma wtedy przerywaną obwódkę. Przy ustawieniu „Cały czas” ten sam skrót wycisza i przywraca dźwięk. Nie działa w bębnach i gdy przycisk zmienia zestaw, nagrywa lub obsługuje pętlę.'
+  ),
+  'motion.lock': c(
+    'Wyłącza wybrane ruchy, żeby łatwiej było sterować.',
+    'Zablokowana oś stoi na środku, a zablokowane gesty nic nie robią. „Samo przechylanie” blokuje obrót, szybkość i gesty.',
+    'Zablokuj „Przód–tył”, a ruch na boki zmieni tylko wysokość dźwięku.',
+    'Kliknięcia przycisku działają mimo blokady.'
+  ),
+  'motion.reset': c(
+    'Przywraca ustawienia fabryczne tylko tego kontrolera.',
+    'Cofa czułość, blokady, głośność, kolor, brzmienie, przypisania i kierunek „w prawo”. Tryb gry i drugi kontroler zostają bez zmian.',
+    'Użyj, gdy po wielu zmianach kontroler dziwnie reaguje.',
+    'Tym samym przyciskiem od razu cofniesz przywrócenie.'
+  ),
   'motion.map': c(
     'Lista połączeń: który ruch co zmienia i jak mocno.',
     'Suwak w prawo działa zgodnie z ruchem, w lewo odwrotnie. Efekty i siła obrazu dotyczą całości, reszta tylko nut tego kontrolera.',
@@ -1642,7 +1660,7 @@ export const HELP: HelpBase = {
   ),
   'motion.gesture': c(
     'Akcje przypisane do ruchów.',
-    'Potrząśnięcie, szarpnięcie, szybki obrót i dwa szybkie naciśnięcia mogą włączać efekt, akcent, pętlę albo nagrywanie.',
+    'Potrząśnięcie, szarpnięcie, szybki obrót oraz podwójny i potrójny klik mogą włączać efekt, akcent, pętlę albo nagrywanie.',
     'Potrząśnięcie → Rozbłysk efektów.',
     'Rozpoznane gesty zapisują się też w nagraniu.'
   ),

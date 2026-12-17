@@ -444,6 +444,115 @@ test('Motion FX: zero nut, efekty idą za ruchem i wracają po rozłączeniu', (
   w.e.detach('L');
   assert.deepEqual(w.fx.at(-1), [[], 0]);
 });
+/** Szybkie kliknięcia: 80 ms w dole, 120 ms w górze. */
+const clicks = (w, n, side = 'L', pose = P(0, 0)) => {
+  for (let i = 0; i < n; i++) {
+    w.run(0.08, { [side]: B(pose) });
+    w.run(0.12, { [side]: pose });
+  }
+};
+test('trzy kliknięcia włączają granie bez trzymania, kolejne trzy przywracają przycisk', () => {
+  for (const activation of ['hold', 'toggle', 'motion', 'gesture']) {
+    const w = rig('cursor', { L: { activation } });
+    const said = [];
+    w.e.on('always', (x) => said.push(x.on));
+    w.start('L');
+    clicks(w, 3);
+    w.run(1, { L: P(0, 0) });
+    assert.equal(w.on(), 1, activation + ': gra dalej');
+    clicks(w, 1);
+    w.run(0.6, { L: P(0, 0) });
+    assert.equal(w.on(), 1, activation + ': jedno kliknięcie nie przerywa');
+    clicks(w, 3);
+    w.run(1, { L: P(0, 0) });
+    assert.equal(w.on(), 0, activation + ': cisza');
+    assert.deepEqual(said, [true, false]);
+    if (activation === 'hold') {
+      w.run(0.2, { L: B(P(0, 0)) });
+      assert.equal(w.on(), 1);
+      w.run(0.2, { L: P(0, 0) });
+      assert.equal(w.on(), 0);
+    }
+  }
+});
+test('granie ciągłe: wolne nuty go nie włączają, przerwa w danych go nie kasuje, rozłączenie tak', () => {
+  const w = rig('dual');
+  w.start('L', 'R');
+  for (let i = 0; i < 5; i++) {
+    w.run(0.32, { L: B(P(0, 0)), R: P(0, 0) });
+    w.run(0.05, { L: P(0, 0), R: P(0, 0) });
+  }
+  assert.equal(w.e.hand('L').always, false);
+  w.run(0.5, { L: P(0, 0), R: P(0, 0) });
+  clicks(w, 6);
+  w.run(0.6, { L: P(0, 0), R: P(0, 0) });
+  assert.equal(w.e.hand('L').always, false, 'szybkie granie to nie skrót');
+  clicks(w, 3);
+  w.run(0.5, { L: P(0, 0), R: P(0, 0) });
+  assert.ok(w.e.isAlways('L') && !w.e.isAlways('R'));
+  w.run(STALL + 0.2, { R: P(0, 0) });
+  assert.equal(w.on(), 0);
+  w.run(0.1, { L: P(0, 0), R: P(0, 0) });
+  assert.equal(w.on(), 1);
+  w.e.detach('L');
+  w.e.attach('L');
+  w.run(1, { L: P(0, 0), R: P(0, 0) });
+  assert.equal(w.on(), 0);
+});
+test('przy „Cały czas” skrót wycisza i przywraca, a przycisk zmieniający zestawy go nie uruchamia', () => {
+  let w = rig('fluid');
+  w.start('L');
+  assert.equal(w.on(), 1);
+  clicks(w, 3);
+  w.run(0.5, { L: P(0, 0) });
+  assert.equal(w.on(), 0);
+  clicks(w, 3);
+  w.run(0.5, { L: P(0, 0) });
+  assert.equal(w.on(), 1);
+  w = rig('cursor', { L: { button: 'next' } });
+  w.start('L');
+  clicks(w, 3);
+  w.run(0.6, { L: P(0, 0) });
+  assert.equal(w.acts.length, 3);
+  assert.equal(w.on(), 0);
+});
+test('podwójny i potrójny klik nie mylą się ze sobą', () => {
+  const ids = (n, triple) => {
+    const d = new GestureDetector();
+    d.triple = triple;
+    const out = [];
+    for (let i = 0; i < 150; i++) {
+      const at = i / 100;
+      const down = at < n * 0.2 && at % 0.2 < 0.08;
+      out.push(...d.update(at, 0.01, still, 0, down).map((e) => e.id));
+    }
+    return out;
+  };
+  assert.deepEqual(ids(2, true), ['double']);
+  assert.deepEqual(ids(3, true), ['triple']);
+  assert.deepEqual(ids(1, true), []);
+  assert.deepEqual(ids(5, true), []);
+  assert.deepEqual(ids(2, false), ['double']);
+});
+test('blokady: zablokowana oś stoi na środku, gesty milczą, reszta działa', () => {
+  const w = rig('cursor', { L: { locks: ['tiltY', 'twist', 'gestures'], activation: 'continuous' } });
+  w.start('L');
+  w.run(1, { L: (t) => P(go(t, 0, 0.5, 40), go(t, 0, 0.5, 40), go(t, 0, 0.5, 60)) });
+  const e = w.ev.at(-1);
+  assert.ok(e.x > 0.75);
+  assert.equal(e.y, 0.5);
+  assert.ok(Math.abs(e.mod.cut) < 0.01);
+  const n = w.ev.filter((x) => x.type === 'down').length;
+  w.run(0.03, { L: { ...P(40, 40, 60), jolt: 3 } });
+  w.run(0.2, { L: P(40, 40, 60) });
+  assert.equal(w.ev.filter((x) => x.type === 'down').length, n, 'bez akcentu');
+  assert.deepEqual(complete({ hands: { L: { locks: ['twist', 'zle'] } } }).hands.L.locks, ['twist']);
+  // starszy zapis bez nowych pól dostaje domyślne
+  const old = JSON.parse(JSON.stringify(baseConfig()));
+  delete old.hands.L.locks;
+  delete old.hands.L.gestures.triple;
+  assert.deepEqual(complete(old), baseConfig());
+});
 test('rozbłysk efektów kończy się sam albo razem z rozłączeniem', () => {
   const w = rig('fx');
   w.start('L');

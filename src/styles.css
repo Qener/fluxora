@@ -2106,6 +2106,10 @@ body.simple[data-density='large'] {
   border-radius: 50%;
   background: var(--c);
 }
+#pads .keep {
+  outline: 2px dashed var(--c);
+  outline-offset: 5px;
+}
 #pads .on {
   opacity: 1;
   box-shadow: 0 0 22px var(--c);

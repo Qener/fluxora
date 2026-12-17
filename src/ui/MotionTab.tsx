@@ -10,8 +10,11 @@ import {
   ACTIVATIONS,
   type Axis,
   AXES,
+  EASY_LOCKS,
   GESTURES,
   type HandConfig,
+  type Lock,
+  LOCKS,
   modeOf,
   type ModeId,
   MOTION_MODES,
@@ -217,6 +220,7 @@ function Pad({ d }: { d: Device }) {
             />
             {!d.sim && <Button onClick={() => m.forget(d)}>Zapomnij</Button>}
           </div>
+          {side && <Reset key={side} side={side} />}
         </div>
       )}
     </div>
@@ -369,8 +373,74 @@ function PlayMode() {
           onChange={(color) => set({ color })}
         />
       </div>
+      {h.role !== 'drums' && (
+        <Switch
+          id="motion.always"
+          label="Zawsze włączone"
+          on={m.engine.isAlways(app.hand)}
+          onChange={(v) => {
+            if (m.engine.hand(app.hand).live) m.engine.setAlways(app.hand, v);
+            else app.toast('Najpierw połącz kontroler');
+          }}
+        />
+      )}
+      <Locks />
       <Profiles />
     </>
+  );
+}
+/** Blokady ruchów: im mniej ruchów działa, tym łatwiej zapanować nad dźwiękiem. */
+function Locks() {
+  const app = useApp();
+  const m = app.core.motion;
+  const { locks } = m.config.hands[app.hand];
+  const set = (k: readonly Lock[]) => m.edit(app.hand, { locks: k });
+  const easy = EASY_LOCKS.length === locks.length && EASY_LOCKS.every((k) => locks.includes(k));
+  return (
+    <>
+      <div className="bar">
+        <Head topic="motion.lock">Zablokuj ruchy</Head>
+        <Button className={easy ? 'on' : ''} pressed={easy} onClick={() => set(easy ? [] : EASY_LOCKS)}>
+          Samo przechylanie
+        </Button>
+      </div>
+      <div className="chips">
+        {list(LOCKS).map(([k, n]) => (
+          <button
+            key={k}
+            type="button"
+            className={locks.includes(k) ? 'sel' : ''}
+            aria-pressed={locks.includes(k)}
+            onClick={() => set(locks.includes(k) ? locks.filter((x) => x !== k) : [...locks, k])}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+/** Ustawienia fabryczne jednego kontrolera. Po użyciu ten sam przycisk cofa zmianę. */
+function Reset({ side }: { side: SideId }) {
+  const app = useApp();
+  const undo = useRef<(() => void) | null>(null);
+  const [done, setDone] = useState(false);
+  const name = side === 'L' ? 'lewego' : 'prawego';
+  return (
+    <div className="bar">
+      <Button
+        className="grow"
+        onClick={() => {
+          if (done) undo.current?.();
+          else undo.current = app.core.motion.resetHand(side);
+          app.toast(done ? 'Cofnięto' : `Przywrócono domyślne ustawienia ${name} kontrolera`);
+          setDone(!done);
+        }}
+      >
+        {done ? 'Cofnij przywrócenie' : `Przywróć domyślne dla ${name}`}
+      </Button>
+      <Info topic="motion.reset" name="Ustawienia domyślne" />
+    </div>
   );
 }
 function Profiles() {
@@ -540,6 +610,7 @@ function Calibration() {
         <Switch id="motion.axes" label="Odwróć przód" on={c.invY} onChange={(invY) => set({ invY })} />
         <Switch id="motion.axes" label="Zamień osie" on={c.swap} onChange={(swap) => set({ swap })} />
       </div>
+      <Reset key={app.hand} side={app.hand} />
     </>
   );
 }
@@ -765,6 +836,7 @@ export function MotionCursors() {
       e.style.transform = `translate(${h.x * innerWidth}px,${(1 - h.y) * innerHeight}px)`;
       if (e.dataset.c !== c.color) e.style.setProperty('--c', (e.dataset.c = c.color));
       e.classList.toggle('on', !!h.note || h.extra.size > 0);
+      e.classList.toggle('keep', h.always);
     });
   });
   return (

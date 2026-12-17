@@ -39,7 +39,12 @@ const NO_BLE: Ble = {
   rssi: async () => {}
 };
 
-export class MotionLink extends Emitter<{ change: void; action: { action: Action; side: SideId }; lost: string }> {
+export class MotionLink extends Emitter<{
+  change: void;
+  action: { action: Action; side: SideId };
+  lost: string;
+  always: { side: SideId; on: boolean };
+}> {
   readonly engine: MotionEngine;
   readonly sim = new Simulator();
   devices: DeviceManager;
@@ -62,6 +67,12 @@ export class MotionLink extends Emitter<{ change: void; action: { action: Action
     this.engine = new MotionEngine(this.host(), complete(store.get('motion.config', null)));
     this.engine.setConfig(this.engine.config);
     this.engine.on('change', () => this.emit('change'));
+    this.engine.on('always', (e) => {
+      this.emit('always', e);
+      // dioda pokazuje stan na samym kontrolerze, bo grając nie patrzy się na telefon
+      const d = this.devices.bySide(e.side);
+      if (d?.status === 'live' && d.driver.led && !d.sim) void this.devices.setLed(d, e.on).catch(() => {});
+    });
     this.devices = this.wire(NO_BLE);
     core.settings.on('change', (k) => this.sound(k));
     core.looper.on('change', () => {
@@ -173,6 +184,26 @@ export class MotionLink extends Emitter<{ change: void; action: { action: Action
       mode,
       hands: Object.fromEntries(SIDES.map((s) => [s.id, baseHand(s.id, mode)])) as MotionConfig['hands']
     });
+  }
+  /** Ustawienia fabryczne jednego kontrolera razem z kierunkiem „w prawo”. Zwraca funkcję, która to cofa. */
+  resetHand(side: SideId): () => void {
+    const before = this.config.hands[side];
+    const { orient } = this.engine.hand(side);
+    const d = this.devices.bySide(side);
+    const was = d?.saved.grip ?? orient.grip;
+    const grip = (v: number) => {
+      orient.grip = v;
+      if (d) d.saved.grip = v;
+      this.devices.save();
+    };
+    this.profile = '';
+    grip(0);
+    orient.center();
+    this.edit(side, baseHand(side, this.config.mode));
+    return () => {
+      grip(was);
+      this.edit(side, before);
+    };
   }
   saveProfile(name: string) {
     const p: Profile = { ...clone(this.config), id: 'm' + Date.now().toString(36), name: name.trim().slice(0, 28) };

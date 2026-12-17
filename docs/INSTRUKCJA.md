@@ -63,6 +63,12 @@ Dotknij **Nagraj**, zagraj i dotknij **Stop**. Nagranie jest w **Więcej → Moj
 2. Chwyć go wygodnie i dotknij **Środek**.
 3. Dotknij **Wskaż prawo**, przechyl kontroler w prawo i chwilę przytrzymaj.
 
+**Łatwiejsze sterowanie**
+
+- **Trzy szybkie kliknięcia** przycisku: kontroler gra bez trzymania. Kolejne trzy wyłączają to i przycisk działa jak wcześniej.
+- **Tryb gry → Zablokuj ruchy**: wyłącz obrót lub inne ruchy. „Samo przechylanie” robi to jednym dotknięciem.
+- **Kalibracja → Przywróć domyślne**: ustawienia fabryczne tylko wybranego kontrolera.
+
 Przechylenie przesuwa punkt, przycisk gra. Tryby, przypisania i profile są w tym samym panelu. Bez kontrolera wypróbujesz je, włączając **Symulator kontrolerów**.
 
 ## Ustawienia

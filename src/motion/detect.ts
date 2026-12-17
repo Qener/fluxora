@@ -3,7 +3,7 @@ import type { Pose } from './fusion.ts';
 // Rozpoznawanie gestów z przebiegu ruchu. Progi w °/s i g zaczynają od wartości sprawdzonych w TrikiScope
 // i są regulowane: hit = czułość uderzenia, reszta ma stałe warunki odporne na zwykłe przechylanie.
 
-export type GestureId = 'shake' | 'jolt' | 'spinL' | 'spinR' | 'double';
+export type GestureId = 'shake' | 'jolt' | 'spinL' | 'spinR' | 'double' | 'triple';
 export interface Detected {
   id: GestureId | 'hit';
   /** Siła 0–1. */
@@ -12,6 +12,11 @@ export interface Detected {
 
 const SHAKE_DPS = 260;
 const SPIN_DPS = 400;
+/** Szybkie kliknięcia: odstęp między naciśnięciami i najdłuższe trzymanie, w sekundach. Dłuższe to już granie. */
+const CLICK_GAP = 0.42;
+const CLICK_HOLD = 0.28;
+/** Seria z dłuższą nutą: nie jest skrótem, niezależnie od liczby kliknięć. */
+const LONG = 99;
 
 export class GestureDetector {
   /** Próg uderzenia w g ponad spoczynek. */
@@ -28,7 +33,10 @@ export class GestureDetector {
   private spinAt = -9;
   private spun = 0;
   private press = -9;
+  private clicks = 0;
   private down = false;
+  /** Gdy potrójne kliknięcie coś robi, podwójne czeka, aż wiadomo, że trzeciego nie będzie. */
+  triple = false;
 
   reset() {
     this.turns = [];
@@ -37,6 +45,7 @@ export class GestureDetector {
     this.spun = 0;
     this.down = false;
     this.press = -9;
+    this.clicks = 0;
   }
   /** lead = prędkość osi, która najlepiej pokazuje zmianę kierunku (dominująca oś żyroskopu ze znakiem). */
   update(t: number, dt: number, p: Pose, lead: number, button: boolean): Detected[] {
@@ -81,11 +90,17 @@ export class GestureDetector {
       out.push({ id: this.spun > 0 ? 'spinL' : 'spinR', force: Math.min(1, p.spin / 1500) });
       this.spun = 0;
     }
+    // serię kliknięć oceniamy po jej końcu: równo trzy to skrót, a cztery i więcej to szybkie granie
     if (button && !this.down) {
-      if (t - this.press < 0.35) {
-        out.push({ id: 'double', force: 1 });
-        this.press = -9;
-      } else this.press = t;
+      this.clicks = this.clicks && t - this.press < CLICK_GAP ? this.clicks + 1 : 1;
+      this.press = t;
+      if (this.clicks === 2 && !this.triple) out.push({ id: 'double', force: 1 });
+    } else if (button) {
+      if (t - this.press > CLICK_HOLD) this.clicks = LONG;
+    } else if (this.clicks && t - this.press >= CLICK_GAP) {
+      if (this.clicks === 3) out.push({ id: 'triple', force: 1 });
+      else if (this.clicks === 2 && this.triple) out.push({ id: 'double', force: 1 });
+      this.clicks = 0;
     }
     this.down = button;
     return out;
