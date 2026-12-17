@@ -1,5 +1,15 @@
 # Historia zmian
 
+## 0.11.1 (17.12.2026)
+
+- Telewizory z Androidem TV i Google TV: ikona na ekranie głównym i pełna obsługa pilotem.
+- Granie pilotem: strzałki przesuwają punkt po nutach, OK włącza i wyłącza dźwięk, Wstecz otwiera przyciski.
+- Nowy, najlżejszy obraz dla starszych telefonów i telewizorów, włączany sam, gdy sprzęt nie nadąża.
+- Obraz nie pracuje pod otwartym menu i zwalnia, gdy nic nie gra. Mniej ciepła i zużytej baterii.
+- Lżejszy dźwięk na najsłabszym sprzęcie.
+- Działa ze starszym Android System WebView (od wersji 87), a przy jeszcze starszym mówi, co zaktualizować.
+- Wersja testowa. Na prawdziwym telewizorze jeszcze nie sprawdzona.
+
 ## 0.11.0 (17.12.2026)
 
 - Nowy układ: menu z sześcioma modułami, pasek z nazwą brzmienia i stanem kontrolerów, większe przyciski i czytelniejszy tekst.

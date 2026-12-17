@@ -27,7 +27,7 @@ const r = await esbuild.build({
   write: false,
   minify: !dev,
   format: 'esm',
-  target: 'chrome100',
+  target: 'chrome87',
   outdir: out,
   loader: { '.webp': 'dataurl' },
   jsx: 'automatic',

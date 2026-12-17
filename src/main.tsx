@@ -1,3 +1,4 @@
+import './platform/compat.ts';
 import '@fontsource/sora/latin-400.css';
 import '@fontsource/sora/latin-ext-400.css';
 import '@fontsource/sora/latin-600.css';
@@ -5,16 +6,8 @@ import '@fontsource/sora/latin-ext-600.css';
 import './styles.css';
 import { createRoot } from 'react-dom/client';
 import { App } from './ui/App.tsx';
-import { prepare } from './platform/native.ts';
+import { prepare, tv } from './platform/native.ts';
 import { AppController } from './ui/controller.ts';
-
-await prepare();
-
-const app = new AppController(
-  document.querySelector<HTMLCanvasElement>('#cv')!,
-  document.querySelector<HTMLElement>('#stage')!
-);
-createRoot(document.querySelector('#ui')!).render(<App app={app} />);
 
 // Wołane przez MainActivity po naciśnięciu „wstecz".
 declare global {
@@ -23,5 +16,14 @@ declare global {
     FLUXORA?: AppController;
   }
 }
-window.fluxoraBack = () => app.back();
-if (import.meta.env.DEV) window.FLUXORA = app;
+void prepare().then(() => {
+  document.body.classList.toggle('tv', tv);
+  const app = new AppController(
+    document.querySelector<HTMLCanvasElement>('#cv')!,
+    document.querySelector<HTMLElement>('#stage')!,
+    tv
+  );
+  createRoot(document.querySelector('#ui')!).render(<App app={app} />);
+  window.fluxoraBack = () => app.back();
+  if (import.meta.env.DEV) window.FLUXORA = app;
+});

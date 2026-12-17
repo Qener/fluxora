@@ -1,0 +1,56 @@
+/* Telewizor i sterowanie klawiszami. */
+.keys :focus {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.keys #play:focus {
+  outline-offset: 10px;
+}
+.keys #tabs :focus,
+.keys .line :focus,
+.keys #dock :focus,
+.keys #looprow :focus,
+.keys #top :focus {
+  outline-offset: -3px;
+}
+.keys .item > .main:focus,
+.keys .it > button:focus {
+  outline-offset: 0;
+  border-radius: var(--r2);
+}
+.keys .sw [role='switch']:focus {
+  border-radius: var(--pill);
+}
+#aim {
+  position: fixed;
+  left: -19px;
+  top: -19px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  opacity: 0.75;
+}
+#aim::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  border-radius: 50%;
+  background: #fff;
+}
+#aim.on {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.25);
+}
+/* telewizory obcinają brzegi obrazu, więc przyciski stoją dalej od krawędzi */
+.tv {
+  --t: 18px;
+  --b: 18px;
+  --l: 34px;
+  --r: 34px;
+}

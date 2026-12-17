@@ -156,7 +156,7 @@
 }
 #dock #rec.live {
   color: #fff;
-  background: color-mix(in srgb, var(--bad) 30%, transparent);
+  background: rgba(255, 91, 102, 0.3);
 }
 #dock #loop[data-s='armed'] {
   color: var(--warn);
@@ -547,7 +547,7 @@
   font-weight: 600;
 }
 #nav h2 {
-  margin: var(--g5) 0 var(--g2);
+  margin: var(--g5) auto var(--g2);
   font-size: var(--fm);
   font-weight: 600;
   color: var(--dim);

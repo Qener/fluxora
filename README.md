@@ -38,6 +38,15 @@ Nie musisz znać nut. Dźwięki dopasowują się do wybranej skali, samouczek pr
 
 ## Co nowego
 
+### 0.11.1
+
+- Telewizory z Androidem TV i Google TV: ikona na ekranie głównym i pełna obsługa pilotem.
+- Granie pilotem: strzałki przesuwają punkt po nutach, OK włącza i wyłącza dźwięk, Wstecz otwiera przyciski.
+- Nowy, najlżejszy obraz dla starszych telefonów i telewizorów, włączany sam, gdy sprzęt nie nadąża.
+- Obraz nie pracuje pod otwartym menu i zwalnia, gdy nic nie gra. Mniej ciepła i zużytej baterii.
+- Lżejszy dźwięk na najsłabszym sprzęcie.
+- Działa ze starszym Android System WebView (od wersji 87), a przy jeszcze starszym mówi, co zaktualizować.
+
 ### 0.11.0
 
 - Nowy układ: menu z sześcioma modułami, pasek z nazwą brzmienia i stanem kontrolerów, większe przyciski i czytelniejszy tekst.
@@ -108,7 +117,7 @@ Nie musisz znać nut. Dźwięki dopasowują się do wybranej skali, samouczek pr
 2. Otwórz pobrany plik i zgódź się na instalowanie aplikacji z przeglądarki.
 3. Play Protect może ostrzec, że nie zna twórcy, ponieważ aplikacja nie pochodzi ze sklepu.
 
-**Wymagania:** Android 8.0 lub nowszy i aktualny składnik Android System WebView. Nowsza wersja instaluje się jako aktualizacja i zachowuje nagrania.
+**Wymagania:** Android 8.0 lub nowszy, telefon, tablet albo telewizor, i składnik Android System WebView w wersji 87 lub nowszej. Nowsza wersja instaluje się jako aktualizacja i zachowuje nagrania.
 
 FLUXORA jest w fazie testów. Mikrofonu używa tylko wtedy, gdy nagrywasz własny sampel, a Bluetooth tylko do kontrolerów ruchu.
 
@@ -128,6 +137,7 @@ npm run android:apk  # APK, wymaga JDK 21 i Android SDK
 
 Folder `android/` powstaje z szablonu Capacitora przy każdej kompilacji. Własny kod natywny, ikona i style są w `native/android/`.
 
+- [Telewizor i starsze urządzenia](docs/TV.md)
 - [Budowanie APK z telefonu](docs/INSTALACJA.md)
 - [Architektura](docs/ARCHITEKTURA.md), [decyzje](docs/DECYZJE.md), [menu](docs/MENU_TREE.md), [system projektowy](docs/DESIGN_SYSTEM.md)
 - [System nagrywania](docs/NAGRYWANIE.md)

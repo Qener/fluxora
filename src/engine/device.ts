@@ -16,8 +16,10 @@ interface Memo {
   crashes: number;
   /** Telefon już kiedyś nie nadążył: poziom rośnie tylko powoli. */
   hurt: boolean;
+  /** Nawet najlżejszy zwykły obraz był za ciężki: zostaje wersja bez fal i cząsteczek. */
+  nano: boolean;
 }
-const FRESH: Memo = { audio: 1, visual: 1, top: 1, bench: 0, clean: 0, crashes: 0, hurt: false };
+const FRESH: Memo = { audio: 1, visual: 1, top: 1, bench: 0, clean: 0, crashes: 0, hurt: false, nano: false };
 const low = (t: number): Tier => Math.max(0, Math.min(3, t)) as Tier;
 
 /** Ile rdzenia zajmuje wzorcowy akord (0,2 = jedna piąta) → poziom. */
@@ -39,7 +41,8 @@ export class Device {
       // trzy spokojne uruchomienia: ostrożnie poziom wyżej
       this.m.clean = 0;
       this.m.audio = low(Math.min(this.m.top, this.m.audio + 1));
-      this.m.visual = low(Math.min(this.m.top, this.m.visual + 1));
+      if (this.m.nano && this.m.visual === 0) this.m.nano = false;
+      else this.m.visual = low(Math.min(this.m.top, this.m.visual + 1));
     }
     this.save();
   }
@@ -48,6 +51,10 @@ export class Device {
   }
   get visual() {
     return this.m.visual;
+  }
+  /** Najlżejszy obraz z możliwych. */
+  get nano() {
+    return this.m.nano;
   }
   get measured() {
     return this.m.bench > 0;
@@ -80,6 +87,7 @@ export class Device {
     this.drop(1, this.m.visual > 0 ? 1 : 0);
   }
   slowVisual() {
+    if (this.m.visual === 0) this.m.nano = true;
     this.drop(0, 1);
   }
   private drop(a: number, v: number) {

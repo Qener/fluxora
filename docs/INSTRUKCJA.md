@@ -87,6 +87,10 @@ Przechylenie przesuwa punkt, przycisk gra. Tryby, nuty, akordy, przypisania i pr
 
 Zębatka w prawym górnym rogu: dźwięk, obraz, wielkość przycisków i tekstu, uruchamianie, pamięć, pomoc i informacje.
 
+## Telewizor
+
+Na telewizorze gra się pilotem: strzałki przesuwają punkt, **OK** włącza i wyłącza dźwięk, **Wstecz** otwiera przyciski. Instalacja i szczegóły: [TV.md](TV.md).
+
 ## Gdy coś nie działa
 
 | Objaw | Co zrobić |

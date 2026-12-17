@@ -49,6 +49,24 @@ const BLE = `    <uses-feature android:name="android.hardware.bluetooth_le" andr
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 `;
 if (!xml.includes('BLUETOOTH_SCAN')) xml = xml.replace('</manifest>', BLE + '</manifest>');
+
+// Android TV i Google TV: ikona na ekranie głównym telewizora i obsługa bez dotyku.
+if (!xml.includes('LEANBACK_LAUNCHER')) {
+  const launcher = /<category android:name="android\.intent\.category\.LAUNCHER"\s*\/>/;
+  if (!launcher.test(xml)) throw Error('Brak wpisu LAUNCHER w AndroidManifest.xml');
+  xml = xml
+    .replace(
+      launcher,
+      (m) => `${m}\n                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />`
+    )
+    .replace('<application', '<application\n        android:banner="@drawable/fluxora_banner"')
+    .replace(
+      '</manifest>',
+      `    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+</manifest>`
+    );
+}
 writeFileSync(manifest, xml);
 
 const gradle = join('android/app/build.gradle');

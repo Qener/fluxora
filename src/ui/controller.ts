@@ -21,6 +21,7 @@ import type {
 import type { LoopOptions } from '../engine/looper.ts';
 import type { MenuState } from './controls.tsx';
 import { FULL, tabDef, type TabId } from './nav.ts';
+import { Remote } from './remote.ts';
 import { Shelf } from './shelf.ts';
 import { HelpSystem, type Topic } from '../help/system.ts';
 import type { HelpId } from '../help/content.ts';
@@ -113,13 +114,27 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
   readonly hasBluetooth: boolean;
   private motionTimer?: ReturnType<typeof setTimeout>;
 
-  constructor(canvas: HTMLCanvasElement, stage: HTMLElement) {
+  /** Aplikacja na telewizorze. */
+  readonly tv: boolean;
+  /** Sterowanie klawiszami: pilot albo klawiatura. */
+  keys = false;
+  /** Strzałki chodzą po paskach zamiast grać. */
+  bars = false;
+  readonly remote: Remote;
+  private exitBy = 0;
+
+  constructor(canvas: HTMLCanvasElement, stage: HTMLElement, tv = false) {
     super();
+    this.tv = tv;
     this.small = Math.min(innerWidth, innerHeight) < 700 || matchMedia('(pointer: coarse)').matches;
     const storage = (this.storage = new LocalStorageAdapter());
     this.shelf = new Shelf(storage);
     this.lib = new Library(storage);
     this.settings = new SettingsManager(storage, this.lib);
+    if (tv && !storage.get('tv', false)) {
+      storage.set('tv', true);
+      this.settings.set('density', 'large');
+    }
     this.visual = new VisualEngine(canvas, this.small);
     this.core = new FluxoraCore(this.settings, this.visual, storage);
     const { device, motion } = this.core;
@@ -137,10 +152,12 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     let shown = -1;
     device.onChange = () => {
       // obraz zwalnia sam z siebie, więc poziom z urządzenia może go tylko zmienić, gdy naprawdę jest inny
-      if (shown === device.visual) return;
-      shown = device.visual;
+      // telewizor ma duży ekran i słaby układ graficzny, więc nie dostaje najwyższego poziomu
+      const level = Math.min(device.visual, tv ? 2 : 3);
+      if (shown === level) return;
+      shown = level;
       document.body.classList.toggle('lite', shown < 3);
-      this.visual.quality(this.state.quality, this.small, shown);
+      this.visual.quality(this.state.quality, this.small, shown, device.nano);
       refreshRate(shown > 2);
     };
     device.onChange();
@@ -216,16 +233,23 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
 
     document.addEventListener('visibilitychange', () => this.onVisibility());
     addEventListener('blur', () => this.gestures.releaseAll());
+    this.remote = new Remote(this);
+    if (tv) this.remote.use(true);
     let warm = 0;
+    let drawn = 0;
     const loop = (now: number) => {
       requestAnimationFrame(loop);
       // pod ekranem startowym symulacja stoi; jedna klatka przygotowuje tekstury, żeby wejście było płynne
       if (!this.started && ++warm !== 60) return;
       this.gestures.tick(now);
       this.audition.tick();
+      if (this.keys) this.remote.point.tick(now);
       const a = this.core.audio;
       const idle = { rms: 0.35, low: 0.3, mid: 0.3, high: 0.2 };
       this.visual.frame(now, a ? (this.settings.state.sound ? a.fx.levels() : null) : idle, this.core.transport.bpm);
+      // podpisy i liczniki nie muszą odświeżać się częściej niż obraz
+      if (this.visual.gap && now - drawn < this.visual.gap - 3) return;
+      drawn = now;
       this.emit('frame');
     };
     requestAnimationFrame(loop);
@@ -245,6 +269,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     engine.pause(document.hidden || this.core.frozen);
     devices.sleep(document.hidden);
     if (document.hidden) {
+      this.remote.quiet();
       this.gestures.releaseAll();
       this.studio.pause();
       ac?.suspend();
@@ -259,6 +284,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     if (this.state.welcomeAnim) this.splash();
     if (!this.state.sound) this.toast('Dźwięk jest wyłączony. Włączysz go w Ustawieniach');
     if (!this.state.taught) this.startTutor();
+    else if (this.tv) this.toast('Strzałki przesuwają punkt, OK gra, Wstecz otwiera przyciski');
     this.emit('change');
   }
   /** Fala z przycisku Play przechodzi w płyn. Sam obraz: bez dźwięku, nagrania i loopera. */
@@ -317,7 +343,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     this.tutorFrom.clear();
     this.tutor++;
     // mysz ma jeden wskaźnik, więc krok z drugim palcem nie ma sensu
-    if (this.tutor === 2 && !navigator.maxTouchPoints) this.tutor++;
+    if (this.tutor === 2 && (this.keys || !navigator.maxTouchPoints)) this.tutor++;
     if (this.tutor >= 6) return this.endTutor();
     if (this.tutor === 3 || this.tutor === 5) this.open = false;
     this.emit('change');
@@ -497,7 +523,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     this.tab = tab;
     this.full = quick ? false : size ? size === 'full' : this.open ? this.full : !SHEET.has(tab);
     this.open = true;
-    this.nav = false;
+    this.nav = this.bars = false;
     if (this.clean) this.setClean(false);
     this.emit('change');
   }
@@ -515,8 +541,18 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
   expand() {
     this.show(FULL[this.tab] ?? this.tab, 'full');
   }
+  setBars(on: boolean) {
+    this.bars = on;
+    this.emit('change');
+  }
+  setKeys(on: boolean) {
+    this.keys = on;
+    this.bars = false;
+    this.emit('change');
+  }
   setNav(on: boolean) {
     this.nav = on;
+    this.bars = false;
     if (on && !this.full) this.open = false;
     this.emit('change');
   }
@@ -543,7 +579,13 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     else if (this.clean) this.setClean(false);
     else if (this.open && this.tab === 'studio' && this.view) this.openSession(null);
     else if (this.open) this.close();
-    else return false;
+    else if (!this.keys || !this.started) return false;
+    else if (this.bars) {
+      this.setBars(false);
+      this.exitBy = performance.now() + 2800;
+      if (this.tv) this.toast('Wstecz jeszcze raz zamyka aplikację');
+    } else if (this.tv && performance.now() < this.exitBy) return false;
+    else this.setBars(true);
     return true;
   }
 
@@ -555,7 +597,8 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     if (keep) this.settings.set('panel', this.state.panel);
   }
   quality(q: QualitySetting) {
-    this.visual.quality(q, this.small, this.core.device.visual);
+    const { visual, nano } = this.core.device;
+    this.visual.quality(q, this.small, Math.min(visual, this.tv ? 2 : 3), nano);
     this.settings.set('quality', q);
   }
   hold(on: boolean) {
@@ -750,6 +793,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
       stop: 'Pętla wyłączona. Dotknij, aby włączyć'
     }[l.state];
     if (tip) this.toast(tip);
+    if (l.state === 'armed' || l.state === 'count' || l.state === 'over') this.bars = false;
     if (this.full && (l.state === 'armed' || l.state === 'count')) this.close();
   }
   /** Dogranie kolejnej warstwy do pętli albo, z numerem, nagranie jej od nowa. */
@@ -810,6 +854,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     const s = this.studio;
     if (s.recording) return this.finish();
     if (this.tutor === 5) this.endTutor();
+    this.bars = false;
     if (s.mode === 'idle' && (await s.record()))
       this.toast(s.filming ? 'Nagrywam dźwięk, gesty i film' : 'Nagrywam dźwięk i gesty');
   }
@@ -924,6 +969,13 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     this.core.motion.engine.center(side);
     this.toast('To jest teraz środek');
   }
+  nextSound(dir: 1 | -1) {
+    const ids = MASTERS.map((m) => m.id);
+    const i = ids.indexOf(this.state.presetId ?? '');
+    const id = ids[i < 0 ? (dir > 0 ? 0 : ids.length - 1) : (i + dir + ids.length) % ids.length];
+    this.loadSet(id);
+    this.toast(this.lib.name(id) ?? '');
+  }
   private motionAction(a: Action, side: SideId) {
     const l = this.core.looper;
     if (a === 'record') void this.record();
@@ -945,13 +997,8 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
       const r = RACKS[(i + 1) % RACKS.length];
       this.settings.setRack(r.id);
       this.toast(r.name);
-    } else if (a === 'next' || a === 'prev') {
-      const ids = MASTERS.map((m) => m.id);
-      const i = ids.indexOf(this.state.presetId ?? '');
-      const id = ids[(i + (a === 'next' ? 1 : ids.length - 1) + (i < 0 && a === 'prev' ? 1 : 0)) % ids.length];
-      this.loadSet(id);
-      this.toast(this.lib.name(id) ?? '');
-    } else if (a === 'inst') {
+    } else if (a === 'next' || a === 'prev') this.nextSound(a === 'next' ? 1 : -1);
+    else if (a === 'inst') {
       const m = this.core.motion;
       const now = m.config.hands[side].sound.slice(2) || this.state.layer.inst || '';
       const cat = INSTRUMENTS.find((x) => x.id === now)?.cat ?? 'Synth Lead';

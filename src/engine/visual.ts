@@ -5,14 +5,16 @@ import { SH, N_SPLAT } from './shaders.ts';
 // Visual Engine: symulacja płynu (WebGL2) sterowana tymi samymi parametrami co głosy.
 // Nie wie nic o Web Audio: dostaje dotyki, poziomy pasm i programy.
 
+/** nano: najstarsze telefony i słabe telewizory, bez fal i cząsteczek. */
 export const QUALITY = {
+  nano: { sim: 48, dye: 192, iter: 4, part: 4, scale: 0.32, bloom: 2 },
   mini: { sim: 72, dye: 256, iter: 7, part: 32, scale: 0.42, bloom: 3 },
   low: { sim: 96, dye: 384, iter: 10, part: 48, scale: 0.6, bloom: 4 },
   medium: { sim: 128, dye: 560, iter: 18, part: 80, scale: 0.85, bloom: 5 },
   high: { sim: 176, dye: 800, iter: 22, part: 120, scale: 1.1, bloom: 5 },
   ultra: { sim: 256, dye: 1100, iter: 24, part: 190, scale: 1.6, bloom: 6 }
 };
-const ORDER: Quality[] = ['mini', 'low', 'medium', 'high', 'ultra'];
+const ORDER: Quality[] = ['nano', 'mini', 'low', 'medium', 'high', 'ultra'];
 
 interface Tex {
   t: WebGLTexture;
@@ -248,8 +250,16 @@ export class VisualEngine {
       this.gl.deleteFramebuffer(k.b);
     }
   }
+  /** Rozmiar czytany co klatkę zmuszałby przeglądarkę do przeliczania układu strony. */
+  private rect = { width: 0, height: 0 };
+  private measured = -9;
   resize() {
-    const r = this.cv.getBoundingClientRect();
+    if (this.T - this.measured > 1 || !this.rect.width) {
+      const { width, height } = this.cv.getBoundingClientRect();
+      this.rect = { width, height };
+      this.measured = this.T;
+    }
+    const r = this.rect;
     if (r.width < 2 || r.height < 2) return false;
     const Q = QUALITY[this.q],
       key = r.width + 'x' + r.height + this.q;
@@ -347,6 +357,7 @@ export class VisualEngine {
     return c.map((k: number) => ((k - lo) * hi) / (hi - lo + 1e-4));
   } // nasycenie: mieszanka dwóch neonów nie szarzeje
   down(id: string, g: GesturePoint, m: Mapped, pr: Program) {
+    this.idle = 0;
     this.touches.set(id, {
       x: g.x,
       y: g.y,
@@ -517,8 +528,21 @@ export class VisualEngine {
   /** Wołane, gdy jakość automatyczna musiała zejść niżej. */
   onSlow?: () => void;
   private faults = 0;
+  // stałe bufory: bez nowych tablic w każdej klatce odśmiecanie pamięci nie szarpie obrazem
+  private buf = [new Float32Array(64), new Float32Array(64), new Float32Array(64)];
+  private buf16 = new Float32Array(16);
+  /** Pole gry zasłania pełna strona menu: nie ma czego rysować. */
+  covered = false;
+  /** Od ilu sekund nic nie gra i nikt nie dotyka ekranu. */
+  private idle = 0;
+  /** Bieżący odstęp klatek. W bezruchu słabszy sprzęt odpoczywa, a pierwszy gest od razu przywraca pełne tempo. */
+  get pace() {
+    return this.gap && this.idle > 5 ? Math.max(this.gap, 80) : this.gap;
+  }
   frame(now: number, levels: Levels | null, bpm: number) {
-    if (this.gap && now - this.lastT < this.gap - 3) return;
+    if (this.covered && !this.locked) return;
+    const { pace } = this;
+    if (pace && now - this.lastT < pace - 3) return;
     try {
       this.paint(now, levels, bpm);
     } catch (e) {
@@ -537,8 +561,11 @@ export class VisualEngine {
     this.fade = Math.min(1, this.fade + raw * 1.2);
     for (const k of ['rms', 'low', 'mid', 'high'] as const)
       this.lv[k] += ((levels ? levels[k] : 0) - this.lv[k]) * 0.35;
-    this.adapt(raw * 1000);
     const E = this.emitters(dt);
+    const still = !E.length && !this.echoes.length && this.lv.rms < 0.02;
+    if (!still) this.idle = 0;
+    else this.idle += raw;
+    if (this.pace === this.gap) this.adapt(raw * 1000);
     if (this.c2) return this.draw2d(E, dt);
     if (!this.ok) return;
     const v = this.v,
@@ -550,10 +577,10 @@ export class VisualEngine {
 
     for (let i = 0; i < E.length; i += N_SPLAT) {
       const b = E.slice(i, i + N_SPLAT),
-        P = new Float32Array(64),
-        F = new Float32Array(64),
-        C = new Float32Array(64),
-        R = new Float32Array(16);
+        P = this.buf[0].fill(0),
+        F = this.buf[1].fill(0),
+        C = this.buf[2].fill(0),
+        R = this.buf16.fill(0);
       b.forEach((e, j) => {
         P.set([e.x, e.y, e.px, e.py], j * 4);
         F.set([e.fx, e.fy, e.spin * dt * 9, e.pull * dt * 9], j * 4);
@@ -590,13 +617,14 @@ export class VisualEngine {
     dye.swap();
 
     this.wt = Math.min(2, (this.wt || 0) + dt * 120);
-    const WP = new Float32Array(64),
-      WA = new Float32Array(16),
+    const WP = this.buf[0].fill(0),
+      WA = this.buf16.fill(0),
       we = E.slice(0, 16);
     we.forEach((e, j) => {
       WP.set([e.x, e.y, 0, 0], j * 4);
       WA[j] = e.wave;
     });
+    if (this.q === 'nano') this.wt = 0;
     while (this.wt >= 1) {
       this.wt--;
       this.pass('wave', wav.b, {
@@ -609,10 +637,11 @@ export class VisualEngine {
       wav.swap();
     }
 
-    if (v.part > 0.02) {
+    const dots = v.part > 0.02 && this.q !== 'nano';
+    if (dots) {
       const b = E.slice(0, 16),
-        P = new Float32Array(64),
-        C = new Float32Array(64);
+        P = this.buf[0].fill(0),
+        C = this.buf[2].fill(0);
       b.forEach((e, j) => {
         P.set([e.x, e.y, e.px, e.py], j * 4);
         C.set([0, 0, 0, clamp(e.amp * v.part * 0.035)], j * 4);
@@ -646,7 +675,7 @@ export class VisualEngine {
       stars: v.stars,
       grid: v.grid
     });
-    if (v.part > 0.02) {
+    if (dots) {
       const { p, u } = this.P.part;
       gl.useProgram(p);
       gl.bindFramebuffer(gl.FRAMEBUFFER, scn.b);
@@ -676,7 +705,7 @@ export class VisualEngine {
     if (!this.auto || this.locked) return;
     this.slow = this.avg > Math.max(21, this.gap * 1.35) ? this.slow + ms : 0;
     const i = ORDER.indexOf(this.q);
-    if (this.slow > 1100 && i === 0 && this.gap < 30) {
+    if (this.slow > 1100 && this.q === 'mini' && this.gap < 30) {
       this.gap = 33;
       this.slow = 0;
       this.avg = 33;
@@ -689,9 +718,22 @@ export class VisualEngine {
     }
   }
   /** tier = moc telefonu (0–3); liczy się tylko przy jakości automatycznej. */
-  quality(q: QualitySetting, small: boolean, tier = 3) {
+  quality(q: QualitySetting, small: boolean, tier = 3, floor = false) {
     this.auto = q === 'auto';
-    this.q = q !== 'auto' ? q : tier > 2 ? (small ? 'medium' : 'high') : tier > 1 ? 'medium' : tier ? 'low' : 'mini';
+    this.q =
+      q !== 'auto'
+        ? q
+        : tier > 2
+          ? small
+            ? 'medium'
+            : 'high'
+          : tier > 1
+            ? 'medium'
+            : tier
+              ? 'low'
+              : floor
+                ? 'nano'
+                : 'mini';
     this.gap = tier > 2 ? 0 : tier ? 16.6 : 33;
     this.slow = 0;
   }

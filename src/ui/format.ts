@@ -16,5 +16,8 @@ export function accent(pal: string[]) {
     return 0.3 * r + 0.59 * g + 0.11 * b;
   };
   const best = [...pal].sort((a, b) => Math.abs(lum(a) - 0.68) - Math.abs(lum(b) - 0.68))[0];
-  return lum(best) < 0.4 ? `color-mix(in srgb,${best},#fff 45%)` : best;
+  if (lum(best) >= 0.4) return best;
+  return `rgb(${hexRgb(best)
+    .map((v) => Math.round((v * 0.55 + 0.45) * 255))
+    .join()})`;
 }

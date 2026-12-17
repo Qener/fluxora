@@ -1,6 +1,6 @@
 import { type JSX, useEffect, useLayoutEffect, useRef } from 'react';
 import { Deck, Dock, usePanelDrag } from './Dock.tsx';
-import { AppContext, useApp } from './context.ts';
+import { AppContext, useApp, useFrame } from './context.ts';
 import type { AppController } from './controller.ts';
 import { Button, Menu, ValueEditor } from './controls.tsx';
 import { FxTab, LayersTab, ModTab, PlayTab, QuickFx, ShapeTab, SourceTab, Wizard } from './Creator.tsx';
@@ -100,11 +100,19 @@ function Shell() {
     document.body.dataset.tutor = app.tutor === null || app.tutorDone ? '' : String(app.tutor);
     document.querySelector('#stage')?.classList.toggle('flat', !visual);
   });
+  const hidden = app.open && app.full;
+  useEffect(() => {
+    // dopiero po wjechaniu strony, żeby obraz nie zamarł w trakcie animacji
+    if (!hidden) return void (app.visual.covered = false);
+    const t = setTimeout(() => (app.visual.covered = true), 420);
+    return () => clearTimeout(t);
+  }, [hidden]);
   return (
     <>
       <StageOverlay />
       <ZoneLines />
       <MotionCursors />
+      {app.keys && <RemoteCursor />}
       <div id="breath" aria-hidden="true" />
       <TopBar />
       <Dock />
@@ -124,6 +132,20 @@ function Shell() {
       <WelcomeScreen />
     </>
   );
+}
+/** Punkt sterowany pilotem. Znika, gdy strzałki chodzą po przyciskach, chyba że jego nuta nadal gra. */
+function RemoteCursor() {
+  const app = useApp();
+  const ref = useRef<HTMLDivElement>(null);
+  useFrame(app, () => {
+    const p = app.remote.point;
+    const e = ref.current;
+    if (!e) return;
+    e.hidden = !app.remote.playing && !p.on;
+    e.style.transform = `translate(${p.x * innerWidth}px,${(1 - p.y) * innerHeight}px)`;
+    e.classList.toggle('on', p.on);
+  });
+  return <div id="aim" ref={ref} aria-hidden="true" hidden />;
 }
 function IconBack() {
   const app = useApp();

@@ -27,6 +27,7 @@ Gest to `{type, id, x, y, speed, swirl, press, src, prog}`, a z kontrolera takż
 | Nawigacja | `src/ui/nav.ts`, `NavCenter.tsx`, `TopBar.tsx`, `Dock.tsx` | Mapa modułów i zakładek w jednym miejscu. `controller.show()` zmienia tylko widok: nie dotyka dźwięku, nagrania ani Bluetooth, czego pilnuje test. |
 | Moduły | `src/ui/Sounds.tsx`, `Creator.tsx`, `Look.tsx`, `StudioTab.tsx`, `LooperTab.tsx`, `MotionTab.tsx`, `ZonesTab.tsx`, `Settings.tsx` | Po jednym pliku na moduł. Ulubione i ostatnie trzyma `shelf.ts`. |
 | Style | `src/styles/` | `tokens.css` ma wszystkie kolory i rozmiary. Zasady: `DESIGN_SYSTEM.md`. |
+| Pilot i klawiatura | `src/ui/remote.ts`, `src/styles/tv.css` | Punkt sterowany strzałkami wysyła te same gesty co palec. Poza polem gry strzałki przenoszą zaznaczenie. Opis: `TV.md`. |
 | Strefy | `src/engine/zones.ts` | Podział pola gry przed szyną gestów. Przekroczenie granicy zamyka jedną nutę i otwiera następną. |
 | Akordy | `src/engine/chords.ts` | Stopnie skali dokładane do nuty, wspólne dla stref i kontrolerów. |
 | Podgląd na żywo | `src/engine/audition.ts` | Gra frazę po każdej zmianie przez główny silnik ze źródłem `play`, które nie trafia do nagrań ani loopera. |

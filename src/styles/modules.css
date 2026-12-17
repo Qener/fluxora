@@ -63,7 +63,8 @@
   background: var(--s2);
 }
 .curve path {
-  fill: color-mix(in srgb, var(--a) 16%, transparent);
+  fill: var(--a);
+  fill-opacity: 0.16;
   stroke: var(--a);
   stroke-width: 2.5;
   stroke-linejoin: round;

@@ -16,13 +16,27 @@ const STEPS: { title: string; text: string; ghost?: string }[] = [
     text: 'Czerwone „Nagraj” zaczyna i kończy nagranie. „Pętla” powtarza to, co zagrasz, i tym samym przyciskiem ją wyłączysz.'
   }
 ];
+/** To samo dla pilota. */
+const KEYS: Partial<Record<number, { title: string; text: string }>> = {
+  0: {
+    title: 'Naciśnij OK, a potem strzałkę w bok',
+    text: 'OK włącza i wyłącza dźwięk. Krótko: następna nuta, dłużej: płynny ruch.'
+  },
+  1: { title: 'Teraz strzałka w górę i w dół', text: 'Tak zmieniasz barwę albo głośność.' },
+  3: {
+    title: 'Zmień brzmienie',
+    text: 'Wstecz przenosi zaznaczenie na przyciski. Wybierz „Brzmienia” i dowolną nazwę.'
+  },
+  4: { title: 'Stwórz własne', text: 'Wstecz, potem cztery kwadraty w rogu i Kreator. Każda zmiana od razu gra.' },
+  5: { title: 'Nagraj się', text: 'Wybierz „Nagraj” albo „Pętla” i graj dalej. Ten sam przycisk kończy.' }
+};
 export const TUTOR_STEPS = STEPS.length;
 
 export function Tutor() {
   const app = useApp();
   const n = app.tutor;
   if (n === null || !app.started) return null;
-  const s = STEPS[n];
+  const s = { ...STEPS[n], ...(app.keys ? { ...KEYS[n], ghost: undefined } : {}) };
   const last = n === STEPS.length - 1;
   return (
     <>

@@ -33,12 +33,12 @@
     display: none;
   }
   .open:not(.full) #dock {
-    left: calc((100vw - var(--w) - 8px) / 2);
-    width: min(560px, calc(100vw - var(--w) - 26px));
+    left: calc(var(--l) + (100vw - var(--l) - var(--r) - var(--w) - 8px) / 2);
+    width: min(560px, calc(100vw - var(--l) - var(--r) - var(--w) - 26px));
   }
   .open:not(.full) #deck,
   .open #tutor {
-    left: calc((100vw - var(--w) - 8px) / 2);
+    left: calc(var(--l) + (100vw - var(--l) - var(--r) - var(--w) - 8px) / 2);
   }
 }
 @media (max-height: 420px) {

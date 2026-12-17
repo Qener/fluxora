@@ -276,6 +276,13 @@ public class FluxoraNativePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void screen(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("tv", MainActivity.isTv(getContext()));
+        call.resolve(result);
+    }
+
+    @PluginMethod
     public void deviceAudio(PluginCall call) {
         PackageManager pm = getContext().getPackageManager();
         AudioManager audio = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);

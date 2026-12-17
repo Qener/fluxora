@@ -85,7 +85,11 @@ export class FluxoraCore {
     return l === 'auto' ? ([0.12, 0.07, 0.035, 'interactive'] as const)[this.device.audio] : l;
   }
   private open() {
-    const ac = new AudioContext({ latencyHint: this.latency });
+    // na najsłabszym sprzęcie 32 kHz: o jedną trzecią mniej liczenia, a pasmo nadal sięga 16 kHz
+    const ac = new AudioContext({
+      latencyHint: this.latency,
+      ...(this.device.audio === 0 ? { sampleRate: 32000 } : {})
+    });
     this.audio = new AudioEngine(ac);
     this.setPower();
     ac.resume();

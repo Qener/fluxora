@@ -1,6 +1,6 @@
 # FLUXORA: stan i plan
 
-## Działa w wersji 0.11.0
+## Działa w wersji 0.11.1
 
 - Instrument XY: wielodotyk, prędkość, kręcenie kółek, nacisk (gdy ekran go podaje), podtrzymanie nut.
 - Dziewięć technik syntezy, 140 instrumentów, do 4 warstw ze strefami, macierz modulacji, 9 trybów, 14 skal.
@@ -8,6 +8,7 @@
 - Kreator brzmienia w sześciu krokach. Własne sample z pliku albo z mikrofonu: wycinek, pętla, kierunek, strojenie, ziarna sterowane palcem.
 - Trzymana nuta idzie za zmianą filtra, obwiedni, poziomu i transpozycji.
 - Sześć modułów, szybkie panele nad instrumentem, podgląd po każdej zmianie, samouczek. Mapa: `MENU_TREE.md`.
+- Telewizory: ikona, baner, obsługa pilotem. Najlżejszy obraz i dźwięk 32 kHz na najsłabszym sprzęcie.
 - Generator kombinacji z blokadami i cofaniem, własne zestawy.
 - Pomoc kontekstowa z odsłuchem A/B, instrukcja i słownik.
 - Symulacja płynu, fale, cząsteczki, poświata, widoczne echo, cztery poziomy jakości i dobór automatyczny.
@@ -30,7 +31,8 @@ Interfejs i silnik przetestowano w Chromium z emulacją ekranu telefonu. Na fizy
 8. Nagrywanie mikrofonem i okno zgody Androida.
 9. Brzmienie na słuch: instrumenty zmierzono, ale nikt ich jeszcze nie ocenił muzycznie.
 10. Kontrolery TRIKI: autor potwierdził połączenie. Nowe funkcje z 0.11 (kalibracja, profile ruchu, gesty, strefy) czekają na procedurę z `MOTION.md`.
-11. Limity warstw loopera (3, 4, 6, 8) wynikają z klasy telefonu, nie z pomiaru na sprzęcie.
+11. Telewizor TCL: lista w `TV.md`.
+12. Limity warstw loopera (3, 4, 6, 8) wynikają z klasy telefonu, nie z pomiaru na sprzęcie.
 
 ## Przy każdym wydaniu
 

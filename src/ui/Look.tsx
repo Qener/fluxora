@@ -51,6 +51,8 @@ export function ThemesTab() {
 }
 export const QUALITIES: [QualitySetting, string][] = [
   ['auto', 'Auto'],
+  ['nano', 'Najlżejsza'],
+  ['mini', 'Bardzo niska'],
   ['low', 'Niska'],
   ['medium', 'Średnia'],
   ['high', 'Wysoka'],

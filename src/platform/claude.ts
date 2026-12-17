@@ -13,6 +13,7 @@ interface ClaudeHost {
 }
 export type { DeviceAudio, ExitInfo, SavedFile };
 export const isNative: boolean = false;
+export const tv: boolean = new URLSearchParams(location.search).has('tv');
 export const host: 'android' | 'web' | 'claude' = 'claude';
 
 let downloads: Downloads | null = null;

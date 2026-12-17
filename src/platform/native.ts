@@ -25,6 +25,7 @@ interface FluxoraNative {
   abort(o: { id: string }): Promise<void>;
   share(o: { uri: string; mime: string; title: string }): Promise<void>;
   keepAwake(o: { on: boolean }): Promise<void>;
+  screen(): Promise<{ tv: boolean }>;
   deviceAudio(): Promise<DeviceAudio>;
   refreshRate(o: { high: boolean }): Promise<void>;
   exitInfo(): Promise<ExitInfo>;
@@ -34,8 +35,16 @@ interface FluxoraNative {
 export const isNative: boolean = Capacitor.isNativePlatform();
 /** Gdzie działa aplikacja. Wersja w artefakcie Claude podmienia ten plik na claude.ts. */
 export const host: 'android' | 'web' | 'claude' = isNative ? 'android' : 'web';
-/** Czynności przed startem aplikacji. Na telefonie nic nie trzeba robić. */
-export const prepare = async () => {};
+/** Przed startem: sprawdza, czy to telewizor. */
+export const prepare = async () => {
+  if (!isNative) tv = new URLSearchParams(location.search).has('tv');
+  else {
+    const late = new Promise<{ tv: boolean }>((ok) => setTimeout(() => ok({ tv: false }), 800));
+    tv = (await Promise.race([plugin.screen(), late]).catch(() => ({ tv: false }))).tv;
+  }
+};
+/** Aplikacja działa na telewizorze: steruje nią pilot, a nie dotyk. */
+export let tv = false;
 export const canSave = () => true;
 const plugin = registerPlugin<FluxoraNative>('FluxoraNative');
 

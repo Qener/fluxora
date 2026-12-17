@@ -14,6 +14,17 @@
       aria-label="Instrument: oś X to wysokość dźwięku, oś Y barwa lub głośność"
     ></div>
     <div id="ui"></div>
+    <script>
+      // Bardzo stary Android System WebView: zamiast pustego ekranu pokazujemy, co zrobić.
+      (function () {
+        var css = window.CSS && CSS.supports;
+        if (css && CSS.supports('inset', '0') && 'noModule' in document.createElement('script')) return;
+        document.getElementById('ui').innerHTML =
+          '<p style="position:fixed;top:30%;left:8%;right:8%;color:#fff;font:18px sans-serif;text-align:center">' +
+          'FLUXORA potrzebuje nowszego składnika systemu. Otwórz Sklep Play, wyszukaj ' +
+          '<b>Android System WebView</b> i dotknij Aktualizuj.</p>';
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,8 +1,12 @@
 package pl.karlbyte.fluxora;
 
 import android.app.Activity;
+import android.app.UiModeManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -53,6 +57,11 @@ public class MainActivity extends BridgeActivity {
             web.getSettings().setMediaPlaybackRequiresUserGesture(false);
             // systemowa wielkość czcionki powiększa w WebView sam tekst i rozrywa układ; rozmiar zmienia się w aplikacji
             web.getSettings().setTextZoom(100);
+            if (isTv(this)) {
+                // pilot wysyła klawisze do widoku, który ma fokus
+                web.setFocusable(true);
+                web.requestFocus();
+            }
         }
 
         getOnBackPressedDispatcher().addCallback(
@@ -79,6 +88,15 @@ public class MainActivity extends BridgeActivity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) hideSystemBars();
+    }
+
+    /** Telewizor albo przystawka z Androidem TV lub Google TV. */
+    static boolean isTv(Context context) {
+        UiModeManager mode = (UiModeManager) context.getSystemService(Context.UI_MODE_SERVICE);
+        return (
+            (mode != null && mode.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION) ||
+            context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+        );
     }
 
     private void hideSystemBars() {
