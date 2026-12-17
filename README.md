@@ -6,12 +6,12 @@
 <p align="center">
   <img src="docs/img/start.webp" alt="Ekran startowy" width="220">
   <img src="docs/img/granie.webp" alt="Gra trzema palcami" width="220">
-  <img src="docs/img/kreator.webp" alt="Kreator brzmienia" width="220">
+  <img src="docs/img/menu.webp" alt="Menu z modułami" width="220">
   <br>
   <img src="docs/img/brzmienia.webp" alt="Gotowe brzmienia" width="220">
-  <img src="docs/img/motywy.webp" alt="Motywy wizualne" width="220">
+  <img src="docs/img/kreator.webp" alt="Kreator brzmienia" width="220">
   <img src="docs/img/looper.webp" alt="Looper ze ścieżkami" width="220">
-  <br><sub>Zrzuty z wersji 0.10.1</sub>
+  <br><sub>Zrzuty z wersji 0.11.0</sub>
 </p>
 
 ## O aplikacji
