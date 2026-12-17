@@ -102,6 +102,19 @@ async def main():
         await pg.tap('#menu')
         await pg.wait_for_timeout(500)
         await shot('menu')
+        # telewizor: ten sam plik, sterowanie pilotem
+        tv = await (await b.new_context(viewport={'width': 960, 'height': 540}, device_scale_factor=1)).new_page()
+        await tv.add_init_script(
+            "localStorage.setItem('fluxora.settings',JSON.stringify({taught:true,uiv:2,preview:false,quality:'medium',welcomeAnim:false}))")
+        await tv.goto(f'http://127.0.0.1:{srv.server_port}/?tv')
+        await tv.wait_for_timeout(1200)
+        await tv.keyboard.press('Enter')
+        await tv.wait_for_timeout(3600)
+        await tv.keyboard.press('Enter')
+        for k in ['ArrowLeft'] * 5 + ['ArrowRight'] * 9:
+            await tv.keyboard.press(k)
+            await tv.wait_for_timeout(110)
+        Image.open(io.BytesIO(await tv.screenshot())).convert('RGB').save(out / 'telewizor.webp', quality=82, method=6)
         js = ''.join(apk.read(n).decode('utf8', 'ignore') for n in apk.namelist() if re.search(r'public/.*\.js$', n))
         ver = re.search(r'FLUXORA [`",\s${}]*[^0-9]{0,20}(\d+\.\d+\.\d+)', js) or re.search(r'["`](\d+\.\d+\.\d+)\.\d+["`]', js)
         (out / 'wersja.txt').write_text(ver[1] + '\n')

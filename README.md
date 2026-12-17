@@ -11,7 +11,9 @@
   <img src="docs/img/brzmienia.webp" alt="Gotowe brzmienia" width="220">
   <img src="docs/img/kreator.webp" alt="Kreator brzmienia" width="220">
   <img src="docs/img/looper.webp" alt="Looper ze ścieżkami" width="220">
-  <br><sub>Zrzuty z wersji 0.11.0</sub>
+  <br>
+  <img src="docs/img/telewizor.webp" alt="FLUXORA na telewizorze, sterowana pilotem" width="664">
+  <br><sub>Zrzuty z wersji 0.11.1</sub>
 </p>
 
 ## O aplikacji
