@@ -32,6 +32,7 @@ session     id, name, dur, bpm, beat0, meter, progs[], automation[], master, tra
 
 - Nagrywane jest **wykonanie**, a nie tylko dźwięk. `track.instrument` podmienia brzmienie całej ścieżki, a gesty i skala zostają bez zmian.
 - Dwa ostatnie pola zdarzenia są opcjonalne, więc starsze nagrania działają bez migracji. Ścieżka z kontrolera ma `track.ctl` („L” albo „R”), a jego gesty są w automatyce jako `motion.gesture` i `motion.hit`.
+- `track.pan` i `session.loop` są opcjonalne (od 0.11), więc format nadal ma `v: 2`. `loop` trzyma surową pętlę w ćwierćnutach: dzięki niej sesja otwiera się z powrotem w looperze. Uszkodzoną pętlę z pliku aplikacja pomija i wczytuje samą sesję.
 - `session.master` podmienia efekty i obraz całej sesji.
 - `automation` przechowuje zmiany ustawień w czasie.
 - Po edycji plik dźwiękowy powstaje z gestów przez `offline-render.ts`, na tym samym silniku co na żywo.
@@ -59,7 +60,7 @@ Zdarzeń w `clip.ev` nigdy nie modyfikuj. Edycja zmienia klip, ścieżkę albo i
 
 ## Ograniczenia
 
-- Efekty są wspólne dla sesji. Ścieżka ma własne brzmienie, LFO i poziom, ale nie własny pogłos. Osobne tory efektów mają sens w silniku natywnym.
+- Efekty są wspólne dla sesji. Ścieżka ma własne brzmienie, LFO, poziom i panoramę, ale nie własny pogłos. Osobne tory efektów mają sens w silniku natywnym.
 - „Osobne ścieżki” przechodzą przez wspólny limiter osobno, więc ich suma może minimalnie różnić się od całości.
 - Render działa w pamięci. Przy sesjach dłuższych niż kilka minut słabszy telefon może go przerwać.
 - Dźwięk renderowany z gestów nie jest identyczny co do próbki z nagraniem na żywo: szum i pogłos są losowe.

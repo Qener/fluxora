@@ -401,6 +401,10 @@ video {
   padding: var(--g4);
   text-align: center;
 }
+.guide h3,
+.guide p {
+  margin: 0;
+}
 .guide h3 {
   font-size: var(--fh);
 }

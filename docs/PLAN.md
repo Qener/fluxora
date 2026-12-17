@@ -1,20 +1,20 @@
 # FLUXORA: stan i plan
 
-## Działa w wersji 0.10.1
+## Działa w wersji 0.11.0
 
 - Instrument XY: wielodotyk, prędkość, kręcenie kółek, nacisk (gdy ekran go podaje), podtrzymanie nut.
 - Dziewięć technik syntezy, 140 instrumentów, do 4 warstw ze strefami, macierz modulacji, 9 trybów, 14 skal.
 - Ekran startowy FLUXORA z własnym motywem dźwiękowym; oba elementy można wyłączyć.
 - Kreator brzmienia w sześciu krokach. Własne sample z pliku albo z mikrofonu: wycinek, pętla, kierunek, strojenie, ziarna sterowane palcem.
 - Trzymana nuta idzie za zmianą filtra, obwiedni, poziomu i transpozycji.
-- Jedno menu z czterema stronami, podgląd dźwięku i obrazu po każdej zmianie, samouczek. Szczegóły w trybie zaawansowanym.
+- Sześć modułów, szybkie panele nad instrumentem, podgląd po każdej zmianie, samouczek. Mapa: `MENU_TREE.md`.
 - Generator kombinacji z blokadami i cofaniem, własne zestawy.
 - Pomoc kontekstowa z odsłuchem A/B, instrukcja i słownik.
 - Symulacja płynu, fale, cząsteczki, poświata, widoczne echo, cztery poziomy jakości i dobór automatyczny.
 - Studio: nagrywanie dźwięku, gestów i filmu, pauza, pętla, warstwy, zmiana brzmienia po nagraniu, cofanie.
 - Zapis do pamięci telefonu: WAV, plik skompresowany, osobne ścieżki, film, plik sesji. Udostępnianie.
-- FLUXORA Motion: dwa kontrolery TRIKI, 9 trybów, przypisania, profile, nagrywanie, symulator. Sprawdzone bez sprzętu.
-- Looper na żywo z włączaniem i wyłączaniem jednym przyciskiem, dogrywaniem i cofaniem warstw, metronom, Auto, tryb relaksacyjny, sam dźwięk, sam obraz.
+- FLUXORA Motion: dwa kontrolery TRIKI, 10 trybów, kalibracja krok po kroku, profile ruchu, akordy, własne gesty, strefy, przypisania, nagrywanie, symulator.
+- Looper: ścieżki z głośnością, panoramą, wyciszeniem i solo, odliczanie, długość w taktach, wyrównanie nut, zapis do Studia. Metronom, Auto, tryb relaksacyjny, sam dźwięk, sam obraz.
 
 ## Wymaga sprawdzenia na telefonie
 
@@ -29,7 +29,8 @@ Interfejs i silnik przetestowano w Chromium z emulacją ekranu telefonu. Na fizy
 7. Motyw powitalny: zimny start, telefon wyciszony, muzyka z innej aplikacji, powrót z tła.
 8. Nagrywanie mikrofonem i okno zgody Androida.
 9. Brzmienie na słuch: instrumenty zmierzono, ale nikt ich jeszcze nie ocenił muzycznie.
-10. Kontrolery TRIKI: cała procedura z `MOTION.md`. Próg uderzenia i czułość dobrano na symulatorze.
+10. Kontrolery TRIKI: autor potwierdził połączenie. Nowe funkcje z 0.11 (kalibracja, profile ruchu, gesty, strefy) czekają na procedurę z `MOTION.md`.
+11. Limity warstw loopera (3, 4, 6, 8) wynikają z klasy telefonu, nie z pomiaru na sprzęcie.
 
 ## Przy każdym wydaniu
 
@@ -39,6 +40,7 @@ Interfejs i silnik przetestowano w Chromium z emulacją ekranu telefonu. Na fizy
 
 ## Dalsze kroki
 
+0. **Wydanie stabilne 0.11**: po sprawdzeniu wersji próbnej na telefonie i kontrolerach gałąź `feature/master-update` trafia do `main`.
 1. **Natywny silnik audio**, jeśli opóźnienie przekracza ok. 40 ms. `audio.ts` i `effects.ts` przechodzą do C++ z biblioteką Oboe jako wtyczka Capacitora. Metody `on`, `move`, `off`, `step` i `apply` zostają, więc reszta aplikacji się nie zmienia.
 2. **Edytor wielościeżkowy** na osi czasu. Model danych jest gotowy: patrz `NAGRYWANIE.md`.
 3. **Zmiany suwaków w trakcie nuty** zapisywane w gestach: dziś są w nagranym dźwięku, ale nie w ponownym odtworzeniu ścieżki ani w pętli.

@@ -1,11 +1,12 @@
-# Buduje testowy APK po każdej zmianie w repozytorium i na żądanie (zakładka Actions, „Run workflow").
+# Buduje APK po każdej zmianie w repozytorium i na żądanie (zakładka Actions, „Run workflow").
+# Gałąź main daje zwykłe wydanie, a gałęzie feature/* wydanie próbne (Pre-release), które nie zastępuje najnowszego.
 # Potrafi też sam rozpakować plik fluxora*.zip wgrany do głównego katalogu repozytorium,
 # dzięki czemu cały projekt można wdrożyć i aktualizować z telefonu.
 name: Zbuduj APK
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, 'feature/**']
     paths-ignore: ['docs/**', '*.md']
   workflow_dispatch:
     inputs:
@@ -212,6 +213,14 @@ jobs:
             echo "Dotknij pliku .apk poniżej, pobierz go i otwórz. Wymagany jest Android 8.0 lub nowszy."
             if [ "$TYPY" != success ]; then echo; echo "Uwaga dla programisty: kontrola typów zgłosiła błędy."; fi
           } > "$RUNNER_TEMP/opis.md"
+          if [[ "$GITHUB_REF_NAME" == feature/* ]]; then
+            tag="beta-$FLUXORA_VERSION_CODE"
+            { echo "> Wersja próbna z gałęzi \`$GITHUB_REF_NAME\`. Stabilna jest w [najnowszym wydaniu](https://github.com/$GITHUB_REPOSITORY/releases/latest)."; echo; cat "$RUNNER_TEMP/opis.md"; } > "$RUNNER_TEMP/opis-beta.md"
+            gh release create "$tag" "$APK" --title "FLUXORA $FLUXORA_VERSION (próbna)" \
+              --notes-file "$RUNNER_TEMP/opis-beta.md" --target "$(git rev-parse HEAD)" --prerelease --latest=false
+            echo "## [Pobierz próbny APK](https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           gh release create "test-$FLUXORA_VERSION_CODE" "$APK" --title "FLUXORA $FLUXORA_VERSION" \
             --notes-file "$RUNNER_TEMP/opis.md" --target "$(git rev-parse HEAD)" --latest
           echo "## [Pobierz APK](https://github.com/$GITHUB_REPOSITORY/releases/latest)" >> "$GITHUB_STEP_SUMMARY"

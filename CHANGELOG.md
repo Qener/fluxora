@@ -1,5 +1,16 @@
 # Historia zmian
 
+## 0.11.0 (17.12.2026)
+
+- Nowy układ: menu z sześcioma modułami, pasek z nazwą brzmienia i stanem kontrolerów, większe przyciski i czytelniejszy tekst.
+- Brzmienia: ulubione, ostatnio używane, filtry i opis przy każdym instrumencie.
+- Kreator: wszystkie parametry w działach, przywracanie pojedynczej wartości i całej sekcji.
+- Kontrolery TRIKI: kalibracja krok po kroku, cztery charaktery ruchu, tryb Air Chords, własna tonacja i zakres dla każdej ręki.
+- Własne gesty: nagraj ruch, nazwij go i wybierz, co ma robić.
+- Strefy: pole gry podzielone na instrumenty, akordy, bębny, efekty i przyciski loopera.
+- Looper: ścieżki na osi czasu, głośność, panorama, wyciszenie, solo, odliczanie, długość w taktach, wyrównanie nut i zapis do Studia.
+- Wersja testowa. Nowe funkcje ruchu sprawdzono na symulatorze, jeszcze nie na prawdziwych TRIKI.
+
 ## 0.10.1 (17.12.2026)
 
 - Trzy szybkie kliknięcia na kontrolerze włączają granie bez trzymania przycisku, następne trzy je wyłączają.

@@ -1,11 +1,11 @@
-# FLUXORA: architektura aplikacji 0.10
+# FLUXORA: architektura aplikacji 0.11
 
 ## Przepływ
 
 ```
-palec / mysz ─ Gesture Engine ─┐
-kontrolery ─── Motion Engine ──┤
-looper ────────────────────────┤
+palec / mysz ─ Gesture Engine ─┬─► FluxoraCore.play() ─► Zones ─┐
+kontrolery ─── Motion Engine ──┘                                 │
+looper ────────────────────────┬─────────────────────────────────┘
 odtwarzana sesja ──────────────┼─► FluxoraCore.input(gest) ─► Mapping Engine ─┬─► Audio Engine ─► Effects Engine ─► głośnik
 tryb Auto ─────────────────────┘                                            └─► Visual Engine ◄─ poziomy pasm (FFT)
 ```
@@ -24,7 +24,11 @@ Gest to `{type, id, x, y, speed, swirl, press, src, prog}`, a z kontrolera takż
 | Biblioteka | `src/engine/library/` | 140 instrumentów, 9 trybów gry, zestawy efektów, motywy obrazu i zestawy łączące je w całość. Cztery wybory są niezależne. |
 | Generator | `src/engine/generator.ts` | Losowanie w stylu, blokady, bezpieczne granice, pomiar głośności. |
 | Odsłuch | `src/engine/preview.ts` | Krótka fraza renderowana poza głównym silnikiem. |
-| Prosty widok | `src/ui/Simple.tsx`, `Tutor.tsx`, `src/engine/macros.ts`, `library/moods.ts` | Makra ustawiają prawdziwe parametry silnika, więc oba widoki pokazują to samo brzmienie. |
+| Nawigacja | `src/ui/nav.ts`, `NavCenter.tsx`, `TopBar.tsx`, `Dock.tsx` | Mapa modułów i zakładek w jednym miejscu. `controller.show()` zmienia tylko widok: nie dotyka dźwięku, nagrania ani Bluetooth, czego pilnuje test. |
+| Moduły | `src/ui/Sounds.tsx`, `Creator.tsx`, `Look.tsx`, `StudioTab.tsx`, `LooperTab.tsx`, `MotionTab.tsx`, `ZonesTab.tsx`, `Settings.tsx` | Po jednym pliku na moduł. Ulubione i ostatnie trzyma `shelf.ts`. |
+| Style | `src/styles/` | `tokens.css` ma wszystkie kolory i rozmiary. Zasady: `DESIGN_SYSTEM.md`. |
+| Strefy | `src/engine/zones.ts` | Podział pola gry przed szyną gestów. Przekroczenie granicy zamyka jedną nutę i otwiera następną. |
+| Akordy | `src/engine/chords.ts` | Stopnie skali dokładane do nuty, wspólne dla stref i kontrolerów. |
 | Podgląd na żywo | `src/engine/audition.ts` | Gra frazę po każdej zmianie przez główny silnik ze źródłem `play`, które nie trafia do nagrań ani loopera. |
 | Sample | `src/engine/samples.ts`, `src/ui/SampleEditor.tsx` | Pliki i nagrania z mikrofonu w osobnej bazie IndexedDB. Eksport sesji dołącza użyte sample. |
 | Help System | `src/help/` | `content.ts`: opisy według identyfikatorów, `manual.ts`: instrukcja i słownik, `system.ts`: okno i odsłuch A/B. |
@@ -33,7 +37,7 @@ Gest to `{type, id, x, y, speed, swirl, press, src, prog}`, a z kontrolera takż
 | Motyw powitalny | `src/engine/welcome-sound.ts` | Krople, powiew i rozkwit akordu we własnym AudioContext, więc poza nagraniem i looperem. Raz na uruchomienie. Zgodę daje `FluxoraNative.audioFocus`. |
 | Dobór mocy | `src/engine/device.ts`, `bench.ts` | Pomiar silnika daje poziom 0–3 osobno dla dźwięku i obrazu. Zacięcia, wolne klatki i awarie go obniżają, trzy spokojne uruchomienia podnoszą. |
 | Kontrolery ruchu | `src/motion/` | Bluetooth, parser ramek, orientacja, gesty, tryby i przypisania. Opis: `MOTION.md`. |
-| Looper | `src/engine/looper.ts` | Pętla na żywo z warstwami. `toggle()` włącza i wyłącza, `dub()` dogrywa, `cancel()` porzuca bieżące nagranie. W nagraniu każda warstwa jest osobną ścieżką. |
+| Looper | `src/engine/looper.ts` | Pętla na żywo z warstwami. `toggle()` włącza i wyłącza, `dub(i?)` dogrywa albo nagrywa od nowa, `cancel()` porzuca bieżące nagranie, `undo()` i `restore()` cofają warstwy, `toSession()` robi z pętli sesję Studia. |
 | Settings Manager | `src/engine/settings.ts` | Stan aplikacji, zdarzenia zmian, wymienny magazyn danych. |
 | UI Controller | `src/ui/controller.ts` | Stan aplikacji i akcje. Komponenty React w `src/ui/*.tsx` tylko go rysują. |
 | Most do Androida | `src/platform/native.ts`, `native/android/java/` | Zapis plików, udostępnianie, blokada wygaszania, dane o torze audio. |
@@ -76,5 +80,5 @@ Gest to `{type, id, x, y, speed, swirl, press, src, prog}`, a z kontrolera takż
 - `RECORD_AUDIO` służy tylko do nagrywania sampli. Zgodę pokazuje WebView przy pierwszym użyciu.
 - Nie zmieniaj identyfikatora aplikacji, nazw baz i przedrostka pamięci: zależą od nich dane użytkowników.
 - `FluxoraNativePlugin` zapisuje pliki porcjami przez MediaStore. Nie wymaga żadnych uprawnień do pamięci.
-- Grafika i dźwięk działają w Android System WebView z akceleracją sprzętową. Kontekst audio prosi o najniższe opóźnienie, a strona **Więcej → System** pokazuje wartość zgłaszaną przez system.
+- Grafika i dźwięk działają w Android System WebView z akceleracją sprzętową. Kontekst audio prosi o najniższe opóźnienie, a strona **Ustawienia** pokazuje wartość zgłaszaną przez system.
 - Szablon Capacitora zawiera uprawnienie INTERNET. Aplikacja z niego nie korzysta: wszystkie pliki, także kroje pisma, są w APK.

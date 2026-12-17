@@ -10,7 +10,7 @@
   <br>
   <img src="docs/img/brzmienia.webp" alt="Gotowe brzmienia" width="220">
   <img src="docs/img/motywy.webp" alt="Motywy wizualne" width="220">
-  <img src="docs/img/synteza.webp" alt="Synteza w trybie zaawansowanym" width="220">
+  <img src="docs/img/looper.webp" alt="Looper ze ścieżkami" width="220">
   <br><sub>Zrzuty z wersji 0.10.1</sub>
 </p>
 
@@ -19,7 +19,7 @@
 <!-- opis -->
 FLUXORA to instrument muzyczny na telefony i tablety z Androidem. Łączy syntezator, studio nagrań i żywy obraz w jednej aplikacji, w której gra się po prostu palcami. Przesuwasz palec w bok, aby zmienić wysokość dźwięku, i w górę, aby zmienić jego barwę lub głośność. Każdemu ruchowi towarzyszą barwy, które płyną po ekranie w takt muzyki.
 
-Nie musisz znać nut. Dźwięki dopasowują się do wybranej skali, samouczek prowadzi przez pierwsze kroki, a każda funkcja ma krótkie objaśnienie. Doświadczeni muzycy znajdą w trybie zaawansowanym dziewięć technik syntezy, warstwy, modulację i pełną kontrolę nad efektami.
+Nie musisz znać nut. Dźwięki dopasowują się do wybranej skali, samouczek prowadzi przez pierwsze kroki, a każda funkcja ma krótkie objaśnienie. Doświadczeni muzycy znajdą w Kreatorze dziewięć technik syntezy, warstwy, modulację i pełną kontrolę nad efektami.
 <!-- /opis -->
 
 ## Najważniejsze możliwości
@@ -30,12 +30,23 @@ Nie musisz znać nut. Dźwięki dopasowują się do wybranej skali, samouczek pr
 | **Gra** | 9 trybów gry, 14 skal, akordy grane kilkoma palcami |
 | **Tworzenie** | Kreator własnego brzmienia w sześciu krokach, z podglądem każdej zmiany |
 | **Sample** | Własne dźwięki z pliku albo nagrane mikrofonem |
-| **Nagrania** | Pętle, dogrywanie kolejnych warstw, zapis do WAV i filmu |
+| **Looper** | Do 8 ścieżek z głośnością, panoramą, wyciszeniem i solo, zależnie od telefonu |
+| **Nagrania** | Dogrywanie kolejnych warstw, mikser, zapis do WAV i filmu |
 | **Obraz** | 21 motywów, które reagują na dźwięk i ruch palców |
-| **Kontrolery ruchu** | Jeden lub dwa TRIKI przez Bluetooth, 9 trybów (wersja próbna) |
+| **Kontrolery ruchu** | Jeden lub dwa TRIKI przez Bluetooth, 10 trybów, własne gesty i strefy |
 | **Prywatność** | Działa bez internetu i nie wysyła żadnych danych |
 
 ## Co nowego
+
+### 0.11.0
+
+- Nowy układ: menu z sześcioma modułami, pasek z nazwą brzmienia i stanem kontrolerów, większe przyciski i czytelniejszy tekst.
+- Brzmienia: ulubione, ostatnio używane, filtry i opis przy każdym instrumencie.
+- Kreator: wszystkie parametry w działach, przywracanie pojedynczej wartości i całej sekcji.
+- Kontrolery TRIKI: kalibracja krok po kroku, cztery charaktery ruchu, tryb Air Chords, własna tonacja i zakres dla każdej ręki.
+- Własne gesty: nagraj ruch, nazwij go i wybierz, co ma robić.
+- Strefy: pole gry podzielone na instrumenty, akordy, bębny, efekty i przyciski loopera.
+- Looper: ścieżki na osi czasu, głośność, panorama, wyciszenie, solo, odliczanie, długość w taktach, wyrównanie nut i zapis do Studia.
 
 ### 0.10.1
 
@@ -105,7 +116,7 @@ FLUXORA jest w fazie testów. Mikrofonu używa tylko wtedy, gdy nagrywasz własn
 
 Obsługa TRIKI korzysta z ustaleń projektu [TrikiScope](https://github.com/Maku-hub/TrikiScope) (licencja MIT). Szczegóły: [docs/MOTION.md](docs/MOTION.md) i [docs/LICENCJE.md](docs/LICENCJE.md). FLUXORA nie jest powiązana z firmą Żabka.
 
-React, TypeScript, Vite i Capacitor. Dźwięk: Web Audio. Obraz: WebGL2. Część natywna: Java. Każda zmiana na gałęzi `main` buduje APK w GitHub Actions i publikuje go w zakładce Releases.
+React, TypeScript, Vite i Capacitor. Dźwięk: Web Audio. Obraz: WebGL2. Część natywna: Java. Każda zmiana na gałęzi `main` buduje APK w GitHub Actions i publikuje go w zakładce Releases. Gałęzie `feature/*` dają osobne wydania próbne (Pre-release).
 
 ```
 npm install
@@ -118,7 +129,7 @@ npm run android:apk  # APK, wymaga JDK 21 i Android SDK
 Folder `android/` powstaje z szablonu Capacitora przy każdej kompilacji. Własny kod natywny, ikona i style są w `native/android/`.
 
 - [Budowanie APK z telefonu](docs/INSTALACJA.md)
-- [Architektura](docs/ARCHITEKTURA.md)
+- [Architektura](docs/ARCHITEKTURA.md), [decyzje](docs/DECYZJE.md), [menu](docs/MENU_TREE.md), [system projektowy](docs/DESIGN_SYSTEM.md)
 - [System nagrywania](docs/NAGRYWANIE.md)
 - [Stan i plan rozwoju](docs/PLAN.md)
 

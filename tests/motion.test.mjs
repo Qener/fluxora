@@ -921,6 +921,8 @@ test('kalibracja: spoczynek, środek, kierunek i zasięg z samego ruchu, bez dot
   w.run(0.9, { L: P(0, 0) });
   assert.equal(cal.step, 'neutral');
   assert.ok(cal.result.bias);
+  w.run(2, { L: P(0, 0) });
+  assert.equal(cal.step, 'neutral', 'czeka, aż ktoś weźmie go do ręki');
   // inna pozycja gry niż na stole, z lekkim drżeniem
   w.run(0.4, { L: (t) => P(go(t, 0, 0.3, 12), 0) });
   w.run(1.6, { L: (t) => P(12 + Math.sin(t * 30) * 0.3, 0) });

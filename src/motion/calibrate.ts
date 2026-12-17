@@ -31,6 +31,8 @@ export class Calibrator {
   private reach = { l: 0, r: 0, u: 0, d: 0 };
   /** Pomiar bieżącego kroku już trwa. */
   private began = false;
+  /** Kontroler został podniesiony ze stołu. Bez tego środkiem byłoby jego położenie na blacie. */
+  private lifted = false;
 
   constructor(o: Orientation) {
     this.o = o;
@@ -39,7 +41,7 @@ export class Calibrator {
     this.step = s;
     this.progress = 0;
     this.held = 0;
-    this.began = false;
+    this.began = this.lifted = false;
     this.spread = { n: 0, x: 0, y: 0, xx: 0, yy: 0 };
     this.reach = { l: 0, r: 0, u: 0, d: 0 };
     this.onChange?.();
@@ -74,7 +76,8 @@ export class Calibrator {
       this.progress = p.spin < 8 ? Math.min(0.95, this.progress + dt / 0.5) : 0;
     } else if (this.step === 'neutral') {
       // ręka zawsze trochę drży, więc „nieruchomo” znaczy tu: bez wyraźnego ruchu
-      if (p.spin < 22) {
+      if (p.spin > 35) this.lifted = true;
+      if (p.spin < 22 && this.lifted) {
         this.held += dt;
         // pierwsze ułamki sekundy to jeszcze końcówka ruchu, nie drżenie
         if (!this.began && this.held > 0.35) {

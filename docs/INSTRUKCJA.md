@@ -8,83 +8,95 @@
 
 Linie na ekranie pokazują nuty wybranej skali, więc trudno zagrać fałszywie.
 
-## Dolny pasek
+## Ekran
+
+Na górze są: **menu** (cztery kwadraty), nazwa brzmienia, stan kontrolerów i ustawienia. Na dole:
 
 | Przycisk | Do czego służy |
 |---|---|
-| **Menu / Schowaj** | Wysuwa i chowa menu. Przeciągnij, aby zmienić jego wysokość |
-| **Brzmienia** | Gotowe zestawy, wyszukiwarka i „Losuj” |
-| **Stwórz** | Kreator: podstawa, barwa, efekty, gra, obraz, zapis |
-| **Obraz** | Motywy wizualne |
-| **Pętla** | Nagrywa, wyłącza i włącza pętlę |
+| **Brzmienia** | Biblioteka, ulubione, ostatnie, własne i generator |
+| **Efekty** | Gotowe zestawy i cztery najważniejsze suwaki |
+| **Motion** | Kontrolery TRIKI i tryb gry |
+| **Pętla** | Nagrywa, zamyka, wyłącza i włącza pętlę |
 | **Nagraj** | Zaczyna i kończy nagranie |
-| **Więcej** | Nagrania, gra automatyczna, relaks, pomoc, ustawienia |
 
-Przy każdej funkcji jest **ⓘ** z krótkim opisem.
+Panel otwiera się nad instrumentem, więc możesz dalej grać. Przeciągnij kreskę w górę, aby otworzyć pełną stronę, albo w dół, aby go schować. Wszystkie strony wymienia [drzewo menu](MENU_TREE.md). Przy każdej funkcji jest **ⓘ** z krótkim opisem.
+
+**Menu → Schowaj przyciski** zostawia sam obraz. Przyciski wracają po dotknięciu ikony w prawym górnym rogu albo gestem wstecz.
 
 ## Własne brzmienie
 
-1. **Stwórz → Podstawa:** wybierz instrument albo „Mój sampel”.
+**Kreator → Krok po kroku**
+
+1. **Źródło:** wybierz instrument albo „Mój sampel”.
 2. **Barwa:** filtr, obwiednia, nasycenie, vibrato.
 3. **Efekty:** gotowy efekt i jego ilość.
 4. **Gra:** tryb, skala, tonacja i tempo.
 5. **Obraz:** motyw.
 6. **Zapis:** nadaj nazwę. Brzmienie znajdziesz w **Brzmienia → Moje**.
 
-Każda zmiana od razu gra. U góry menu są cofanie, porównanie **Przed / Teraz** i głośniczek, który wyłącza podgląd.
+Pozostałe zakładki Kreatora pokazują wszystkie parametry. Strzałka przy wartości przywraca ustawienie domyślne, a „Przywróć” robi to z całą sekcją. Każda zmiana od razu gra, a na dole są **Przed**, **Teraz** i głośniczek, który wyłącza podgląd.
 
 ## Pętla
 
 1. Dotknij **Pętla** i zagraj. Nagrywanie rusza z pierwszym dotykiem.
 2. Dotknij **Zamknij**. Pętla zaczyna grać.
 3. Ten sam przycisk ją **wyłącza** i **włącza**.
-4. W rzędzie nad przyciskami: **Dograj** dodaje warstwę, **Cofnij** usuwa ostatnią, **Usuń** kasuje całość.
+4. W rzędzie nad przyciskami: **Dograj** dodaje warstwę, **Cofnij** usuwa ostatnią, **Ścieżki** otwierają looper.
+
+W looperze każda ścieżka ma **M** (wycisz), **S** (solo), a po rozwinięciu głośność, panoramę, nazwę i „Nagraj od nowa”. Niżej ustawisz tempo, długość w taktach, odliczanie i wyrównanie nut. **Zapisz w Studio** robi z pętli sesję, którą wyeksportujesz do WAV albo otworzysz później w looperze.
+
+## Strefy
+
+**Motion → Strefy** dzieli pole gry na prostokąty: instrument, oktawa, akord, bęben, efekt albo przycisk loopera. Zacznij od gotowego układu, a potem dotknij strefy na podglądzie i zmień jej zadanie. Strefy działają dla palca i kontrolerów.
 
 ## Własny sampel
 
-**Stwórz → Podstawa → Mój sampel**, potem **Wczytaj plik** albo **Mikrofon** (do 30 sekund). Przeciągnij brzegi na wykresie, aby wybrać fragment. W trybie **Ziarna** ruch palca w górę przesuwa miejsce odtwarzania.
+**Kreator → Krok po kroku → Mój sampel**, potem **Wczytaj plik** albo **Mikrofon** (do 30 sekund). Przeciągnij brzegi na wykresie, aby wybrać fragment. W trybie **Ziarna** ruch palca w górę przesuwa miejsce odtwarzania.
 
 ## Nagrania
 
-Dotknij **Nagraj**, zagraj i dotknij **Stop**. Nagranie jest w **Więcej → Moje nagrania**. Możesz dograć warstwy, zmienić brzmienie już nagranej partii i zapisać WAV, osobne ścieżki, film albo plik sesji. Pliki trafiają do folderów FLUXORA w Muzyce, Filmach i Pobranych.
+Dotknij **Nagraj**, zagraj i dotknij **Stop**. Nagranie jest w **Studio → Nagrania**. Możesz dograć warstwy, zmienić brzmienie już nagranej partii i zapisać WAV, osobne ścieżki, film albo plik sesji. Pliki trafiają do folderów FLUXORA w Muzyce, Filmach i Pobranych.
 
 ## Kontrolery ruchu TRIKI
 
 **Połączenie**
 
 1. Zamknij aplikację Żappka, bo TRIKI łączy się z jednym programem naraz.
-2. Dotknij małej ikony Bluetooth na dolnym pasku, a potem **Szukaj**. Zezwól na „Urządzenia w pobliżu”.
+2. Dotknij **Motion** na dolnym pasku, a potem **Szukaj kontrolera**. Zezwól na „Urządzenia w pobliżu”.
 3. Naciśnij przycisk na TRIKI, żeby go obudzić, i wybierz go z listy. Pierwszy zostaje lewym, drugi prawym.
 4. Drugi kontroler dołącz tak samo. Strony zamienisz przyciskiem **Zamień lewy z prawym**.
 
 **Kalibracja**, osobno dla każdego kontrolera
 
-1. Połóż go nieruchomo i dotknij **Spoczynek**.
-2. Chwyć go wygodnie i dotknij **Środek**.
-3. Dotknij **Wskaż prawo**, przechyl kontroler w prawo i chwilę przytrzymaj.
+Dotknij **Kalibruj** i rób to, co widzisz na ekranie: odłóż kontroler, weź go do ręki, przechyl w prawo, przechyl w cztery strony. Każdy krok zalicza się sam. W trakcie gry zwykle wystarczy **Środek**.
+
+**Charakter ruchu**: Precyzyjny, Zrównoważony, Dynamiczny albo Ekspresyjny. Każda ręka może mieć inny.
+
+**Własne gesty**: w **Motion → Gesty** nazwij gest, nagraj ten sam ruch co najmniej trzy razy i wybierz, co ma robić. „Próba” pokazuje, czy aplikacja go rozpoznaje.
 
 **Łatwiejsze sterowanie**
 
 - **Trzy szybkie kliknięcia** przycisku: kontroler gra bez trzymania. Kolejne trzy wyłączają to i przycisk działa jak wcześniej.
-- **Tryb gry → Zablokuj ruchy**: wyłącz obrót lub inne ruchy. „Samo przechylanie” robi to jednym dotknięciem.
-- **Kalibracja → Przywróć domyślne**: ustawienia fabryczne tylko wybranego kontrolera.
+- **Ruch i kalibracja → Zablokuj ruchy**: wyłącz obrót lub inne ruchy. „Samo przechylanie” robi to jednym dotknięciem.
+- **Ruch i kalibracja → Przywróć domyślne**: ustawienia fabryczne tylko wybranego kontrolera.
 
-Przechylenie przesuwa punkt, przycisk gra. Tryby, przypisania i profile są w tym samym panelu. Bez kontrolera wypróbujesz je, włączając **Symulator kontrolerów**.
+Przechylenie przesuwa punkt, przycisk gra. Tryby, nuty, akordy, przypisania i profile są w module Motion. Bez kontrolera wypróbujesz je, włączając **Symulator kontrolerów**.
 
 ## Ustawienia
 
-W **Więcej → Ustawienia** wyłączysz dźwięk powitalny, animację startową, linie nut i podgląd. **Tryb zaawansowany** odsłania zakładki z pełną syntezą, warstwami i efektami.
+Zębatka w prawym górnym rogu: dźwięk, obraz, wielkość przycisków i tekstu, uruchamianie, pamięć, pomoc i informacje.
 
 ## Gdy coś nie działa
 
 | Objaw | Co zrobić |
 |---|---|
-| Brak dźwięku | Podgłośnij multimedia i sprawdź **Więcej → Dźwięk włączony** |
+| Brak dźwięku | Podgłośnij multimedia i sprawdź **Ustawienia → Dźwięk włączony** |
 | Brak dźwięku przy starcie | Telefon jest całkiem wyciszony albo gra inna aplikacja |
 | Nieruchome tło startowe | W Androidzie wyłączono animacje |
-| Trzaski albo opóźnienie | Tryb zaawansowany → **Więcej → System**: moc dźwięku „Oszczędna”, opóźnienie „Stabilne” |
+| Trzaski albo opóźnienie | **Ustawienia**: moc dźwięku „Oszczędna”, opóźnienie „Stabilne” |
 | Nie widać TRIKI | Obudź go przyciskiem i rozłącz w Żappce. Na Androidzie 11 i starszym włącz lokalizację |
-| Punkt jedzie w złą stronę | **Kalibracja → Wskaż prawo** |
+| Punkt jedzie w złą stronę | Zrób kalibrację |
 | Bęben gra sam albo gubi uderzenia | **Tryb gry → Próg uderzenia** |
-| Za małe napisy | Tryb zaawansowany → **Więcej → System → Wielkość kontrolek** |
-| Wolny obraz | W tym samym miejscu obniż jakość grafiki |
+| Za małe napisy | **Ustawienia → Wielkość przycisków i tekstu** |
+| Wolny obraz | **Ustawienia → Jakość grafiki** |

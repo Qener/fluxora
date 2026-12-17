@@ -33,7 +33,7 @@ async def main():
         pg = await cx.new_page()
         await pg.add_init_script(
             "localStorage.getItem('fluxora.settings')||localStorage.setItem('fluxora.settings',"
-            "JSON.stringify({taught:true,preview:false,quality:'medium',welcomeAnim:false,panel:.56}))")
+            "JSON.stringify({taught:true,preview:false,quality:'medium',welcomeAnim:false,uiv:2,panel:.58}))")
 
         async def shot(name):
             im = Image.open(io.BytesIO(await pg.screenshot())).convert('RGB')
@@ -56,26 +56,52 @@ async def main():
             await pg.wait_for_timeout(50)
         await shot('granie')
         await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
-        await pg.tap('#tune')
+        # dwie ścieżki pętli, zagrane na ekranie
+        async def phrase(x, y, n):
+            await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y, 'id': 0}]})
+            for k in range(1, n):
+                await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [
+                    {'x': x + k * 9, 'y': y + 60 * math.sin(k / 3), 'id': 0}]})
+                await pg.wait_for_timeout(50)
+            await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+
+        await pg.tap('#loop')
+        await phrase(60, 380, 26)
+        await pg.tap('#loop')
+        await pg.locator('#looprow button').nth(0).tap()
+        await phrase(160, 300, 18)
+        await pg.tap('#loop')
+        await pg.locator('#looprow button').nth(2).tap()
+        await pg.wait_for_timeout(700)
+        await pg.locator('#head .del').first.tap()
+        await pg.wait_for_timeout(700)
+        await shot('looper')
+        await pg.locator('#head .del').first.tap()
+        await pg.tap('#loop')
+        await pg.wait_for_timeout(500)
+
+        async def module(n):
+            await pg.tap('#menu')
+            await pg.locator('#nav .tiles button').nth(n).tap()
+            await pg.wait_for_timeout(700)
+
+        await module(1)
         await pg.tap('.steps li:nth-child(2) button')
-        await pg.wait_for_timeout(900)
+        await pg.wait_for_timeout(500)
         await shot('kreator')
+        await pg.locator('#head .del').first.tap()
+        await pg.wait_for_timeout(400)
         await pg.tap('#sound')
         await pg.wait_for_timeout(700)
         await shot('brzmienia')
-        await pg.tap('#look')
-        await pg.wait_for_timeout(700)
+        await pg.tap('#sound')
+        await module(3)
         await shot('motywy')
-        # tryb zaawansowany: zakładka z pełną syntezą
-        await pg.evaluate("(()=>{const k='fluxora.settings',s=JSON.parse(localStorage.getItem(k));s.ui='pro';localStorage.setItem(k,JSON.stringify(s))})()")
-        await pg.reload()
-        await pg.wait_for_timeout(1200)
-        await pg.tap('#play')
-        await pg.wait_for_timeout(700)
-        await pg.tap('#tune')
-        await pg.tap('#tabs button:nth-child(3)')
-        await pg.wait_for_timeout(700)
-        await shot('synteza')
+        await pg.locator('#head .del').first.tap()
+        await pg.wait_for_timeout(400)
+        await pg.tap('#menu')
+        await pg.wait_for_timeout(500)
+        await shot('menu')
         js = ''.join(apk.read(n).decode('utf8', 'ignore') for n in apk.namelist() if re.search(r'public/.*\.js$', n))
         ver = re.search(r'FLUXORA [`",\s${}]*[^0-9]{0,20}(\d+\.\d+\.\d+)', js) or re.search(r'["`](\d+\.\d+\.\d+)\.\d+["`]', js)
         (out / 'wersja.txt').write_text(ver[1] + '\n')

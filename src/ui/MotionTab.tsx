@@ -177,6 +177,9 @@ function Found() {
       {supported && d.list.length > 0 && on && !granted && (
         <p>Aplikacja nie ma zgody na Bluetooth. Dotknij „Szukaj” i wybierz „Zezwól”.</p>
       )}
+      {supported && !d.list.length && !d.scanning && !d.found.size && (
+        <p>Obudź TRIKI przyciskiem i dotknij „Szukaj kontrolera”. Możesz połączyć dwa naraz.</p>
+      )}
       {d.scanning && !d.found.size && (
         <p>Szukam. Naciśnij przycisk na TRIKI, żeby go obudzić. Aplikacja Żappka nie może być z nim połączona.</p>
       )}

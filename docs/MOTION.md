@@ -43,21 +43,34 @@ TRIKI ─BLE─► FluxoraMotionPlugin (Java, samo radio) ─► DeviceManager �
 - **Trzy kliknięcia** liczą się, gdy odstępy są krótsze niż 0,42 s, a trzymanie krótsze niż 0,28 s. Skrót działa dopiero po końcu serii, więc cztery i więcej szybkich nut go nie wywoła.
 - **W tle** kontrolery dostają komendę stop, a połączenie zostaje.
 
+## Motion 2.0
+
+| Plik | Rola |
+|---|---|
+| `feel.ts` | Przechylenie na położenie punktu: krzywa, zasięg szybkiego ruchu, wygładzanie, limit, wyprzedzanie. Profile |
+| `calibrate.ts` | Kalibracja krok po kroku. W jej trakcie ręka nie gra |
+| `lab.ts` | Własne gesty: wycinanie ruchu, ślad 32 punktów, porównanie DTW, ochrona przed przypadkiem |
+
+- **Położenie w spoczynku zależy tylko od przechylenia.** Dodatkowy zasięg szybkiego ruchu maleje w ruchu i znika na środku, więc punkt nie dryfuje.
+- **Wyprzedzanie jest domyślnie wyłączone.** W teście 20 ms zmniejsza błąd w płynnym ruchu, ale przy zatrzymaniu punkt mija cel. Przesunięcie ogranicza stała `MAX_LEAD`.
+- **Własny gest** potrzebuje co najmniej trzech powtórzeń. Próg wynika z różnic między nimi. Gest musi wyraźnie wygrać z drugim najbliższym, a po rozpoznaniu odpoczywa 0,7 s.
+- **Ustawienia z 0.10**: nieruszane dostają profil Zrównoważony, zmienione ręcznie zostają co do wartości jako Własny.
+
 ## Testy
 
 | Rodzaj | Co obejmuje | Stan |
 |---|---|---|
-| Automatyczne | `tests/motion.test.mjs`: ramki, zegar, orientacja, gesty, 9 trybów, wiszące nuty, łączenie, nagranie | przechodzą |
+| Automatyczne | `tests/motion.test.mjs`: ramki, zegar, orientacja, gesty, 10 trybów, profile ruchu, kalibracja, własne gesty, akordy, wiszące nuty, łączenie, nagranie | przechodzą |
 | Symulowane | Cała aplikacja w Chromium z atrapą modułu Bluetooth i z symulatorem | przechodzą |
-| Na sprzęcie | Lista poniżej | **niewykonane** |
+| Na sprzęcie | Lista poniżej | Autor potwierdził, że łączność działa. Punktów 14–18 jeszcze nie sprawdzono |
 
 ### Procedura na telefonie
 
-Przy każdym kroku zapisz wynik. Jeśli coś nie działa: **Diagnostyka → Nagraj dane czujnika** i wyślij plik razem z raportem z **Więcej → System**.
+Przy każdym kroku zapisz wynik. Jeśli coś nie działa: **Diagnostyka → Nagraj dane czujnika** i wyślij plik razem z raportem z **Ustawień**.
 
 1. **Szukaj** pokazuje pierwszy TRIKI po naciśnięciu jego przycisku.
 2. Po połączeniu Diagnostyka pokazuje około 104–110 Hz i zero błędów ramek.
-3. **Spoczynek**, **Środek**, **Wskaż prawo**. Leżący kontroler ma żyroskop blisko 0.
+3. **Kalibruj** przechodzi przez cztery kroki bez dotykania ekranu. Leżący kontroler ma żyroskop blisko 0.
 4. Air Cursor: punkt dochodzi do czterech brzegów i wraca na środek. Po minucie środek się nie przesunął.
 5. Przycisk gra, puszczenie wycisza.
 6. Diagnostyka pokazuje każde naciśnięcie. Dioda się zapala i gaśnie. Trzy kliknięcia włączają granie ciągłe, kolejne trzy je wyłączają.
@@ -68,6 +81,11 @@ Przy każdym kroku zapisz wynik. Jeśli coś nie działa: **Diagnostyka → Nagr
 11. Obudź go przyciskiem. Wraca sam na tę samą stronę.
 12. Nagraj pół minuty, rozłącz kontrolery i odtwórz nagranie. Powtórz z pętlą.
 13. Graj 15 minut. Sprawdź „Przerwy”, zacięcia dźwięku i nagrzewanie telefonu.
+14. Porównaj profile ruchu: Precyzyjny powinien ułatwiać trafianie w nuty, Dynamiczny sięgać dalej przy szybkim ruchu.
+15. Wyprzedzanie: ustaw 20 ms i sprawdź, czy pomaga, czy tylko przeskakuje przy zatrzymaniu.
+16. Naucz aplikację zygzaka, koła i ósemki. Powtórz każdy 10 razy i zapisz, ile razy zadziałał, oraz czy któryś włączył się sam podczas gry.
+17. Air Chords: przycisk gra pełny akord, skręt dłoni przed naciśnięciem zmienia jego rodzaj.
+18. Strefy: przejazd punktem przez granicę zmienia dźwięk bez trzasku i bez wiszących nut.
 
 Dodatkowo: Air Drums z kilkoma ustawieniami progu, schowanie aplikacji w trakcie gry, wyłączenie Bluetooth w trakcie gry.
 
