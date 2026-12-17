@@ -11,7 +11,7 @@
   <img src="docs/img/brzmienia.webp" alt="Gotowe brzmienia" width="220">
   <img src="docs/img/motywy.webp" alt="Motywy wizualne" width="220">
   <img src="docs/img/synteza.webp" alt="Synteza w trybie zaawansowanym" width="220">
-  <br><sub>Zrzuty z wersji 0.10.0</sub>
+  <br><sub>Zrzuty z wersji 0.10.1</sub>
 </p>
 
 ## O aplikacji
