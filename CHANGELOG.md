@@ -1,5 +1,12 @@
 # Historia zmian
 
+## 0.11.3 (20.12.2026)
+
+- Telefony z tanią grafiką, np. Redmi Note 9 (Mali-G52 MC2): aplikacja rozpoznaje układ graficzny i od pierwszego uruchomienia rysuje lżejszy obraz, zamiast czekać, aż klatki zaczną się spóźniać. Dźwięk dalej dobiera pomiar procesora.
+- Telefony, które zgłaszają 2 GB pamięci lub mniej (także modele z 3 GB), dostają lżejszy obraz, bo system szybciej zamyka na nich aplikacje.
+- Raport dla twórcy zawiera pamięć telefonu i limit obrazu.
+- Wersja testowa. Na Redmi Note 9 jeszcze nie sprawdzona.
+
 ## 0.11.2 (20.12.2026)
 
 - Aktualizacja z poziomu aplikacji: Ustawienia → Aktualizacja sprawdza wydania na GitHubie, pobiera APK, sprawdza sumę kontrolną i wersję, a Android pyta o zgodę na instalację. Można wyłączyć samo sprawdzanie i wybrać, czy proponować wersje próbne.

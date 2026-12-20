@@ -23,6 +23,8 @@ import type { LoopOptions } from '../engine/looper.ts';
 import type { MenuState } from './controls.tsx';
 import { FULL, tabDef, type TabId } from './nav.ts';
 import { Updates } from '../engine/update.ts';
+import { gpuCap } from '../engine/gpu.ts';
+import type { Tier } from '../engine/device.ts';
 import { updater } from '../platform/native.ts';
 import { Remote } from './remote.ts';
 import { Shelf } from './shelf.ts';
@@ -132,6 +134,8 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
   readonly remote: Remote;
   /** Nowa wersja z GitHuba. */
   readonly updates: Updates;
+  /** Najwyższy poziom obrazu, na jaki pozwala układ graficzny. */
+  gpu: Tier = 3;
   private exitBy = 0;
 
   constructor(canvas: HTMLCanvasElement, stage: HTMLElement, tv = false) {
@@ -147,6 +151,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
       this.settings.set('density', 'large');
     }
     this.visual = new VisualEngine(canvas, this.small);
+    this.gpu = gpuCap(this.visual.renderer, (navigator as { deviceMemory?: number }).deviceMemory);
     this.core = new FluxoraCore(this.settings, this.visual, storage);
     const { device, motion } = this.core;
     const radio = bluetooth();
@@ -164,7 +169,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     device.onChange = () => {
       // obraz zwalnia sam z siebie, więc poziom z urządzenia może go tylko zmienić, gdy naprawdę jest inny
       // telewizor ma duży ekran i słaby układ graficzny, więc nie dostaje najwyższego poziomu
-      const level = Math.min(device.visual, tv ? 2 : 3);
+      const level = Math.min(device.visual, tv ? 2 : 3, this.gpu);
       if (shown === level) return;
       shown = level;
       document.body.classList.toggle('lite', shown < 3);
@@ -402,7 +407,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     return [
       `FLUXORA ${__APP_VERSION__}`,
       `Telefon: ${a?.model ?? navigator.userAgent}`,
-      `WebView: ${a?.webView ?? '-'}, rdzenie: ${navigator.hardwareConcurrency}, ekran: ${innerWidth}x${innerHeight} @${devicePixelRatio}`,
+      `WebView: ${a?.webView ?? '-'}, rdzenie: ${navigator.hardwareConcurrency}, pamięć: ${(navigator as { deviceMemory?: number }).deviceMemory ?? '-'} GB, limit obrazu: ${this.gpu}, ekran: ${innerWidth}x${innerHeight} @${devicePixelRatio}`,
       `Grafika: ${this.visual.renderer}, jakość: ${this.visual.q}, odstęp: ${this.visual.gap}`,
       `Pomiar: ${d.bench}, poziom: dźwięk ${d.audio}, obraz ${d.visual}, najwyższy ${d.top}`,
       `Bufor: ${ac ? Math.round((ac.baseLatency + (ac.outputLatency || 0)) * 1000) : '-'} ms, zacięcia: ${this.core.watch.total}`,
@@ -649,7 +654,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
   }
   quality(q: QualitySetting) {
     const { visual, nano } = this.core.device;
-    this.visual.quality(q, this.small, Math.min(visual, this.tv ? 2 : 3), nano);
+    this.visual.quality(q, this.small, Math.min(visual, this.tv ? 2 : 3, this.gpu), nano);
     this.settings.set('quality', q);
   }
   private applyTouch() {
