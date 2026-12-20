@@ -23,7 +23,8 @@ Szybkie panele: **Biblioteka**, **Szybkie efekty**, **Motion**, **Looper**. Prze
 - **Motion**: Kontrolery, Tryb gry, Ruch i kalibracja, Przypisania, Gesty, Strefy, Diagnostyka
 - **Wizualizacje**: Motywy, Płyn i kolory
 - **Studio**: Nagrania (lista, sesja z mikserem, eksport), Looper
-- **Ustawienia**: Pomoc, Samouczek, Dźwięk, Obraz, Wielkość przycisków i tekstu, Uruchamianie, Pamięć i to urządzenie, Informacje
+- **Ustawienia**: Pomoc, Samouczek, Raport (jeden rząd), Aktualizacja (tylko w aplikacji na Androida), Gra (palec, trzymanie nut, linie, przyciski gry, metronom), Dźwięk i obraz, Wielkość przycisków, Pamięć i to urządzenie (zwinięte)
+- **Pole gry**: strzałki oktaw po bokach; nad paskiem: sposób gry palcem, liczba oktaw −/+, układanie stref (edytor na całym polu gry)
 
 ## Skróty w centrum nawigacji
 

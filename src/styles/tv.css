@@ -54,3 +54,8 @@
   --l: 34px;
   --r: 34px;
 }
+
+/* na telewizorze oktawy i strefy zmienia się z menu: małe przyciski nie przyjmują fokusu pilota */
+.tv #tools {
+  display: none;
+}

@@ -920,6 +920,36 @@ export const HELP: HelpBase = {
     'Przytrzymaj dwie niskie nuty padu, potem graj melodię. Dotknij trzymanej nuty, aby ją zgasić.',
     'Wyłączenie gasi wszystkie trzymane nuty. Na komputerze to samo robi klawisz Shift.'
   ),
+  touch: c(
+    'Sposób gry palcem.',
+    'Płynnie: palec ślizga się między nutami. Każda nuta: przesuwanie gra każdą nutę osobno. Do dotknięcia: nuta gra po oderwaniu palca, aż dotkniesz ekranu ponownie.',
+    'Wybierz Każda nuta, aby przeciągnąć palcem po skali jak po strunach. Do dotknięcia pozwala odłożyć telefon z grającą nutą.',
+    'To samo przełącza mały przycisk z palcem w lewym górnym rogu pola gry.'
+  ),
+  tools: c(
+    'Małe przezroczyste przyciski na polu gry.',
+    'Strzałki po bokach przesuwają skalę o oktawę, minus i plus zmieniają liczbę oktaw na ekranie, palec zmienia sposób gry, a siatka otwiera układanie stref.',
+    'Graj melodię w jednej oktawie z przyciskiem minus, a strzałkami przechodź wyżej lub niżej.',
+    'W trybie Występ przyciski się chowają.'
+  ),
+  update: c(
+    'Pobieranie nowej wersji FLUXORA bez komputera.',
+    'Aplikacja sprawdza wydania na GitHubie, pobiera plik APK, sprawdza jego sumę kontrolną i podpis, a potem Android pyta o zgodę na instalację.',
+    'Za pierwszym razem Android poprosi o zezwolenie FLUXORA na instalowanie aplikacji. Włącz je i wróć.',
+    'Ustawienia, nagrania i brzmienia zostają. Wersje próbne mają nowe funkcje, ale mogą mieć błędy.'
+  ),
+  updAuto: c(
+    'Sprawdzanie nowej wersji po uruchomieniu, najwyżej raz na dobę.',
+    'Gdy jest nowsza wersja, pojawia się krótka informacja. Nic nie pobiera się bez Twojej zgody.',
+    'Wyłącz, gdy grasz bez internetu lub nie chcesz żadnych połączeń.',
+    'Sprawdź teraz działa zawsze.'
+  ),
+  updBeta: c(
+    'Proponowanie także wersji próbnych.',
+    'Wersje próbne powstają przy każdej większej zmianie, przed wersją stabilną.',
+    'Włącz, gdy chcesz testować nowości jako pierwszy.',
+    'Wyłączone: tylko wersje stabilne.'
+  ),
   guides: c(
     'Pionowe linie pokazujące położenie nut.',
     'Nie zmieniają dźwięku.',

@@ -91,6 +91,7 @@ test('projekt Android: ikona telewizora, baner i brak wymogu dotyku, także po d
     join(main, 'AndroidManifest.xml'),
     `<?xml version="1.0"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
     <application android:label="x">
         <activity android:name=".MainActivity">
             <intent-filter>
@@ -103,7 +104,15 @@ test('projekt Android: ikona telewizora, baner i brak wymogu dotyku, także po d
   );
   for (let i = 0; i < 2; i++) execFileSync(process.execPath, [resolve('scripts/android.mjs')], { cwd: dir });
   const xml = readFileSync(join(main, 'AndroidManifest.xml'), 'utf8');
-  for (const s of ['LEANBACK_LAUNCHER', 'android:banner="@drawable/fluxora_banner"', 'android.hardware.touchscreen'])
+  for (const s of [
+    'LEANBACK_LAUNCHER',
+    'android:banner="@drawable/fluxora_banner"',
+    'android.hardware.touchscreen',
+    'android.permission.INTERNET"',
+    'REQUEST_INSTALL_PACKAGES',
+    '.UpdateFileProvider',
+    '${applicationId}.updates'
+  ])
     assert.equal(xml.split(s).length, 2, s + ' dokładnie raz');
   assert.ok(existsSync(join(main, 'res/drawable-xhdpi/fluxora_banner.png')));
 });

@@ -127,34 +127,36 @@ function Unit({ side }: { side: SideId }) {
           <b>{d?.name ?? SIDES.find((x) => x.id === side)!.name + ' kontroler'}</b>
           <small>{live ? facts.filter(Boolean).join(', ') : d ? STATUS[d.status] : 'Nie przypisano'}</small>
         </span>
-        {d && <IconButton icon="gear" label={'Ustawienia: ' + d.name} onClick={() => app.openPad(d.address)} />}
+        <span className="acts">
+          {live ? (
+            <>
+              <IconButton
+                icon="target"
+                className="del tact"
+                label={'Środek: ' + (d?.name ?? '')}
+                onClick={() => app.centerPad(side)}
+              />
+              <Button className="tact" onClick={() => app.calibrate(side)}>
+                Kalibruj
+              </Button>
+            </>
+          ) : d ? (
+            <Button
+              className={'tact' + (busy ? ' wait' : ' on')}
+              onClick={() => (busy ? m.disconnect(d) : app.connectPad(d))}
+            >
+              {busy ? 'Przerwij' : 'Połącz'}
+            </Button>
+          ) : (
+            m.status.supported && (
+              <Button className={'tact' + (m.scanning ? ' wait' : ' on')} onClick={() => app.findPads()}>
+                {m.scanning ? 'Stop' : 'Szukaj'}
+              </Button>
+            )
+          )}
+          {d && <IconButton icon="gear" label={'Ustawienia: ' + d.name} onClick={() => app.openPad(d.address)} />}
+        </span>
       </header>
-      <div className="row">
-        {live ? (
-          <>
-            <Button className="grow on" onClick={() => app.centerPad(side)}>
-              <Icon name="target" />
-              Środek
-            </Button>
-            <Button className="grow" onClick={() => app.calibrate(side)}>
-              Kalibruj
-            </Button>
-          </>
-        ) : d ? (
-          <Button
-            className={'grow' + (busy ? ' wait' : ' on')}
-            onClick={() => (busy ? m.disconnect(d) : app.connectPad(d))}
-          >
-            {busy ? 'Przerwij' : 'Połącz'}
-          </Button>
-        ) : (
-          m.status.supported && (
-            <Button className={'grow' + (m.scanning ? ' wait' : '')} onClick={() => app.findPads()}>
-              {m.scanning ? 'Zatrzymaj szukanie' : 'Szukaj kontrolera'}
-            </Button>
-          )
-        )}
-      </div>
     </section>
   );
 }

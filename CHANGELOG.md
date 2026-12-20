@@ -1,5 +1,15 @@
 # Historia zmian
 
+## 0.11.2 (20.12.2026)
+
+- Aktualizacja z poziomu aplikacji: Ustawienia → Aktualizacja sprawdza wydania na GitHubie, pobiera APK, sprawdza sumę kontrolną i wersję, a Android pyta o zgodę na instalację. Można wyłączyć samo sprawdzanie i wybrać, czy proponować wersje próbne.
+- Mniejsze przyciski i odstępy we wszystkich rozmiarach. Ustawienia i karty kontrolerów mieszczą się na jednym ekranie bez przewijania.
+- Małe przezroczyste przyciski na polu gry: strzałki po bokach zmieniają oktawę, minus i plus zmieniają liczbę oktaw na ekranie, palec wybiera sposób gry, siatka otwiera układanie stref.
+- Sposób gry palcem: Płynnie, Każda nuta (przesuwając palcem, słychać każdą nutę osobno) i Do dotknięcia (nuta gra, aż dotkniesz ekranu ponownie).
+- Układanie stref wprost na polu gry: dotknij strefę i wybierz instrument, akord, oktawę, bęben, efekt albo przycisk loopera.
+- Przełącznik „Uderzaj każdą nutę” w trybie gry brzmienia wreszcie działa.
+- Wersja testowa. Aktualizację sprawdzono na atrapie Androida, jeszcze nie na telefonie.
+
 ## 0.11.1 (17.12.2026)
 
 - Telewizory z Androidem TV i Google TV: ikona na ekranie głównym i pełna obsługa pilotem.

@@ -18,6 +18,10 @@ export class GestureEngine extends Emitter<{ gesture: Gesture }> {
   private prs: number | null = null;
   private hasP = false;
   hold = false;
+  /** Nuta gra do następnego dotknięcia ekranu. */
+  latch = false;
+  /** Dotknięcia, które tylko wyłączyły nutę: ich ruch nic nie gra. */
+  private dead = new Set<number>();
 
   constructor(el: HTMLElement) {
     super();
@@ -63,14 +67,22 @@ export class GestureEngine extends Emitter<{ gesture: Gesture }> {
       this.el.setPointerCapture(e.pointerId);
     } catch {}
     const p = this.pos(e);
-    for (const [id, h] of this.held)
-      if (Math.hypot((h.x - p.x) * p.asp, h.y - p.y) < 0.07) {
-        this.held.delete(id);
-        h.grab = true;
-        h.t0 = h.t = e.timeStamp;
-        this.act.set(e.pointerId, h);
-        return;
+    if (this.latch) {
+      // drugie dotknięcie wyłącza grającą nutę; dotknięcie w innym miejscu od razu gra następną
+      if (this.held.size) {
+        const near = [...this.held.values()].some((h) => Math.hypot((h.x - p.x) * p.asp, h.y - p.y) < 0.07);
+        this.releaseHeld();
+        if (near) return void this.dead.add(e.pointerId);
       }
+    } else
+      for (const [id, h] of this.held)
+        if (Math.hypot((h.x - p.x) * p.asp, h.y - p.y) < 0.07) {
+          this.held.delete(id);
+          h.grab = true;
+          h.t0 = h.t = e.timeStamp;
+          this.act.set(e.pointerId, h);
+          return;
+        }
     const g = {
       id: 'g' + this.n++,
       finger: this.lane(),
@@ -108,10 +120,11 @@ export class GestureEngine extends Emitter<{ gesture: Gesture }> {
     this.emit('gesture', { type: 'move', ...this.out(g) });
   }
   up(e: PointerEvent) {
+    if (this.dead.delete(e.pointerId)) return;
     const g = this.act.get(e.pointerId);
     if (!g) return;
     this.act.delete(e.pointerId);
-    if ((this.hold || e.shiftKey) && !g.grab) {
+    if (this.latch || ((this.hold || e.shiftKey) && !g.grab)) {
       this.held.set(g.id, g);
       g.speed = g.swirl = 0;
       this.emit('gesture', { type: 'move', ...this.out(g) });

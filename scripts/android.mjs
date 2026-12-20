@@ -26,6 +26,23 @@ if (!xml.includes('hardwareAccelerated')) {
   writeFileSync(manifest, xml);
 }
 
+// Aktualizacja z poziomu aplikacji: pobrany APK otwiera systemowy instalator.
+for (const name of ['INTERNET', 'REQUEST_INSTALL_PACKAGES'])
+  if (!xml.includes(`android.permission.${name}"`))
+    xml = xml.replace('</manifest>', `    <uses-permission android:name="android.permission.${name}" />\n</manifest>`);
+if (!xml.includes('.UpdateFileProvider'))
+  xml = xml.replace(
+    '</application>',
+    `    <provider
+            android:name=".UpdateFileProvider"
+            android:authorities="\${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/fluxora_updates" />
+        </provider>
+    </application>`
+  );
+
 // Mikrofon służy wyłącznie do nagrywania własnych sampli. System pyta o zgodę przy pierwszym użyciu.
 for (const name of ['RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS'])
   if (!xml.includes(`android.permission.${name}"`))

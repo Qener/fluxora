@@ -16,11 +16,14 @@ import type {
   ModSlot,
   Power,
   QualitySetting,
-  Session
+  Session,
+  TouchMode
 } from '../engine/types.ts';
 import type { LoopOptions } from '../engine/looper.ts';
 import type { MenuState } from './controls.tsx';
 import { FULL, tabDef, type TabId } from './nav.ts';
+import { Updates } from '../engine/update.ts';
+import { updater } from '../platform/native.ts';
 import { Remote } from './remote.ts';
 import { Shelf } from './shelf.ts';
 import { HelpSystem, type Topic } from '../help/system.ts';
@@ -46,6 +49,12 @@ import {
 // Sterownik aplikacji: łączy silnik z interfejsem React. Komponenty tylko rysują jego stan i wołają metody.
 
 /** Strony, które mają sens nad instrumentem: zmieniają dźwięk i od razu go słychać. */
+/** Sposoby gry palcem: nazwa i podpowiedź. */
+export const TOUCH: Record<TouchMode, [string, string]> = {
+  glide: ['Płynnie', 'Palec ślizga się między nutami'],
+  notes: ['Każda nuta', 'Przesuwając palcem, zagrasz każdą nutę osobno'],
+  latch: ['Do dotknięcia', 'Nuta gra, dopóki nie dotkniesz ekranu ponownie']
+};
 const SHEET = new Set<TabId>(['library', 'qfx', 'qmotion', 'looper']);
 
 export class AppController extends Emitter<{ change: void; frame: void }> {
@@ -121,6 +130,8 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
   /** Strzałki chodzą po paskach zamiast grać. */
   bars = false;
   readonly remote: Remote;
+  /** Nowa wersja z GitHuba. */
+  readonly updates: Updates;
   private exitBy = 0;
 
   constructor(canvas: HTMLCanvasElement, stage: HTMLElement, tv = false) {
@@ -170,6 +181,8 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
       device.onChange?.();
     });
     this.gestures = new GestureEngine(stage);
+    this.gestures.hold = this.state.hold;
+    this.applyTouch();
 
     this.core.onFreeze = () => this.gestures.releaseAll();
     this.gestures.on('gesture', (g) => {
@@ -234,6 +247,22 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     document.addEventListener('visibilitychange', () => this.onVisibility());
     addEventListener('blur', () => this.gestures.releaseAll());
     this.remote = new Remote(this);
+    this.updates = new Updates(storage, 0, __APP_BETA__);
+    this.updates.on('change', changed);
+    if (updater) {
+      void updater.addListener('progress', ({ p }) => this.updates.downloading(Math.max(0, p) / 100));
+      void updater.current().then(({ code }) => {
+        this.updates.code = code;
+        // po starcie, żeby nie spowalniać pierwszych sekund grania
+        setTimeout(
+          () =>
+            void this.updates
+              .quiet()
+              .then((r) => r && this.toast(`Jest nowa wersja ${r.version}. Ustawienia → Aktualizacja`)),
+          8000
+        );
+      });
+    }
     if (tv) this.remote.use(true);
     let warm = 0;
     let drawn = 0;
@@ -379,6 +408,27 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
       `Bufor: ${ac ? Math.round((ac.baseLatency + (ac.outputLatency || 0)) * 1000) : '-'} ms, zacięcia: ${this.core.watch.total}`,
       `Awarie: ${d.crashes}, ostatnie zamknięcie: ${this.exit?.text || '-'}`
     ].join('\n');
+  }
+  /** Pobiera znalezioną wersję i otwiera systemowe okno instalacji. */
+  async update() {
+    const u = this.updates;
+    const r = u.found;
+    if (!updater || !r) return;
+    try {
+      if (u.state !== 'ready') {
+        u.downloading(0);
+        await updater.download({ url: r.url, sha256: r.sha256, code: r.code });
+        u.done(true);
+      }
+      if (!(await updater.current()).allowed) {
+        this.toast('Zezwól FLUXORA na instalowanie aplikacji i wróć tutaj');
+        await updater.allow();
+        return;
+      }
+      await updater.install();
+    } catch (e) {
+      u.done(false, (e as Error).message);
+    }
   }
   async copyReport() {
     const text = await this.report();
@@ -575,6 +625,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     else if (this.menu) this.openMenu(null);
     else if (this.editing) this.edit(null);
     else if (this.pad) this.openPad(null);
+    else if (this.zoneEdit) this.editZones(false);
     else if (this.nav) this.setNav(false);
     else if (this.clean) this.setClean(false);
     else if (this.open && this.tab === 'studio' && this.view) this.openSession(null);
@@ -600,6 +651,40 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     const { visual, nano } = this.core.device;
     this.visual.quality(q, this.small, Math.min(visual, this.tv ? 2 : 3), nano);
     this.settings.set('quality', q);
+  }
+  private applyTouch() {
+    const m = this.state.touch;
+    this.gestures.latch = m === 'latch';
+    this.core.fingerNotes = m === 'notes';
+  }
+  /** Jak gra palec. Zmiana puszcza nuty zostawione przez poprzedni sposób. */
+  setTouch(m: TouchMode) {
+    if (m === this.state.touch) return;
+    this.gestures.releaseHeld();
+    this.settings.set('touch', m);
+    this.applyTouch();
+    this.toast(TOUCH[m][1]);
+  }
+  /** Przesuwa skalę o oktawę. */
+  shift(dir: 1 | -1) {
+    const v = this.state.tonal.oct + dir;
+    if (v < 1 || v > 5) return;
+    this.settings.set('tonal.oct', v);
+  }
+  /** Ile oktaw mieści ekran: mniej to szersze nuty. */
+  zoom(dir: 1 | -1) {
+    const v = this.state.tonal.octs + dir;
+    if (v < 1 || v > 5) return;
+    this.settings.set('tonal.octs', v);
+  }
+  /** Układanie stref wprost na polu gry. */
+  zoneEdit = false;
+  editZones(on: boolean) {
+    const z = this.core.zones;
+    if (on && !z.config.on) z.set({ on: true });
+    this.zoneEdit = on;
+    if (on) this.close();
+    this.emit('change');
   }
   hold(on: boolean) {
     this.gestures.hold = on;

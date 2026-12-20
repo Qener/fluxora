@@ -179,7 +179,7 @@ export class Remote {
   /** Czy strzałki i OK należą teraz do pola gry. */
   get playing() {
     const a = this.app;
-    return a.started && !a.bars && !a.open && !a.nav && !document.querySelector('.veil');
+    return a.started && !a.bars && !a.open && !a.nav && !a.zoneEdit && !document.querySelector('.veil');
   }
   private areas(): Element[] {
     const a = this.app;
@@ -188,6 +188,7 @@ export class Remote {
     const veil = $('.veil').pop();
     if (veil) return [veil];
     if (a.nav) return $('#nav');
+    if (a.zoneEdit) return $('#zoneedit');
     if (a.open) return $(a.full ? '#panel,#deck' : '#panel,#deck,#top,#dock');
     return a.bars ? $('#top,#dock,#deck,#tutor') : [];
   }

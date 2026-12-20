@@ -11,6 +11,8 @@ import { Studio } from './recording/studio.ts';
 import { AutoPlayer } from './auto.ts';
 import { MotionLink } from '../motion/link.ts';
 import { ZoneRouter } from './zones.ts';
+import { perfOf } from './sound.ts';
+import { Strum } from './strum.ts';
 // FluxoraCore: jedna szyna gestów. Palec, looper, sesja i tryb Auto wołają to samo input(),
 // a każdy gest trafia równocześnie do dźwięku i obrazu.
 
@@ -220,7 +222,24 @@ export class FluxoraCore {
   play(ev: GestureEvent) {
     this.zones.input(ev);
   }
+  /** Palec gra każdą nutę osobno, nawet gdy brzmienie tego nie ustawia. */
+  fingerNotes = false;
+  private strum = new Strum();
+  /**
+   * Uderzanie nut działa przed looperem i nagraniem, więc zapisują już osobne nuty. Dlatego dzielone są
+   * tylko gesty na żywo: odtworzenie nagrania nie dzieli ich drugi raz.
+   */
+  /** Brzmienie gestu z chwili dotknięcia: nuty z podziału grają tym samym. */
+  private progs = new Map<string, Program>();
   input(ev: GestureEvent) {
+    if (ev.type === 'down') this.progs.set(ev.id, ev.prog || this.settings.prog);
+    const pr = this.progs.get(ev.id) || ev.prog || this.settings.prog;
+    if (ev.type === 'up') this.progs.delete(ev.id);
+    const on = ev.src === 'live' && (perfOf(pr).strum || (this.fingerNotes && !ev.ctl));
+    for (const e of this.strum.feed(ev, on, () => this.mapping.guides(pr).map((g) => g.x)))
+      this.pass(e === ev || e.type !== 'down' ? e : { ...e, prog: pr });
+  }
+  private pass(ev: GestureEvent) {
     if (ev.type !== 'down' && !this.meta.has(ev.id)) return; // gest rozpoczęty podczas pauzy
     ev.prog ||= this.meta.get(ev.id) || this.settings.prog;
     const pr = ev.prog,

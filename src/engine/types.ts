@@ -291,6 +291,7 @@ export interface LegacyPreset {
   scale?: string;
   full: { patch: Partial<Patch> & Partial<Perf>; fx: Partial<Fx>; vis: Vis };
 }
+export type TouchMode = 'glide' | 'notes' | 'latch';
 export interface AppState extends SoundSet {
   /** Warstwa wybrana do edycji i jej skróty. */
   sel: number;
@@ -301,6 +302,10 @@ export interface AppState extends SoundSet {
   sound: boolean;
   visual: boolean;
   hold: boolean;
+  /** Palec: płynnie, każda nuta osobno albo nuta do ponownego dotknięcia. */
+  touch: TouchMode;
+  /** Małe przyciski na polu gry: oktawy, zakres, palec, strefy. */
+  tools: boolean;
   guides: boolean;
   quality: QualitySetting;
   power: Power;

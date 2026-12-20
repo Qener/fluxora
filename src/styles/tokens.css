@@ -54,28 +54,38 @@
   1 px w WebView = 1 dp. --k zdejmuje powiększenie systemowe z tekstu, bo rośnie on razem z przyciskami przez --z.
 */
 body {
-  --z: 1;
-  --fx: calc(12.5px * var(--z) / var(--k, 1)); /* pomocniczy */
-  --fs: calc(14px * var(--z) / var(--k, 1)); /* kontrolki */
-  --fm: calc(15px * var(--z) / var(--k, 1)); /* podstawowy */
-  --fl: calc(17px * var(--z) / var(--k, 1)); /* nagłówek sekcji */
-  --fh: calc(21px * var(--z) / var(--k, 1)); /* tytuł ekranu */
-  --ctl: calc(48px * var(--z)); /* wysokość przycisku, listy i wiersza */
-  --hit: 48px; /* najmniejszy obszar dotyku */
-  --ico: calc(24px * var(--z));
-  --th: calc(24px * var(--z)); /* uchwyt suwaka */
-  --tr: 6px; /* tor suwaka */
-  --col: calc(150px * var(--z)); /* najwęższa kolumna siatki */
-  --top: calc(56px * var(--z)); /* pasek górny */
-  --key: calc(62px * var(--z)); /* klawisze dolnego paska */
+  /* --z skaluje odstępy i kontrolki, --zt tekst: tekst maleje wolniej, żeby pozostał czytelny */
+  --z: 0.86;
+  --zt: 0.94;
+  --fx: calc(max(11.5px, 12px * var(--zt)) / var(--k, 1)); /* pomocniczy */
+  --fs: calc(13.5px * var(--zt) / var(--k, 1)); /* kontrolki */
+  --fm: calc(14.5px * var(--zt) / var(--k, 1)); /* podstawowy */
+  --fl: calc(16px * var(--zt) / var(--k, 1)); /* nagłówek sekcji */
+  --fh: calc(19px * var(--zt) / var(--k, 1)); /* tytuł ekranu */
+  --ctl: calc(44px * var(--z)); /* wysokość przycisku, listy i wiersza */
+  --hit: 40px; /* najmniejszy obszar dotyku */
+  --ico: calc(23px * var(--z));
+  --th: calc(23px * var(--z)); /* uchwyt suwaka */
+  --tr: 5px; /* tor suwaka */
+  --col: calc(132px * var(--z)); /* najwęższa kolumna siatki */
+  --top: calc(54px * var(--z)); /* pasek górny */
+  --key: calc(60px * var(--z)); /* klawisze dolnego paska */
+  /* odstępy rosną i maleją razem z przyciskami */
+  --g2: calc(8px * var(--z));
+  --g3: calc(12px * var(--z));
+  --g4: calc(16px * var(--z));
+  --g5: calc(24px * var(--z));
+  --r2: calc(14px * var(--z));
   --row: 0px; /* rząd pętli */
   --dock: calc(var(--key) + var(--row) + 8px);
 }
 body[data-density='compact'] {
-  --z: 0.92;
+  --z: 0.76;
+  --zt: 0.88;
 }
 body[data-density='large'] {
-  --z: 1.16;
+  --z: 1.04;
+  --zt: 1.06;
 }
 body.looping {
   --row: 48px;

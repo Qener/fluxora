@@ -181,3 +181,15 @@ export function bluetooth(): Ble | null {
     rssi: (address) => p.rssi({ address })
   };
 }
+
+// --- aktualizacja z poziomu aplikacji ---
+interface FluxoraUpdate {
+  current(): Promise<{ code: number; name: string; allowed: boolean }>;
+  allow(): Promise<void>;
+  download(o: { url: string; sha256: string; code: number }): Promise<{ sha256: string }>;
+  install(): Promise<void>;
+  clean(): Promise<void>;
+  addListener(e: 'progress', f: (x: { p: number }) => void): Promise<PluginListenerHandle>;
+}
+/** Pobieranie i instalacja nowego APK. null poza aplikacją na Androida. */
+export const updater: FluxoraUpdate | null = isNative ? registerPlugin<FluxoraUpdate>('FluxoraUpdate') : null;

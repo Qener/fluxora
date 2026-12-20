@@ -1,3 +1,4 @@
+import { StageTools, ZoneEdit } from './StageTools.tsx';
 import { type JSX, useEffect, useLayoutEffect, useRef } from 'react';
 import { Deck, Dock, usePanelDrag } from './Dock.tsx';
 import { AppContext, useApp, useFrame } from './context.ts';
@@ -111,6 +112,8 @@ function Shell() {
     <>
       <StageOverlay />
       <ZoneLines />
+      <StageTools />
+      <ZoneEdit />
       <MotionCursors />
       {app.keys && <RemoteCursor />}
       <div id="breath" aria-hidden="true" />

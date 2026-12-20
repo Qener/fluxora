@@ -36,9 +36,18 @@ Nie musisz znać nut. Dźwięki dopasowują się do wybranej skali, samouczek pr
 | **Nagrania** | Dogrywanie kolejnych warstw, mikser, zapis do WAV i filmu |
 | **Obraz** | 21 motywów, które reagują na dźwięk i ruch palców |
 | **Kontrolery ruchu** | Jeden lub dwa TRIKI przez Bluetooth, 10 trybów, własne gesty i strefy |
-| **Prywatność** | Działa bez internetu i nie wysyła żadnych danych |
+| **Prywatność** | Gra bez internetu. Łączy się tylko z GitHubem, żeby sprawdzić nową wersję (można wyłączyć). Nie wysyła żadnych danych |
 
 ## Co nowego
+
+### 0.11.2
+
+- Aktualizacja z poziomu aplikacji: Ustawienia → Aktualizacja sprawdza wydania na GitHubie, pobiera APK, sprawdza sumę kontrolną i wersję, a Android pyta o zgodę na instalację. Można wyłączyć samo sprawdzanie i wybrać, czy proponować wersje próbne.
+- Mniejsze przyciski i odstępy we wszystkich rozmiarach. Ustawienia i karty kontrolerów mieszczą się na jednym ekranie bez przewijania.
+- Małe przezroczyste przyciski na polu gry: strzałki po bokach zmieniają oktawę, minus i plus zmieniają liczbę oktaw na ekranie, palec wybiera sposób gry, siatka otwiera układanie stref.
+- Sposób gry palcem: Płynnie, Każda nuta (przesuwając palcem, słychać każdą nutę osobno) i Do dotknięcia (nuta gra, aż dotkniesz ekranu ponownie).
+- Układanie stref wprost na polu gry: dotknij strefę i wybierz instrument, akord, oktawę, bęben, efekt albo przycisk loopera.
+- Przełącznik „Uderzaj każdą nutę” w trybie gry brzmienia wreszcie działa.
 
 ### 0.11.1
 

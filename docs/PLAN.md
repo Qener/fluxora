@@ -1,8 +1,10 @@
 # FLUXORA: stan i plan
 
-## Działa w wersji 0.11.1
+## Działa w wersji 0.11.2
 
-- Instrument XY: wielodotyk, prędkość, kręcenie kółek, nacisk (gdy ekran go podaje), podtrzymanie nut.
+- Instrument XY: wielodotyk, prędkość, kręcenie kółek, nacisk (gdy ekran go podaje), podtrzymanie nut. Trzy sposoby gry palcem: płynnie, każda nuta osobno, nuta do ponownego dotknięcia.
+- Przyciski na polu gry: oktawa, liczba oktaw na ekranie, sposób gry, układanie stref.
+- Aktualizacja z aplikacji: wydania z GitHuba, suma kontrolna, wersja, systemowa instalacja.
 - Dziewięć technik syntezy, 140 instrumentów, do 4 warstw ze strefami, macierz modulacji, 9 trybów, 14 skal.
 - Ekran startowy FLUXORA z własnym motywem dźwiękowym; oba elementy można wyłączyć.
 - Kreator brzmienia w sześciu krokach. Własne sample z pliku albo z mikrofonu: wycinek, pętla, kierunek, strojenie, ziarna sterowane palcem.
@@ -32,7 +34,9 @@ Interfejs i silnik przetestowano w Chromium z emulacją ekranu telefonu. Na fizy
 9. Brzmienie na słuch: instrumenty zmierzono, ale nikt ich jeszcze nie ocenił muzycznie.
 10. Kontrolery TRIKI: autor potwierdził połączenie. Nowe funkcje z 0.11 (kalibracja, profile ruchu, gesty, strefy) czekają na procedurę z `MOTION.md`.
 11. Telewizor TCL: lista w `TV.md`.
-12. Limity warstw loopera (3, 4, 6, 8) wynikają z klasy telefonu, nie z pomiaru na sprzęcie.
+12. Aktualizacja z aplikacji: pierwsza zgoda na instalowanie, pobieranie przez sieć komórkową, instalacja na Androidzie 8 i 14. Działanie sprawdzono tylko na atrapie wtyczki.
+13. Wielkość przycisków 0.11.2 na S26 Ultra i na najmniejszym ekranie.
+14. Limity warstw loopera (3, 4, 6, 8) wynikają z klasy telefonu, nie z pomiaru na sprzęcie.
 
 ## Przy każdym wydaniu
 
@@ -48,5 +52,6 @@ Interfejs i silnik przetestowano w Chromium z emulacją ekranu telefonu. Na fizy
 3. **Zmiany suwaków w trakcie nuty** zapisywane w gestach: dziś są w nagranym dźwięku, ale nie w ponownym odtworzeniu ścieżki ani w pętli.
 4. **FLUXORA JAM**: wspólna gra wielu osób. Liczba kontrolerów wynika z listy `SIDES` i nie jest zaszyta w silniku.
 5. **MIDI**: wejście z klawiatury i wyjście gestów.
+6. **Wersja do Sklepu Play**: Google Play nie pozwala aplikacji instalować własnych aktualizacji. Kompilacja dla sklepu musi wyłączyć sekcję Aktualizacja i uprawnienie `REQUEST_INSTALL_PACKAGES`.
 6. **Film zawsze w MP4**, kodowany natywnie klatka po klatce.
 7. **Google Play**: wersja AAB, osobny klucz, polityka prywatności, testy zamknięte.

@@ -105,3 +105,4 @@ export function refreshRate(_high: boolean) {}
 export const exitInfo = async (): Promise<ExitInfo | null> => null;
 /** Artefakt nie ma dostępu do Bluetooth: kontrolery można wypróbować symulatorem. */
 export const bluetooth = (): Ble | null => null;
+export const updater = null;

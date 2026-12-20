@@ -19,12 +19,12 @@ import { soundGroups } from './MotionTab.tsx';
 
 // Strefy: podział pola gry. Edytor pokazuje ten sam układ, który potem jest na ekranie.
 
-const nameOf = (app: AppController, z: Zone) =>
+export const nameOf = (app: AppController, z: Zone) =>
   zoneName(z, (k) => {
     const id = k.slice(2);
     return (k[0] === 'i' ? INSTRUMENTS.find((i) => i.id === id)?.name : app.lib.name(id)) ?? '';
   });
-const gridOf = (c: ZoneConfig) => ({
+export const gridOf = (c: ZoneConfig) => ({
   gridTemplateColumns: `repeat(${c.cols}, minmax(0, 1fr))`,
   gridTemplateRows: `repeat(${c.rows}, minmax(0, 1fr))`
 });
@@ -39,7 +39,7 @@ export function ZoneLines() {
     for (let i = 0; i < box.current.children.length; i++)
       box.current.children[i].classList.toggle('on', zones.active.has(i));
   });
-  if (!c.on || !c.show || app.clean) return null;
+  if (!c.on || !c.show || app.clean || app.zoneEdit) return null;
   return (
     <div id="zones" ref={box} style={gridOf(c)} aria-hidden="true">
       {c.cells.map((z, i) => (

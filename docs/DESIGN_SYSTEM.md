@@ -18,17 +18,17 @@ Wartości są w `src/styles/tokens.css`. Komponenty biorą je stamtąd i nie wpi
 | --- | --- |
 | Tekst: pomocniczy, kontrolki, podstawowy | 12,5 / 14 / 15 |
 | Nagłówek sekcji, tytuł ekranu | 17 / 21 |
-| Przycisk, lista, wiersz | 48 i więcej |
+| Przycisk, lista, wiersz | 44 × `--z` (Małe 33, Zwykłe 38, Duże 46) |
 | Klawisz dolnego paska, pasek górny | 62 / 56 |
 | Ikona | 24 |
 | Odstępy | 4, 8, 12, 16, 24 |
 | Zaokrąglenia | 10, 14, 20 |
 
-„Mniejsze” i „Duże” mnożą wszystko przez `--z` (0,92 i 1,16). `--k` zdejmuje z tekstu powiększenie systemowe Androida, żeby układ się nie rozjechał.
+Od 0.11.2 kontrolki i odstępy skaluje `--z` (Małe 0,76, Zwykłe 0,86, Duże 1,04), a tekst osobno `--zt` (0,88, 0,94, 1,06), więc tekst maleje wolniej i nie schodzi poniżej 11 px. Autor poprosił o mniej przewijania kosztem rozmiaru przycisków. `--k` zdejmuje z tekstu powiększenie systemowe Androida, żeby układ się nie rozjechał.
 
 ## Zasady
 
-1. Obszar dotyku ma co najmniej 44, zwykle 48. Mały znak (ⓘ, strzałka, wartość) powiększa `::after`.
+1. Obszar dotyku ma co najmniej 32 (Małe) lub 36 (Zwykłe); małe przyciski na polu gry mają 33 widoczne i ok. 43 do dotyku. Mały znak (ⓘ, strzałka, wartość) powiększa `::after`.
 2. Jedna główna akcja na sekcję ma kolor akcentu.
 3. Zaznaczenie to kolor i obramowanie albo wypełnienie, nigdy sam kolor tekstu.
 4. Trzy poziomy: szybki panel nad instrumentem, sekcje na stronie, pełny ekran modułu.

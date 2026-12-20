@@ -23,6 +23,8 @@ Jeśli nie widzisz **Add file**, włącz w menu Chrome opcję **Wersja na komput
 
 Nowy APK instaluje się jako aktualizacja i zachowuje nagrania oraz presety.
 
+Od wersji 0.11.2 nie trzeba szukać pliku ręcznie: **Ustawienia → Aktualizacja → Sprawdź teraz**. Aplikacja pobiera APK z wydań na GitHubie, sprawdza sumę kontrolną i numer wersji, a Android pyta o zgodę. Za pierwszym razem trzeba zezwolić FLUXORA na instalowanie aplikacji. Włączone „Wersje próbne” proponują też wydania `beta-N`.
+
 ## Podpis aplikacji
 
 Klucz podpisu jest zapisany w **Settings → Secrets and variables → Actions** jako dwa sekrety: `FLUXORA_KEYSTORE_BASE64` (plik klucza PKCS12 w formacie base64, alias `fluxora`) i `FLUXORA_KEYSTORE_PASSWORD`. Nigdy nie dodawaj klucza do plików repozytorium.

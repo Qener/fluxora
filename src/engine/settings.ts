@@ -45,10 +45,12 @@ const PREFS = [
   'welcomeSound',
   'welcomeAnim',
   'sound',
-  'uiv'
+  'uiv',
+  'touch',
+  'tools'
 ] as const;
 /** Wersja układu interfejsu. Przy zmianie stare rozmiary panelu i kontrolek tracą sens. */
-export const UI_VERSION = 2;
+export const UI_VERSION = 3;
 const SOUND = ['layers', 'perf', 'fx', 'vis', 'mode', 'rack', 'theme', 'presetId', 'tonal', 'bpm'] as const;
 export const MAX_LAYERS = 4;
 
@@ -87,6 +89,8 @@ export class SettingsManager extends Emitter<{ change: string }> {
       sound: true,
       visual: true,
       hold: false,
+      touch: 'glide',
+      tools: true,
       guides: true,
       quality: 'auto',
       power: 'auto',
@@ -96,7 +100,7 @@ export class SettingsManager extends Emitter<{ change: string }> {
       welcomeSound: true,
       welcomeAnim: true,
       pinVis: false,
-      panel: 0.58,
+      panel: 0.52,
       latency: 'auto',
       film: false,
       uiv: UI_VERSION,
@@ -108,7 +112,7 @@ export class SettingsManager extends Emitter<{ change: string }> {
     });
     this.state = state as AppState;
     for (const k of PREFS) if (old[k] !== undefined) Object.assign(this.state, { [k]: old[k] });
-    if (old.uiv !== UI_VERSION) Object.assign(this.state, { uiv: UI_VERSION, density: 'standard', panel: 0.58 });
+    if (old.uiv !== UI_VERSION) Object.assign(this.state, { uiv: UI_VERSION, density: 'standard', panel: 0.52 });
     this.base = this.snapshot();
     this.refresh();
   }

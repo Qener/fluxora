@@ -452,7 +452,7 @@
 }
 #tabs button {
   flex: none;
-  height: calc(var(--ctl) - 4px);
+  height: max(32px, calc(var(--ctl) - 6px));
   padding: 0 var(--g4);
   border-radius: var(--pill);
   color: var(--dim);

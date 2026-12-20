@@ -18,7 +18,7 @@
   width: 100%;
   min-height: var(--hit);
   color: var(--dim);
-  font-size: calc(11.5px * var(--z) / var(--k, 1));
+  font-size: calc(max(11px, 11.5px * var(--zt)) / var(--k, 1));
   line-height: 1;
 }
 .steps i {
@@ -277,8 +277,8 @@ video {
   box-shadow: 0 6px 14px var(--s0);
 }
 .unit {
-  margin: 0 auto var(--g3);
-  padding: var(--g3);
+  margin: 0 auto var(--g2);
+  padding: var(--g2) var(--g2) var(--g2) var(--g3);
   border-radius: var(--r3);
   background: var(--s2);
   border: 1px solid var(--line);
@@ -295,10 +295,10 @@ video {
   flex: none;
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: calc(34px * var(--z) + 4px);
+  height: calc(34px * var(--z) + 4px);
   border-radius: 50%;
-  border: 3px solid var(--c);
+  border: 2.5px solid var(--c);
   font-style: normal;
   font-size: var(--fl);
   font-weight: 600;
@@ -307,15 +307,34 @@ video {
   background: var(--c);
   color: #050910;
 }
-.unit > header span {
+.unit > header > span:not(.acts) {
   flex: 1;
+  min-width: 0;
+}
+.unit > header {
+  gap: var(--g2);
+}
+.unit .acts {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--g1);
+}
+.unit .btn.tact {
+  min-height: calc(var(--ctl) * 0.86);
+  padding: 2px var(--g3);
+}
+.unit .del.tact {
+  border-radius: var(--pill);
+  background: var(--a);
+  color: #050910;
 }
 .unit b,
 .unit small {
   display: block;
 }
 .unit b {
-  font-size: var(--fl);
+  font-size: var(--fm);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;

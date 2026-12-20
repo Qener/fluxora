@@ -34,6 +34,7 @@ const r = await esbuild.build({
   nodePaths: [modules],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    __APP_BETA__: 'false',
     'import.meta.env.DEV': String(dev),
     'process.env.NODE_ENV': '"production"'
   },
