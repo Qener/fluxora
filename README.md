@@ -33,9 +33,19 @@ Nie musisz znać nut. Dźwięki dopasowują się do wybranej skali, samouczek pr
 | **Nagrania** | Pętle, dogrywanie kolejnych warstw, zapis do WAV i filmu |
 | **Obraz** | 21 motywów, które reagują na dźwięk i ruch palców |
 | **Kontrolery ruchu** | Jeden lub dwa TRIKI przez Bluetooth, 9 trybów (wersja próbna) |
+| **Granie dłonią** | Przedni aparat śledzi jedną lub dwie dłonie nad telefonem (wersja beta) |
 | **Prywatność** | Działa bez internetu i nie wysyła żadnych danych |
 
 ## Co nowego
+
+### 0.11.0
+
+- Graj dłonią (beta): przedni aparat śledzi dłoń nad telefonem leżącym na stole. W bok zmieniasz dźwięk, od siebie głośność, a pięść wycisza.
+- Jedna lub dwie dłonie naraz, każda na osobnej ścieżce nagrania, także z pętlą i razem z palcami na ekranie.
+- Dwa sposoby grania: płynny „Theremin” i „Jak palec”, który trzyma się skali i trybu gry.
+- Śledzenie działa w osobnym wątku, rozjaśnia ciemny obraz i przeżywa krótkie zgubienie dłoni.
+- Obraz z aparatu jest liczony w telefonie. Aplikacja nadal działa bez internetu, ale plik APK jest większy o kilkanaście megabajtów.
+- Wersja próbna: sprawdzono ją na nagraniach w przeglądarce, a nie na telefonie.
 
 ### 0.10.1
 
@@ -99,9 +109,11 @@ Nie musisz znać nut. Dźwięki dopasowują się do wybranej skali, samouczek pr
 
 **Wymagania:** Android 8.0 lub nowszy i aktualny składnik Android System WebView. Nowsza wersja instaluje się jako aktualizacja i zachowuje nagrania.
 
-FLUXORA jest w fazie testów. Mikrofonu używa tylko wtedy, gdy nagrywasz własny sampel, a Bluetooth tylko do kontrolerów ruchu.
+FLUXORA jest w fazie testów. Mikrofonu używa tylko wtedy, gdy nagrywasz własny sampel, Bluetooth tylko do kontrolerów ruchu, a aparatu tylko po włączeniu grania dłonią. Obraz z aparatu nie jest zapisywany ani wysyłany.
 
 ## Dla programistów
+
+Śledzenie dłoni: [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache 2.0). Szczegóły: [docs/DLON.md](docs/DLON.md).
 
 Obsługa TRIKI korzysta z ustaleń projektu [TrikiScope](https://github.com/Maku-hub/TrikiScope) (licencja MIT). Szczegóły: [docs/MOTION.md](docs/MOTION.md) i [docs/LICENCJE.md](docs/LICENCJE.md). FLUXORA nie jest powiązana z firmą Żabka.
 

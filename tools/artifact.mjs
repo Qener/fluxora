@@ -1,7 +1,7 @@
 // Składa aplikację w jeden plik HTML dla artefaktu Claude (podgląd bez instalowania APK).
 // Ten sam kod co w aplikacji na telefon; zmienia się tylko warstwa platformy: src/platform/claude.ts.
 // Użycie: node tools/artifact.mjs <folder wyjściowy> [--dev]. Wymaga pakietu esbuild.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -57,4 +57,20 @@ mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'index.html'), html);
 const { PCM_WORKLET } = await import('../src/engine/recording/audio-recorder.ts');
 writeFileSync(join(out, 'pcm-worklet.js'), PCM_WORKLET);
+// śledzenie dłoni: wątek, MediaPipe i model obok strony; nazwy czyta src/platform/claude.ts
+const hand = join(out, 'hand');
+mkdirSync(hand, { recursive: true });
+await esbuild.build({
+  entryPoints: [join(root, 'src/hand/worker.ts')],
+  bundle: true,
+  minify: !dev,
+  format: 'esm',
+  target: 'chrome100',
+  outfile: join(hand, 'worker.js'),
+  nodePaths: [modules]
+});
+const wasm = join(modules, '@mediapipe/tasks-vision/wasm/vision_wasm_module_internal');
+copyFileSync(wasm + '.js', join(hand, 'loader.js'));
+copyFileSync(wasm + '.wasm', join(hand, 'vision.wasm'));
+writeFileSync(join(hand, 'model.txt'), readFileSync(join(root, 'src/assets/hand_landmarker.task')).toString('base64'));
 console.log(`${out}: ${Math.round(html.length / 1024)} kB`);

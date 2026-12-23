@@ -59,6 +59,15 @@ export const CHAPTERS: { id: string; title: string; text: string[] }[] = [
     ]
   },
   {
+    id: 'hand',
+    title: 'Granie dłonią (beta)',
+    text: [
+      'Otwórz Więcej → Graj dłonią, dotknij „Włącz aparat” i zezwól na dostęp. Połóż telefon na stole ekranem do góry.',
+      'Trzymaj otwartą dłoń 20–40 cm nad ekranem. W bok zmieniasz dźwięk, od siebie robisz głośniej, pięść wycisza.',
+      'Dwie dłonie grają naraz i nagrywają się na osobnych ścieżkach.'
+    ]
+  },
+  {
     id: 'layers',
     title: 'Warstwy i strefy',
     text: [

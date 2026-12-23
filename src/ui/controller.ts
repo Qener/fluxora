@@ -23,6 +23,7 @@ import {
   bluetooth,
   deviceAudio,
   exitInfo,
+  handPlatform,
   keepAwake,
   refreshRate,
   saveFile,
@@ -46,6 +47,7 @@ export type TabId =
   | 'studio'
   | 'looper'
   | 'motion'
+  | 'hand'
   | 'setup';
 
 /** Strona prostego widoku, na której jest odpowiednik danej zakładki. */
@@ -63,10 +65,11 @@ const EASY: Record<TabId, TabId> = {
   studio: 'studio',
   looper: 'more',
   motion: 'motion',
+  hand: 'hand',
   setup: 'more'
 };
 /** Strona główna (przycisk na dole), do której należy zakładka. */
-export const HOME: Record<TabId, TabId> = { ...EASY, studio: 'more', motion: 'more' };
+export const HOME: Record<TabId, TabId> = { ...EASY, studio: 'more', motion: 'more', hand: 'more' };
 
 export class AppController extends Emitter<{ change: void; frame: void }> {
   readonly lib: Library;
@@ -135,13 +138,15 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     this.settings = new SettingsManager(storage, this.lib);
     this.visual = new VisualEngine(canvas, this.small);
     this.core = new FluxoraCore(this.settings, this.visual, storage);
-    const { device, motion } = this.core;
+    const { device, motion, air } = this.core;
+    air.use(handPlatform);
     const radio = bluetooth();
     this.hasBluetooth = radio !== null;
     if (radio) motion.use(radio);
     this.core.busy = () =>
       this.fingers.size > 0 ||
       motion.engine.any ||
+      air.active ||
       ['waiting', 'playing'].includes(this.welcome.state) ||
       this.micFrom !== null;
     this.visual.onSlow = () => {
@@ -204,6 +209,10 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
         changed();
       }, 120);
     });
+    air.on('change', () => {
+      this.awake();
+      changed();
+    });
     motion.on('lost', (name) => this.toast(`Utracono połączenie: ${name}. Łączę ponownie`));
     motion.on('action', ({ action, side }) => this.motionAction(action, side));
     motion.on('always', ({ side, on }) =>
@@ -249,6 +258,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     const { engine, devices } = this.core.motion;
     engine.pause(document.hidden || this.core.frozen);
     devices.sleep(document.hidden);
+    this.core.air.sleep(document.hidden);
     if (document.hidden) {
       this.gestures.releaseAll();
       this.studio.pause();
@@ -822,8 +832,20 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
         (s.mode !== 'idle' ||
           s.player.state === 'play' ||
           this.core.auto.on ||
+          this.core.air.active ||
           this.core.motion.devices.linked.length > 0)
     );
+  }
+  /** Granie dłonią przed aparatem. Po starcie menu się chowa, żeby było widać całe pole gry. */
+  async playAir(on: boolean) {
+    const { air } = this.core;
+    if (!on) return air.stop();
+    this.core.startAudio();
+    this.audition.stop();
+    await air.start();
+    if (air.state !== 'on') return;
+    if (this.open && this.tab === 'hand') this.close();
+    this.toast('Trzymaj otwartą dłoń 20–40 cm nad telefonem. Pięść wycisza');
   }
   setHand(side: SideId) {
     this.hand = side;

@@ -1,5 +1,6 @@
 import { zip } from '../engine/recording/export.ts';
 import type { ExportFile } from '../engine/types.ts';
+import type { HandPlatform } from '../hand/link.ts';
 import type { Ble } from '../motion/ble.ts';
 import type { DeviceAudio, ExitInfo, SavedFile } from './native.ts';
 
@@ -102,5 +103,11 @@ export async function prepare() {
 }
 export function refreshRate(_high: boolean) {}
 export const exitInfo = async (): Promise<ExitInfo | null> => null;
+const local = (path: string) => new URL('hand/' + path, document.baseURI).href;
+/** Śledzenie dłoni: pliki leżą obok strony. Nazwy nadaje tools/artifact.mjs. */
+export const handPlatform: HandPlatform = {
+  worker: () => new Worker(local('worker.js'), { type: 'module' }),
+  assets: { loader: local('loader.js'), wasm: local('vision.wasm'), model: local('model.txt') }
+};
 /** Artefakt nie ma dostępu do Bluetooth: kontrolery można wypróbować symulatorem. */
 export const bluetooth = (): Ble | null => null;

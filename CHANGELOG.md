@@ -1,5 +1,14 @@
 # Historia zmian
 
+## 0.11.0 (23.12.2026)
+
+- Graj dłonią (beta): przedni aparat śledzi dłoń nad telefonem leżącym na stole. W bok zmieniasz dźwięk, od siebie głośność, a pięść wycisza.
+- Jedna lub dwie dłonie naraz, każda na osobnej ścieżce nagrania, także z pętlą i razem z palcami na ekranie.
+- Dwa sposoby grania: płynny „Theremin” i „Jak palec”, który trzyma się skali i trybu gry.
+- Śledzenie działa w osobnym wątku, rozjaśnia ciemny obraz i przeżywa krótkie zgubienie dłoni.
+- Obraz z aparatu jest liczony w telefonie. Aplikacja nadal działa bez internetu, ale plik APK jest większy o kilkanaście megabajtów.
+- Wersja próbna: sprawdzono ją na nagraniach w przeglądarce, a nie na telefonie.
+
 ## 0.10.1 (17.12.2026)
 
 - Trzy szybkie kliknięcia na kontrolerze włączają granie bez trzymania przycisku, następne trzy je wyłączają.

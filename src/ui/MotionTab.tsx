@@ -62,7 +62,7 @@ interface KnobProps {
   onChange: (v: number) => void;
 }
 /** Suwak ustawienia kontrolera. Wygląda jak suwaki brzmienia, ale nie należy do parametrów syntezy. */
-function Knob({ id, label, value, min, max, show, onChange }: KnobProps) {
+export function Knob({ id, label, value, min, max, show, onChange }: KnobProps) {
   const u = clamp((value - min) / (max - min));
   return (
     <div className="sl">

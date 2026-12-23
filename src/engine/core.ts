@@ -9,6 +9,7 @@ import { Transport } from './transport.ts';
 import { Looper } from './looper.ts';
 import { Studio } from './recording/studio.ts';
 import { AutoPlayer } from './auto.ts';
+import { HandLink } from '../hand/link.ts';
 import { MotionLink } from '../motion/link.ts';
 // FluxoraCore: jedna szyna gestów. Palec, looper, sesja i tryb Auto wołają to samo input(),
 // a każdy gest trafia równocześnie do dźwięku i obrazu.
@@ -24,6 +25,8 @@ export class FluxoraCore {
   auto: AutoPlayer;
   /** Kontrolery ruchu. */
   readonly motion: MotionLink;
+  /** Granie dłonią przed aparatem. */
+  readonly air: HandLink;
   /** Efekty i obraz zmienione ruchem: nakładka na ustawienia, która znika razem z ruchem. */
   private over: { fx: Partial<Fx>; vis: Partial<Vis> } = { fx: {}, vis: {} };
   readonly device: Device;
@@ -52,6 +55,7 @@ export class FluxoraCore {
     this.studio = new Studio(this, storage);
     this.auto = new AutoPlayer(this);
     this.motion = new MotionLink(this, storage);
+    this.air = new HandLink(this, storage);
     this.transport.onStep((i, t) => this.step(i, t));
     settings.on('change', (k: string) => this.sync(k));
     this.sync('program');
@@ -147,6 +151,7 @@ export class FluxoraCore {
     this.frozen = f;
     this.visual.frozen = f;
     this.motion.engine.pause(f);
+    if (f) this.air.engine.release();
     if (f) {
       this.onFreeze?.();
       (this.audio?.ac as AudioContext | undefined)?.suspend();
@@ -244,6 +249,7 @@ export class FluxoraCore {
     this.looper.tick();
     this.auto.tick();
     this.motion.engine.tick();
+    this.air.tick();
     this.audio?.tick(this.device.audio > 1 ? 0.1 : 0.2);
   }
 }

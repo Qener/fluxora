@@ -1,6 +1,6 @@
 # FLUXORA: stan i plan
 
-## Działa w wersji 0.10.1
+## Działa w wersji 0.11.0
 
 - Instrument XY: wielodotyk, prędkość, kręcenie kółek, nacisk (gdy ekran go podaje), podtrzymanie nut.
 - Dziewięć technik syntezy, 140 instrumentów, do 4 warstw ze strefami, macierz modulacji, 9 trybów, 14 skal.
@@ -14,6 +14,7 @@
 - Studio: nagrywanie dźwięku, gestów i filmu, pauza, pętla, warstwy, zmiana brzmienia po nagraniu, cofanie.
 - Zapis do pamięci telefonu: WAV, plik skompresowany, osobne ścieżki, film, plik sesji. Udostępnianie.
 - FLUXORA Motion: dwa kontrolery TRIKI, 9 trybów, przypisania, profile, nagrywanie, symulator. Sprawdzone bez sprzętu.
+- Granie dłonią (beta): jedna lub dwie dłonie przed przednim aparatem. Sprawdzone na nagraniach, bez telefonu.
 - Looper na żywo z włączaniem i wyłączaniem jednym przyciskiem, dogrywaniem i cofaniem warstw, metronom, Auto, tryb relaksacyjny, sam dźwięk, sam obraz.
 
 ## Wymaga sprawdzenia na telefonie
@@ -30,6 +31,7 @@ Interfejs i silnik przetestowano w Chromium z emulacją ekranu telefonu. Na fizy
 8. Nagrywanie mikrofonem i okno zgody Androida.
 9. Brzmienie na słuch: instrumenty zmierzono, ale nikt ich jeszcze nie ocenił muzycznie.
 10. Kontrolery TRIKI: cała procedura z `MOTION.md`. Próg uderzenia i czułość dobrano na symulatorze.
+11. Granie dłonią: cała procedura z `DLON.md`.
 
 ## Przy każdym wydaniu
 

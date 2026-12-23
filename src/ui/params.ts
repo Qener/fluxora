@@ -515,7 +515,12 @@ export const FEATURES = {
   'motion.button': 'Przycisk kontrolera',
   'motion.gesture': 'Gesty kontrolera',
   'motion.rate': 'Częstotliwość czujnika',
-  'motion.log': 'Dane czujnika'
+  'motion.log': 'Dane czujnika',
+  hand: 'Granie dłonią (beta)',
+  'hand.style': 'Sposób grania dłonią',
+  'hand.count': 'Liczba dłoni',
+  'hand.reach': 'Zasięg dłoni',
+  'hand.smooth': 'Wygładzanie dłoni'
 } as const;
 export type FeatureId = keyof typeof FEATURES;
 

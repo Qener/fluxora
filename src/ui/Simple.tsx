@@ -527,6 +527,13 @@ export function EasyMore() {
         onClick={() => app.show('motion')}
       />
       <Line
+        icon="hand"
+        id="hand"
+        title="Graj dłonią (beta)"
+        text={app.core.air.active ? 'Włączone. Dotknij, aby ustawić lub wyłączyć' : 'Aparat śledzi dłoń nad telefonem'}
+        onClick={() => app.show('hand')}
+      />
+      <Line
         icon="auto"
         id="auto"
         title="Niech gra samo"

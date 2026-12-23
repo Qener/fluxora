@@ -25,3 +25,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## MediaPipe
+
+Śledzenie dłoni korzysta z biblioteki `@mediapipe/tasks-vision` 0.10.35 i modelu Hand Landmarker (`src/assets/hand_landmarker.task`), bez zmian: https://github.com/google-ai-edge/mediapipe
+
+Copyright The MediaPipe Authors. Licencja Apache 2.0: https://www.apache.org/licenses/LICENSE-2.0

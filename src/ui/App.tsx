@@ -10,6 +10,7 @@ import { LayersTab } from './LayersTab.tsx';
 import { FxTab, LooperTab, PlayTab, RandomTab, SetupTab, SoundTab, VisTab } from './SoundTabs.tsx';
 import { StageOverlay } from './StageOverlay.tsx';
 import { EasyLook, EasyMore, EasySounds, Wizard } from './Simple.tsx';
+import { AirHandsView, HandTab } from './HandTab.tsx';
 import { MotionCursors, MotionTab } from './MotionTab.tsx';
 import { StudioTab } from './StudioTab.tsx';
 import { Tutor } from './Tutor.tsx';
@@ -64,6 +65,7 @@ const PAGES: Page[] = [
       ['studio', 'Nagrania', StudioTab],
       ['looper', 'Looper', LooperTab],
       ['motion', 'Motion', MotionTab],
+      ['hand', 'Dłoń', HandTab],
       ['setup', 'System', SetupTab]
     ]
   }
@@ -110,6 +112,7 @@ function Shell() {
     <>
       <StageOverlay />
       <MotionCursors />
+      <AirHandsView />
       <div id="breath" aria-hidden="true" />
       <Dock />
       {app.clean && <button id="back" type="button" aria-label="Pokaż interfejs" onClick={() => app.setClean(false)} />}

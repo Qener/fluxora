@@ -71,6 +71,14 @@ Dotknij **Nagraj**, zagraj i dotknij **Stop**. Nagranie jest w **Więcej → Moj
 
 Przechylenie przesuwa punkt, przycisk gra. Tryby, przypisania i profile są w tym samym panelu. Bez kontrolera wypróbujesz je, włączając **Symulator kontrolerów**.
 
+## Granie dłonią (beta)
+
+1. Połóż telefon na stole ekranem do góry, najlepiej w jasnym pokoju.
+2. Otwórz **Więcej → Graj dłonią**, dotknij **Włącz aparat** i zezwól na dostęp.
+3. Trzymaj otwartą dłoń 20–40 cm nad ekranem. W bok zmieniasz dźwięk, od siebie robisz głośniej, pięść wycisza.
+
+**Sposób grania**: „Theremin” płynie bez skoków, „Jak palec” trzyma się skali i trybu gry. **Zasięg** ustala, jak daleko trzeba przesunąć dłoń, żeby dojść do brzegu ekranu.
+
 ## Ustawienia
 
 W **Więcej → Ustawienia** wyłączysz dźwięk powitalny, animację startową, linie nut i podgląd. **Tryb zaawansowany** odsłania zakładki z pełną syntezą, warstwami i efektami.
@@ -86,5 +94,6 @@ W **Więcej → Ustawienia** wyłączysz dźwięk powitalny, animację startową
 | Nie widać TRIKI | Obudź go przyciskiem i rozłącz w Żappce. Na Androidzie 11 i starszym włącz lokalizację |
 | Punkt jedzie w złą stronę | **Kalibracja → Wskaż prawo** |
 | Bęben gra sam albo gubi uderzenia | **Tryb gry → Próg uderzenia** |
+| Aplikacja gubi dłoń | Zapal światło nad telefonem, zmniejsz **Zasięg** albo ustaw jedną dłoń |
 | Za małe napisy | Tryb zaawansowany → **Więcej → System → Wielkość kontrolek** |
 | Wolny obraz | W tym samym miejscu obniż jakość grafiki |
