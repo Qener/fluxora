@@ -5,8 +5,11 @@ export const CHAPTERS: { id: string; title: string; text: string[] }[] = [
     id: 'simple',
     title: 'Menu',
     text: [
-      'Cztery kwadraty w lewym górnym rogu otwierają menu: Brzmienia, Kreator, Motion, Wizualizacje, Studio i Ustawienia. Pod kafelkami są skróty do najczęstszych rzeczy.',
-      'Dolny pasek służy do grania: Brzmienia, Efekty, Motion, Pętla i Nagraj. Dotknięcie otwiera mały panel, a drugie go chowa.',
+      'Cztery kwadraty w lewym górnym rogu otwierają menu. Każdy rząd to moduł, a obok są od razu wszystkie jego strony.',
+      'Nie wiesz, gdzie coś jest? Wpisz to w wyszukiwarkę na górze menu. Suwaki zmienisz prosto z wyników.',
+      'Dolny pasek służy do grania: Brzmienia, Efekty, Motion, Pętla i Nagraj. Dotknięcie otwiera panel, a drugie go chowa. Nad panelem dalej można grać.',
+      'Do sąsiedniej strony przejdziesz, przesuwając palcem w bok. Nazwa modułu na górze panelu otwiera menu.',
+      'Suwak zmieniasz, przesuwając palcem po całym jego wierszu. Samo dotknięcie niczego nie zmienia, a dotknięcie liczby pozwala ją wpisać.',
       'Panel powiększysz, przeciągając kreskę do góry, a schowasz, przeciągając ją w dół.'
     ]
   },
@@ -57,6 +60,15 @@ export const CHAPTERS: { id: string; title: string; text: string[] }[] = [
       'Dotknij Motion na dole ekranu. Obudź TRIKI przyciskiem, dotknij „Szukaj kontrolera” i wybierz go z listy. Drugi dołączysz tak samo.',
       '„Kalibruj” prowadzi przez cztery krótkie kroki. Potem przechylenie przesuwa punkt, a przycisk gra.',
       'Trzy szybkie kliknięcia włączają granie bez trzymania przycisku. Każdy kontroler nagrywa się na własnej ścieżce i działa z pętlą.'
+    ]
+  },
+  {
+    id: 'hand',
+    title: 'Granie dłonią (beta)',
+    text: [
+      'Otwórz Motion → Dłoń, dotknij „Włącz aparat” i zezwól na dostęp. Połóż telefon na stole ekranem do góry.',
+      'Trzymaj otwartą dłoń 20–40 cm nad ekranem. W bok zmieniasz dźwięk, od siebie robisz głośniej, pięść wycisza.',
+      'Dwie dłonie grają naraz i nagrywają się na osobnych ścieżkach.'
     ]
   },
   {

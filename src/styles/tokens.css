@@ -67,7 +67,7 @@ body {
   --ico: calc(23px * var(--z));
   --th: calc(23px * var(--z)); /* uchwyt suwaka */
   --tr: 5px; /* tor suwaka */
-  --col: calc(132px * var(--z)); /* najwęższa kolumna siatki */
+  --col: calc(156px * var(--z)); /* najwęższa kolumna siatki */
   --top: calc(54px * var(--z)); /* pasek górny */
   --key: calc(60px * var(--z)); /* klawisze dolnego paska */
   /* odstępy rosną i maleją razem z przyciskami */

@@ -36,9 +36,20 @@ Nie musisz znać nut. Dźwięki dopasowują się do wybranej skali, samouczek pr
 | **Nagrania** | Dogrywanie kolejnych warstw, mikser, zapis do WAV i filmu |
 | **Obraz** | 21 motywów, które reagują na dźwięk i ruch palców |
 | **Kontrolery ruchu** | Jeden lub dwa TRIKI przez Bluetooth, 10 trybów, własne gesty i strefy |
+| **Granie dłonią** | Przedni aparat śledzi jedną lub dwie dłonie nad telefonem (wersja beta) |
 | **Prywatność** | Gra bez internetu. Łączy się tylko z GitHubem, żeby sprawdzić nową wersję (można wyłączyć). Nie wysyła żadnych danych |
 
 ## Co nowego
+
+### 0.12.0
+
+- Menu, panele i listy nie zasłaniają już całego ekranu. Zajmują dolną część, a nad nimi widać obraz i można dalej grać.
+- Nowe menu: lista modułów, a przy każdym od razu wszystkie jego strony. Do każdej są najwyżej dwa dotknięcia.
+- Wyszukiwarka w menu: wpisz „pogłos”, „tempo” albo „harfa”. Suwaki i brzmienia działają prosto z wyników.
+- Jedna funkcja to jeden wiersz. Suwak zajmuje cały wiersz i reaguje na przesunięcie, więc przewijanie nic nie przestawia. Krótkie wybory są w przesuwanym rzędzie zamiast w osobnym oknie.
+- Przesunięcie palcem w bok przechodzi do sąsiedniej strony, a długie listy mają wyszukiwarkę.
+- Ustawienia podzielone na Granie, Dźwięk i obraz oraz Aplikację.
+- Graj dłonią (beta) w Motion → Dłoń: przedni aparat śledzi jedną lub dwie dłonie nad telefonem. W bok zmieniasz dźwięk, od siebie głośność, a pięść wycisza. Obraz z aparatu zostaje w telefonie. Plik APK jest większy o kilkanaście megabajtów.
 
 ### 0.11.3
 
@@ -136,9 +147,11 @@ Nie musisz znać nut. Dźwięki dopasowują się do wybranej skali, samouczek pr
 
 **Wymagania:** Android 8.0 lub nowszy, telefon, tablet albo telewizor, i składnik Android System WebView w wersji 87 lub nowszej. Nowsza wersja instaluje się jako aktualizacja i zachowuje nagrania.
 
-FLUXORA jest w fazie testów. Mikrofonu używa tylko wtedy, gdy nagrywasz własny sampel, a Bluetooth tylko do kontrolerów ruchu.
+FLUXORA jest w fazie testów. Mikrofonu używa tylko wtedy, gdy nagrywasz własny sampel, Bluetooth tylko do kontrolerów ruchu, a aparatu tylko po włączeniu grania dłonią. Obraz z aparatu nie jest zapisywany ani wysyłany.
 
 ## Dla programistów
+
+Śledzenie dłoni: [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache 2.0). Szczegóły: [docs/DLON.md](docs/DLON.md).
 
 Obsługa TRIKI korzysta z ustaleń projektu [TrikiScope](https://github.com/Maku-hub/TrikiScope) (licencja MIT). Szczegóły: [docs/MOTION.md](docs/MOTION.md) i [docs/LICENCJE.md](docs/LICENCJE.md). FLUXORA nie jest powiązana z firmą Żabka.
 

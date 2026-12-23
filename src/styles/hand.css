@@ -1,0 +1,22 @@
+/* granie dłonią przed aparatem */
+#air {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.intro #air {
+  display: none;
+}
+.handcam {
+  display: block;
+  width: 100%;
+  max-width: 220px;
+  margin: 10px auto;
+  border-radius: 12px;
+  transform: scaleX(-1);
+}
+#body .btn.air {
+  margin-bottom: 12px;
+}

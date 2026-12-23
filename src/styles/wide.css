@@ -32,6 +32,12 @@
   #panel.sheet #grip {
     display: none;
   }
+  .open:not(.full) #tools {
+    right: calc(var(--w) + 10px);
+  }
+  .open:not(.full) #tools .tls {
+    bottom: calc(var(--dock) + var(--b) + 36px);
+  }
   .open:not(.full) #dock {
     left: calc(var(--l) + (100vw - var(--l) - var(--r) - var(--w) - 8px) / 2);
     width: min(560px, calc(100vw - var(--l) - var(--r) - var(--w) - 26px));

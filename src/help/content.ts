@@ -1340,7 +1340,7 @@ export const HELP: HelpBase = {
   listen: c(
     'Po każdej zmianie aplikacja sama gra krótką frazę bieżącym brzmieniem.',
     'Słychać prawdziwy silnik, a smugi pojawiają się nad menu w wybranym obrazie. „Przed” gra brzmienie sprzed ostatniej zmiany.',
-    'Przesuwaj suwak i słuchaj, jak zmieniają się kolejne nuty. Potem porównaj „Przed” i „Teraz”.',
+    'Przesuwaj suwak i słuchaj, jak zmieniają się kolejne nuty. Potem porównaj „Przed” z bieżącym (trójkąt obok).',
     'Milczy podczas nagrywania, odtwarzania, grania automatycznego i nagrywania pętli. Nie trafia do nagrań.'
   ),
   tutor: c(
@@ -1555,6 +1555,33 @@ export const HELP: HelpBase = {
     'Aplikacja odtwarza gesty i filmuje obraz.',
     'Zmień motyw obrazu sesji i nagraj drugą wersję filmu.',
     'Trwa tyle, ile sesja. Nie zamykaj aplikacji w tym czasie.'
+  ),
+  // --- granie dłonią ---
+  hand: c(
+    'Granie dłonią w powietrzu, nad telefonem leżącym na stole.',
+    'Przedni aparat śledzi 21 punktów dłoni. W bok zmieniasz wysokość dźwięku, od siebie i do siebie głośność lub barwę, a pięść wycisza.',
+    'Połóż telefon ekranem do góry i trzymaj otwartą dłoń 20–40 cm nad nim.',
+    'Obraz z aparatu jest liczony w telefonie i nigdzie nie trafia. Najlepiej działa w jasnym pokoju.'
+  ),
+  'hand.style': c(
+    'Jak dłoń zamienia się w dźwięk.',
+    '„Theremin” płynie między nutami, a ruch od siebie to głośność. „Jak palec” trzyma się skali i bieżącego trybu gry.',
+    'Jeśli trudno trafić w nutę, wybierz „Jak palec”.'
+  ),
+  'hand.count': c(
+    'Ile dłoni śledzi aparat.',
+    'Każda dłoń gra własną nutę i nagrywa się na osobnej ścieżce. Jedna dłoń mniej obciąża telefon.',
+    'Na wolniejszym telefonie zostaw jedną.'
+  ),
+  'hand.reach': c(
+    'Jak daleko trzeba przesunąć dłoń, żeby dojść do brzegu ekranu.',
+    'Mała wartość wystarcza na drobne ruchy, duża daje większą precyzję.',
+    'Gdy dłoń ucieka z obrazu aparatu, zmniejsz zasięg.'
+  ),
+  'hand.smooth': c(
+    'Jak mocno tłumione jest drżenie dłoni.',
+    'Więcej daje spokojniejszy dźwięk, mniej szybszą reakcję.',
+    'Do długich nut ustaw więcej, do szybkich melodii mniej.'
   ),
   // --- kontrolery ruchu ---
   motion: c(

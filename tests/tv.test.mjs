@@ -15,7 +15,7 @@ function rig() {
     () => notes
   );
   w.run = (ms) => {
-    for (const end = w.t + ms; w.t < end; ) w.p.tick((w.t += 16));
+    for (const end = w.t + ms; w.t < end;) w.p.tick((w.t += 16));
   };
   w.run(32);
   return w;

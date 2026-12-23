@@ -9,6 +9,7 @@ import { Transport } from './transport.ts';
 import { Looper } from './looper.ts';
 import { Studio } from './recording/studio.ts';
 import { AutoPlayer } from './auto.ts';
+import { HandLink } from '../hand/link.ts';
 import { MotionLink } from '../motion/link.ts';
 import { ZoneRouter } from './zones.ts';
 import { perfOf } from './sound.ts';
@@ -33,6 +34,8 @@ export class FluxoraCore {
   auto: AutoPlayer;
   /** Kontrolery ruchu. */
   readonly motion: MotionLink;
+  /** Granie dłonią przed aparatem. */
+  readonly air: HandLink;
   /** Podział pola gry na strefy. */
   readonly zones: ZoneRouter;
   /** Efekty i obraz zmienione ruchem lub strefą: nakładki na ustawienia, które znikają razem z gestem. */
@@ -65,6 +68,7 @@ export class FluxoraCore {
     this.auto = new AutoPlayer(this);
     this.zones = new ZoneRouter(this, storage);
     this.motion = new MotionLink(this, storage);
+    this.air = new HandLink(this, storage);
     this.transport.onStep((i, t) => this.step(i, t));
     settings.on('change', (k: string) => this.sync(k));
     this.sync('program');
@@ -166,6 +170,7 @@ export class FluxoraCore {
     this.frozen = f;
     this.visual.frozen = f;
     this.motion.engine.pause(f);
+    if (f) this.air.engine.release();
     if (f) {
       this.onFreeze?.();
       (this.audio?.ac as AudioContext | undefined)?.suspend();
@@ -286,6 +291,7 @@ export class FluxoraCore {
     this.looper.tick();
     this.auto.tick();
     this.motion.engine.tick();
+    this.air.tick();
     this.audio?.tick(this.device.audio > 1 ? 0.1 : 0.2);
   }
 }

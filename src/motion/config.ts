@@ -185,16 +185,7 @@ const BASE_PLAY: Play = {
 const quiet = { shake: 'none', jolt: 'none', spinL: 'none', spinR: 'none', double: 'none', triple: 'always' } as const;
 
 export type ModeId =
-  | 'cursor'
-  | 'theremin'
-  | 'chords'
-  | 'drums'
-  | 'fx'
-  | 'dual'
-  | 'master'
-  | 'fluid'
-  | 'harmony'
-  | 'cross';
+  'cursor' | 'theremin' | 'chords' | 'drums' | 'fx' | 'dual' | 'master' | 'fluid' | 'harmony' | 'cross';
 export interface ModeDef {
   id: ModeId;
   name: string;

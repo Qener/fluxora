@@ -1,8 +1,9 @@
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { HelpId } from '../help/content.ts';
 import type { Topic } from '../help/system.ts';
 import { clamp } from '../engine/util.ts';
 import { useApp } from './context.ts';
+import { fold } from './fold.ts';
 import { Icon, type IconName } from './Icon.tsx';
 import {
   type ChoiceId,
@@ -27,6 +28,7 @@ export function Info({ topic, name }: { topic: Topic | HelpId; name: string }) {
     <button
       type="button"
       className="info"
+      data-topic={typeof topic === 'string' ? topic : undefined}
       aria-label={'Pomoc: ' + name}
       onClick={(e) => {
         e.stopPropagation();
@@ -54,7 +56,8 @@ export function Slider({ id }: { id: ParamId }) {
     <div className={'sl' + (app.locks.has(id) ? ' locked' : '')}>
       <div className="hd">
         <label htmlFor={htmlId(id)}>{shortLabel(id)}</label>
-        <Info topic={id} name={label} />
+        {/* po zmianie w miejscu pomocy jest przywracanie, żeby nazwa i wartość mieściły się w jednym wierszu */}
+        {!changed && <Info topic={id} name={label} />}
         <span className="vals">
           <button
             type="button"
@@ -120,7 +123,11 @@ export function Field({ id, label, value, options, onChange, scope = '' }: Field
         <label htmlFor={scope + htmlId(id)}>{label}</label>
         <Info topic={id} name={label} />
       </div>
-      <Pick id={scope + htmlId(id)} label={label} value={value} groups={[{ items: options }]} onPick={onChange} />
+      {options.length <= INLINE ? (
+        <Strip id={scope + htmlId(id)} label={label} value={value} items={options} onPick={onChange} />
+      ) : (
+        <Pick id={scope + htmlId(id)} label={label} value={value} groups={[{ items: options }]} onPick={onChange} />
+      )}
     </div>
   );
 }
@@ -133,6 +140,40 @@ export interface MenuState {
   label: string;
   value: string;
   groups: PickGroup[];
+  onPick: (v: string) => void;
+}
+/** Do tylu możliwości widać od razu w przesuwanym rzędzie. Dłuższe otwierają listę. */
+const INLINE = 9;
+/** Wybór jednym dotknięciem: przesuwany rząd, który sam pokazuje wybraną pozycję. */
+export function Strip({ id, label, value, items, onPick }: StripProps) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const b = box.current;
+    const e = b?.querySelector<HTMLElement>('.sel');
+    if (b && e) b.scrollLeft = e.offsetLeft - (b.clientWidth - e.offsetWidth) / 2;
+  }, [value]);
+  return (
+    <div className="strip" id={id} role="group" aria-label={label} ref={box}>
+      {items.map(([k, name, dot]) => (
+        <button
+          key={k}
+          type="button"
+          className={k === value ? 'sel' : ''}
+          aria-pressed={k === value}
+          onClick={() => onPick(k)}
+        >
+          {dot && <i style={{ background: dot }} />}
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+interface StripProps {
+  id: string;
+  label: string;
+  value: string;
+  items: PickGroup['items'];
   onPick: (v: string) => void;
 }
 /** Lista wyboru w stylu aplikacji. Zastępuje okno systemowe Androida, które zasłania cały ekran. */
@@ -155,25 +196,66 @@ export function Pick({ id, ...menu }: MenuState & { id: string }) {
   );
 }
 export function Menu() {
+  const m = useApp().menu;
+  return m && <MenuCard key={m.label} m={m} />;
+}
+/** Od tylu pozycji lista ma wyszukiwarkę. */
+const LONG = 16;
+function MenuCard({ m }: { m: MenuState }) {
   const app = useApp();
   const list = useRef<HTMLDivElement>(null);
-  const m = app.menu;
+  const [q, setQ] = useState('');
+  const word = fold(q.trim());
+  const groups = word
+    ? m.groups
+        .map((g) => ({ ...g, items: g.items.filter(([, n]) => fold(n + ' ' + (g.label ?? '')).includes(word)) }))
+        .filter((g) => g.items.length)
+    : m.groups;
+  const long = m.groups.reduce((n, g) => n + g.items.length, 0) > LONG;
+  const named = groups.filter((g) => g.label);
   useEffect(() => {
     list.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'center' });
   }, [m]);
-  if (!m) return null;
   return (
     <div className="veil" onClick={() => app.openMenu(null)}>
       <div className="card menu" role="dialog" aria-label={m.label} onClick={(e) => e.stopPropagation()}>
         <header>
           <h3>{m.label}</h3>
+          {long && (
+            <input
+              type="search"
+              id="menu-find"
+              placeholder="Szukaj"
+              aria-label={'Szukaj: ' + m.label}
+              autoComplete="off"
+              value={q}
+              onChange={(e) => setQ(e.currentTarget.value)}
+            />
+          )}
           <button type="button" className="del" aria-label="Zamknij" onClick={() => app.openMenu(null)}>
             <Icon name="close" />
           </button>
         </header>
+        {long && named.length > 1 && (
+          <div className="strip jump">
+            {named.map((g) => (
+              <button
+                key={g.label}
+                type="button"
+                onClick={() => {
+                  const e = list.current?.querySelector<HTMLElement>(`[data-g="${g.label}"]`);
+                  if (e && list.current) list.current.scrollTop = e.offsetTop - list.current.offsetTop;
+                }}
+              >
+                {g.label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="scroll" role="listbox" ref={list}>
-          {m.groups.map((g, n) => (
-            <section key={n}>
+          {!groups.length && <p>Nic nie pasuje. Spróbuj krótszego słowa.</p>}
+          {groups.map((g, n) => (
+            <section key={g.label ?? n} data-g={g.label}>
               {g.label && <h4>{g.label}</h4>}
               <div className="opts">
                 {g.items.map(([k, name, dot]) => (
@@ -236,7 +318,9 @@ export function Head({ children, topic, name }: { children?: ReactNode; topic?: 
 const opened = new Set<string>();
 /** Sekcja zwijana. Pamięta stan do zamknięcia aplikacji. */
 export function Fold({ title, children, start = false }: { title: string; children?: ReactNode; start?: boolean }) {
-  const [on, setOn] = useState(opened.has(title) || (start && !opened.has('-' + title)));
+  // wyszukiwarka prowadzi do funkcji, która może leżeć w zwiniętym dziale
+  const { target } = useApp();
+  const [on, setOn] = useState(target !== null || opened.has(title) || (start && !opened.has('-' + title)));
   const flip = () => {
     opened.delete(title);
     opened.delete('-' + title);

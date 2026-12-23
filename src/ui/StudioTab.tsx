@@ -131,7 +131,6 @@ function SessionView({ s }: { s: Session }) {
   return (
     <>
       <div className="bar">
-        {!app.full && <IconButton icon="back" label="Wszystkie nagrania" onClick={() => app.openSession(null)} />}
         <input
           type="text"
           id="session-name"

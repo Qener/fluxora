@@ -5,7 +5,8 @@
 ```
 palec / mysz ─ Gesture Engine ─┬─► FluxoraCore.play() ─► Zones ─┐
 kontrolery ─── Motion Engine ──┘                                 │
-looper ────────────────────────┬─────────────────────────────────┘
+aparat ─────── AirHands ───────┐                                 │
+looper ────────────────────────┼─────────────────────────────────┘
 odtwarzana sesja ──────────────┼─► FluxoraCore.input(gest) ─► Mapping Engine ─┬─► Audio Engine ─► Effects Engine ─► głośnik
 tryb Auto ─────────────────────┘                                            └─► Visual Engine ◄─ poziomy pasm (FFT)
 ```
@@ -38,6 +39,8 @@ Gest to `{type, id, x, y, speed, swirl, press, src, prog}`, a z kontrolera takż
 | Motyw powitalny | `src/engine/welcome-sound.ts` | Krople, powiew i rozkwit akordu we własnym AudioContext, więc poza nagraniem i looperem. Raz na uruchomienie. Zgodę daje `FluxoraNative.audioFocus`. |
 | Dobór mocy | `src/engine/device.ts`, `bench.ts` | Pomiar silnika daje poziom 0–3 osobno dla dźwięku i obrazu. Zacięcia, wolne klatki i awarie go obniżają, trzy spokojne uruchomienia podnoszą. |
 | Kontrolery ruchu | `src/motion/` | Bluetooth, parser ramek, orientacja, gesty, tryby i przypisania. Opis: `MOTION.md`. |
+| Granie dłonią | `src/hand/` | Aparat, model w osobnym wątku, śledzenie i gesty. Opis: `DLON.md`. |
+| Wyszukiwarka i suwaki | `src/ui/find.ts`, `src/ui/drag.ts` | Indeks stron, funkcji, parametrów i brzmień. Jedna obsługa przesuwania dla wszystkich suwaków. |
 | Looper | `src/engine/looper.ts` | Pętla na żywo z warstwami. `toggle()` włącza i wyłącza, `dub(i?)` dogrywa albo nagrywa od nowa, `cancel()` porzuca bieżące nagranie, `undo()` i `restore()` cofają warstwy, `toSession()` robi z pętli sesję Studia. |
 | Settings Manager | `src/engine/settings.ts` | Stan aplikacji, zdarzenia zmian, wymienny magazyn danych. |
 | UI Controller | `src/ui/controller.ts` | Stan aplikacji i akcje. Komponenty React w `src/ui/*.tsx` tylko go rysują. |
@@ -79,6 +82,7 @@ Gest to `{type, id, x, y, speed, swirl, press, src, prog}`, a z kontrolera takż
 - Odświeżanie 90 i 120 Hz włącza się tylko na najwyższym poziomie mocy.
 - `MainActivity` ukrywa paski systemowe, rysuje pod wycięciem ekranu, wybiera najwyższe odświeżanie i przekazuje przycisk „wstecz” do aplikacji.
 - `RECORD_AUDIO` służy tylko do nagrywania sampli. Zgodę pokazuje WebView przy pierwszym użyciu.
+- `CAMERA` służy tylko do grania dłonią. Zgodę pokazuje WebView przy pierwszym włączeniu, a w tle aparat się wyłącza.
 - Nie zmieniaj identyfikatora aplikacji, nazw baz i przedrostka pamięci: zależą od nich dane użytkowników.
 - `FluxoraNativePlugin` zapisuje pliki porcjami przez MediaStore. Nie wymaga żadnych uprawnień do pamięci.
 - Grafika i dźwięk działają w Android System WebView z akceleracją sprzętową. Kontekst audio prosi o najniższe opóźnienie, a strona **Ustawienia** pokazuje wartość zgłaszaną przez system.

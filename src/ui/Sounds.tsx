@@ -5,9 +5,9 @@ import { FAMILIES, FAMILY, MOODS, synths } from '../engine/library/moods.ts';
 import { SAMPLES } from '../engine/samples.ts';
 import type { InstrumentDef, MasterDef } from '../engine/types.ts';
 import { useApp } from './context.ts';
-import { Button, Choice, Head, Info, Item } from './controls.tsx';
+import { Button, Head, Info, Item } from './controls.tsx';
 import { orb } from './format.ts';
-import { fold } from './HelpUi.tsx';
+import { fold } from './fold.ts';
 import { IconButton } from './Icon.tsx';
 import { isParam, PARAMS } from './params.ts';
 
@@ -99,6 +99,11 @@ const GROUPS = [
     ids: f.ids
   }))
 ];
+/** Zawężenie listy. Drugie dotknięcie znów pokazuje wszystko. */
+const KINDS = [
+  ['sets', 'Zestawy'],
+  ['inst', 'Instrumenty']
+] as const;
 export function LibraryTab() {
   const app = useApp();
   const [q, setQ] = useState('');
@@ -137,6 +142,17 @@ export function LibraryTab() {
       </div>
       {!find && (
         <div className="chips line">
+          {KINDS.map(([k, name]) => (
+            <button
+              key={k}
+              type="button"
+              className={'kind' + (app.kind === k ? ' on' : '')}
+              aria-pressed={app.kind === k}
+              onClick={() => app.setKind(app.kind === k ? 'all' : k)}
+            >
+              {name}
+            </button>
+          ))}
           {GROUPS.map((g) => (
             <button
               key={g.id}
@@ -150,15 +166,6 @@ export function LibraryTab() {
           ))}
         </div>
       )}
-      <Choice
-        value={app.kind}
-        options={[
-          ['all', 'Wszystko'],
-          ['sets', 'Zestawy'],
-          ['inst', 'Instrumenty']
-        ]}
-        onChange={(v) => app.setKind(v)}
-      />
       {sets.length > 0 && <Head topic="masters">Zestawy</Head>}
       {sets.map((m) => (
         <SetRow key={m.id} m={m} />
@@ -207,7 +214,7 @@ const Empty = ({ children }: { children: ReactNode }) => {
   return (
     <>
       <p>{children}</p>
-      <Button className="wide" onClick={() => app.show('library', app.full ? 'full' : 'sheet')}>
+      <Button className="wide" onClick={() => app.show('library')}>
         Otwórz bibliotekę
       </Button>
     </>
@@ -320,7 +327,7 @@ export function RandomTab() {
       <Head topic="locks" name="Blokady">
         Nie zmieniaj
       </Head>
-      <div className="chips">
+      <div className="chips line">
         {(Object.entries(LOCKS) as [LockId, readonly [string, string]][]).map(([id, [n]]) => (
           <button
             key={id}

@@ -31,11 +31,16 @@ Od 0.11.2 kontrolki i odstępy skaluje `--z` (Małe 0,76, Zwykłe 0,86, Duże 1,
 1. Obszar dotyku ma co najmniej 32 (Małe) lub 36 (Zwykłe); małe przyciski na polu gry mają 33 widoczne i ok. 43 do dotyku. Mały znak (ⓘ, strzałka, wartość) powiększa `::after`.
 2. Jedna główna akcja na sekcję ma kolor akcentu.
 3. Zaznaczenie to kolor i obramowanie albo wypełnienie, nigdy sam kolor tekstu.
-4. Trzy poziomy: szybki panel nad instrumentem, sekcje na stronie, pełny ekran modułu.
+4. Panel, menu i listy zajmują najwyżej około dwóch trzecich ekranu. Na cały ekran powiększa je tylko użytkownik.
 5. Przycisk „Przywróć” pojawia się dopiero po zmianie.
 6. Ekran powitalny ma osobny plik i nie korzysta z rozmiarów kontrolek.
 7. Na słabszych telefonach (`body.lite`) panele są kryjące zamiast rozmytych.
 
+8. Jedna funkcja to jeden wiersz: nazwa po lewej, suwak, przełącznik albo przesuwany rząd po prawej.
+9. Do 9 możliwości widać od razu w przesuwanym rzędzie (`Strip`). Dłuższy wybór to lista ze skokami do działów i wyszukiwarką.
+10. Suwak reaguje na przesunięcie, nie na dotknięcie (`src/ui/drag.ts`).
+11. Każda funkcja z `FEATURES` ma miejsce w `src/ui/find.ts`, więc da się ją znaleźć. Pilnuje tego test.
+
 ## Komponenty (`src/ui/controls.tsx`)
 
-`Slider`, `Select`, `Field`, `Pick`, `Switch`, `Choice`, `Button`, `Item` (wiersz listy), `Section` (dział z przywracaniem), `Fold` (dział zwijany), `Head`, `Info`.
+`Slider`, `Select`, `Strip`, `Field`, `Pick`, `Switch`, `Choice`, `Button`, `Item` (wiersz listy), `Section` (dział z przywracaniem), `Fold` (dział zwijany), `Head`, `Info`.

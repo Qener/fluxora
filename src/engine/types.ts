@@ -5,18 +5,7 @@ export type YTarget = 'volume' | 'filter' | 'timbre' | 'vibrato';
 /** Technika syntezy źródła dźwięku. */
 export type EngineId = 'sub' | 'add' | 'fm' | 'ring' | 'wave' | 'grain' | 'string' | 'perc' | 'noise' | 'sample';
 export type PartialSet =
-  | 'harm'
-  | 'odd'
-  | 'organ'
-  | 'reed'
-  | 'bell'
-  | 'bar'
-  | 'glass'
-  | 'bowl'
-  | 'skin'
-  | 'gong'
-  | 'piano'
-  | 'cluster';
+  'harm' | 'odd' | 'organ' | 'reed' | 'bell' | 'bar' | 'glass' | 'bowl' | 'skin' | 'gong' | 'piano' | 'cluster';
 export type Wavetable = 'pwm' | 'vocal' | 'digital' | 'metal' | 'sweep' | 'organic';
 export type GrainSource = 'choir' | 'glass' | 'strings' | 'air' | 'signal';
 export type NoiseKind = 'white' | 'pink' | 'brown' | 'dust' | 'crackle' | 'static';
@@ -451,8 +440,7 @@ export interface Track {
   ctl?: string;
 }
 export type Automation =
-  | { t: number; k: 'scene'; v: Scene & Partial<Snapshot> }
-  | { t: number; k: 'param'; p: string; v: unknown };
+  { t: number; k: 'scene'; v: Scene & Partial<Snapshot> } | { t: number; k: 'param'; p: string; v: unknown };
 export type MediaKind = 'wav' | 'small' | 'video';
 /** Pętla w ćwierćnutach. `prog` wskazuje brzmienie w `Session.progs`. */
 export interface LoopData {

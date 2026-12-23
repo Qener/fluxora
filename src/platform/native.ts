@@ -1,6 +1,10 @@
 import { Capacitor, type PluginListenerHandle, registerPlugin } from '@capacitor/core';
 import type { ExportFile } from '../engine/types.ts';
+import type { HandPlatform } from '../hand/link.ts';
 import type { Ble, BleEvents, BleStatus } from '../motion/ble.ts';
+import handLoader from '@mediapipe/tasks-vision/vision_wasm_module_internal.js?url';
+import handWasm from '@mediapipe/tasks-vision/vision_wasm_module_internal.wasm?url';
+import handModel from '../assets/hand_landmarker.task?url';
 
 // Most do Androida. Kod natywny: native/android/java/FluxoraNativePlugin.java.
 // W przeglądarce (npm run dev) zapis działa jako zwykłe pobranie pliku.
@@ -128,6 +132,13 @@ export async function exitInfo(): Promise<ExitInfo | null> {
     return null;
   }
 }
+
+const local = (path: string) => new URL(path, document.baseURI).href;
+/** Śledzenie dłoni: wątek i pliki modelu są w aplikacji, więc działa bez internetu. */
+export const handPlatform: HandPlatform = {
+  worker: () => new Worker(new URL('../hand/worker.ts', import.meta.url), { type: 'module' }),
+  assets: { loader: local(handLoader), wasm: local(handWasm), model: local(handModel) }
+};
 
 // --- Bluetooth. Kod natywny: native/android/java/FluxoraMotionPlugin.java ---
 interface Packets {

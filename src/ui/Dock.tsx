@@ -3,9 +3,9 @@ import { useApp, useFrame } from './context.ts';
 import type { Looper, LooperState } from '../engine/looper.ts';
 import { clock } from './format.ts';
 import { Icon, IconButton } from './Icon.tsx';
-import { tabDef, type TabId } from './nav.ts';
+import type { TabId } from './nav.ts';
 
-/** Uchwyt szybkiego panelu: przeciąganie zmienia wysokość, do góry otwiera pełny ekran, a w dół chowa. */
+/** Uchwyt panelu: przeciąganie zmienia wysokość, do góry otwiera pełny ekran, a w dół chowa. */
 export function usePanelDrag() {
   const app = useApp();
   const from = useRef<{ y: number; f: number; keep: number; moved: boolean; last: number } | null>(null);
@@ -20,7 +20,7 @@ export function usePanelDrag() {
       app.close();
     } else if (o.last > 0.86) {
       app.resizePanel(o.keep, true);
-      app.expand();
+      app.expand(true);
     } else app.resizePanel(app.state.panel, true);
   };
   return {
@@ -87,7 +87,7 @@ function LoopRow() {
           </button>
         </>
       )}
-      <button type="button" aria-label="Ścieżki i ustawienia pętli" onClick={() => app.show('looper', 'sheet')}>
+      <button type="button" aria-label="Ścieżki i ustawienia pętli" onClick={() => app.show('looper')}>
         Ścieżki
       </button>
     </div>
@@ -112,8 +112,7 @@ export function Dock() {
   const app = useApp();
   const looper = app.core.looper;
   const { studio } = app;
-  const on = (t: TabId) =>
-    app.open && !app.full && (app.tab === t || tabDef(app.tab).module === tabDef(t).module) ? 'sel' : '';
+  const on = (t: TabId) => (app.at(t) ? 'sel' : '');
   return (
     <nav id="dock" aria-label="Granie" inert={!app.started || app.clean}>
       {app.looping && <LoopRow />}
@@ -122,11 +121,11 @@ export function Dock() {
           <Icon name="note" />
           <small>Brzmienia</small>
         </button>
-        <button id="fx" type="button" className={on('qfx')} onClick={() => app.toggle('qfx')}>
+        <button id="fx" type="button" className={on('fx')} onClick={() => app.toggle('fx')}>
           <Icon name="fx" />
           <small>Efekty</small>
         </button>
-        <button id="motion" type="button" className={on('qmotion')} onClick={() => app.toggle('qmotion')}>
+        <button id="motion" type="button" className={on('pads')} onClick={() => app.toggle('pads')}>
           <Icon name="motion" />
           <small>Motion</small>
         </button>

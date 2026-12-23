@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { HELP } from '../src/help/content.ts';
-import { FULL, homeOf, MODULES, SHORTCUTS, tabDef, TABS, tabsOf } from '../src/ui/nav.ts';
+import { slideTo } from '../src/ui/drag.ts';
+import { ELSEWHERE, find, PLACES } from '../src/ui/find.ts';
+import { homeOf, MODULES, tabDef, TABS, tabsOf } from '../src/ui/nav.ts';
+import { FEATURES, GROUPS } from '../src/ui/params.ts';
 import { Shelf } from '../src/ui/shelf.ts';
 
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
@@ -14,21 +17,41 @@ test('każdy moduł ma stronę startową, a każda zakładka moduł i opis', () 
   for (const [id, t] of Object.entries(TABS)) {
     assert.ok(t.module in MODULES, id);
     if (t.help) assert.ok(t.help in HELP, id);
-    if (t.quick) assert.ok(id in FULL, `${id}: szybki panel prowadzi do pełnej strony`);
   }
-  for (const [id] of SHORTCUTS) assert.ok(id in TABS);
 });
-test('kluczowe miejsca są najwyżej dwa dotknięcia od instrumentu', () => {
-  // menu + kafelek albo skrót
-  const near = new Set([
-    ...Object.keys(MODULES).map(homeOf),
-    ...SHORTCUTS.map(([id]) => id),
-    'library',
-    'qfx',
-    'qmotion'
-  ]);
-  for (const id of ['library', 'fx', 'pads', 'feel', 'looper', 'studio', 'setup', 'easy', 'look'])
-    assert.ok(near.has(id), id);
+test('każda strona jest w menu, czyli dwa dotknięcia od instrumentu', () => {
+  assert.deepEqual(Object.keys(MODULES).flatMap(tabsOf).sort(), Object.keys(TABS).sort());
+  assert.match(read('src/ui/NavCenter.tsx'), /tabsOf\(id\)\.map/);
+});
+test('wyszukiwarka zna miejsce każdej funkcji i każdego parametru', () => {
+  const placed = Object.values(PLACES).flat();
+  assert.equal(new Set(placed).size, placed.length);
+  assert.deepEqual([...placed, ...ELSEWHERE].sort(), Object.keys(FEATURES).sort());
+  for (const t of Object.keys(PLACES)) assert.ok(t in TABS, t);
+  for (const id of Object.values(GROUPS).flat())
+    assert.ok(
+      find(id.split('.')[0] === 'fx' ? 'efekty' : 'kreator', () => false, 9999)
+        .concat(find('wizualizacje', () => false, 9999))
+        .some((h) => h.what.id === id),
+      id
+    );
+});
+test('wyszukiwarka: bez polskich znaków, najlepsze na górze, potoczne nazwy', () => {
+  const first = (q) => find(q)[0]?.what.id;
+  assert.equal(first('harfa'), 'i:harfa');
+  assert.equal(first('tempo'), 'bpm');
+  assert.equal(first('strefy'), 'zones');
+  assert.ok(find('poglos').some((h) => h.what.id === 'fx.rev'));
+  assert.ok(find('kamera').some((h) => h.what.id === 'hand'));
+  assert.deepEqual(find('  '), []);
+  assert.deepEqual(find('qwxz'), []);
+  assert.ok(!find('tempo', (w) => w.id === 'bpm').some((h) => h.what.id === 'bpm'));
+});
+test('suwak liczy przesunięcie, a nie miejsce dotknięcia', () => {
+  assert.equal(slideTo(500, 0, 160, 0, 1000), 500);
+  assert.equal(slideTo(500, 80, 160, 0, 1000), 1000);
+  assert.equal(slideTo(0, -40, 160, -100, 100), -50);
+  assert.equal(slideTo(500, -999, 160, 0, 1000), 0);
 });
 test('każda zakładka ma widok, a docs/MENU_TREE.md opisuje całe menu', () => {
   const app = read('src/ui/App.tsx');

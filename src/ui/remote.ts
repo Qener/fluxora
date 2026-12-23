@@ -1,6 +1,7 @@
 import type { Gesture } from '../engine/types.ts';
 import { clamp } from '../engine/util.ts';
 import type { AppController } from './controller.ts';
+import { setRange } from './drag.ts';
 
 // Obsługa pilota od telewizora i klawiatury. Na polu gry strzałki przesuwają punkt, a OK gra.
 // Poza nim strzałki przenoszą zaznaczenie po przyciskach. Na telefonie włącza się po naciśnięciu strzałki.
@@ -133,7 +134,7 @@ export function score(a: Box, b: Box, d: Dir) {
 }
 
 const FOCUS = 'button,input:not([type=file]),a[href],[tabindex="0"],audio,video,label.btn';
-const SCROLL = '#body,.scroll,#nav,.line,#tabs,.card footer';
+const SCROLL = '#body,.scroll,.line,.strip,#tabs,.card footer';
 
 export class Remote {
   readonly point: RemotePoint;
@@ -225,7 +226,7 @@ export class Remote {
       pick('#play') ??
         pick('.veil [aria-selected=true]') ??
         pick('.veil .scroll *') ??
-        pick('#nav .tiles button') ??
+        pick('#nav .strip button') ??
         pick('#tabs [aria-selected=true]') ??
         pick('#body *') ??
         pick('#tutor .on') ??
@@ -236,7 +237,7 @@ export class Remote {
   private focus(e?: HTMLElement) {
     if (!e) return;
     e.focus({ preventScroll: true });
-    e.scrollIntoView({ block: e.closest('#body,.scroll,#nav') ? 'center' : 'nearest', inline: 'center' });
+    e.scrollIntoView({ block: e.closest('#body,.scroll') ? 'center' : 'nearest', inline: 'center' });
   }
   move(d: Dir) {
     const now = document.activeElement as HTMLElement | null;
@@ -281,8 +282,7 @@ export class Remote {
     const min = Number(e.min);
     const max = Number(e.max);
     const v = clamp(Number(e.value) + (dir * (max - min)) / 40, min, max);
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(e, String(Math.round(v)));
-    e.dispatchEvent(new Event('input', { bubbles: true }));
+    setRange(e, v);
   }
   private key(e: KeyboardEvent, down: boolean) {
     if (e.ctrlKey || e.altKey || e.metaKey) return;

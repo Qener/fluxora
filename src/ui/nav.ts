@@ -1,7 +1,7 @@
 import type { HelpId } from '../help/content.ts';
 import type { IconName } from './Icon.tsx';
 
-// Mapa aplikacji: moduły, ich zakładki i szybkie panele. Jedyne miejsce, w którym opisana jest struktura menu.
+// Mapa aplikacji: moduły i ich zakładki. Jedyne miejsce, w którym opisana jest struktura menu.
 // Drzewo dla ludzi: docs/MENU_TREE.md. Test tests/nav.test.mjs pilnuje, żeby oba się zgadzały.
 
 export const MODULES = {
@@ -19,8 +19,6 @@ interface TabDef {
   name: string;
   /** Pasek „Przed / Teraz”: strona zmienia brzmienie lub obraz. */
   listen?: boolean;
-  /** Szybki panel nad instrumentem. Nie ma go wśród zakładek modułu. */
-  quick?: boolean;
   help?: HelpId;
 }
 export const TABS = {
@@ -46,32 +44,19 @@ export const TABS = {
   zones: { module: 'motion', name: 'Strefy', help: 'zones' },
   diag: { module: 'motion', name: 'Diagnostyka', help: 'motion.log' },
 
+  hand: { module: 'motion', name: 'Dłoń (beta)', help: 'hand' },
+
   look: { module: 'look', name: 'Motywy', listen: true, help: 'themes' },
   vis: { module: 'look', name: 'Płyn i kolory', listen: true, help: 'themes' },
 
   studio: { module: 'studio', name: 'Nagrania', help: 'record' },
   looper: { module: 'studio', name: 'Looper', help: 'looper' },
 
-  setup: { module: 'settings', name: 'Ustawienia' },
-
-  qfx: { module: 'create', name: 'Szybkie efekty', listen: true, quick: true, help: 'racks' },
-  qmotion: { module: 'motion', name: 'Motion', quick: true, help: 'motion' }
+  setup: { module: 'settings', name: 'Granie', help: 'touch' },
+  av: { module: 'settings', name: 'Dźwięk i obraz', help: 'power' },
+  about: { module: 'settings', name: 'Aplikacja', help: 'update' }
 } as const satisfies Record<string, TabDef>;
 export type TabId = keyof typeof TABS;
 export const tabDef = (id: TabId): TabDef => TABS[id];
-export const tabsOf = (m: ModuleId) =>
-  (Object.keys(TABS) as TabId[]).filter((id) => TABS[id].module === m && !tabDef(id).quick);
+export const tabsOf = (m: ModuleId) => (Object.keys(TABS) as TabId[]).filter((id) => TABS[id].module === m);
 export const homeOf = (m: ModuleId): TabId => tabsOf(m)[0];
-
-/** Pełna wersja szybkiego panelu. */
-export const FULL: Partial<Record<TabId, TabId>> = { qfx: 'fx', qmotion: 'pads' };
-
-/** Skróty w centrum nawigacji: rzeczy, których szuka się najczęściej. */
-export const SHORTCUTS: readonly (readonly [TabId, string, IconName])[] = [
-  ['pads', 'Połącz TRIKI', 'motion'],
-  ['feel', 'Kalibracja', 'target'],
-  ['fx', 'Efekty', 'fx'],
-  ['looper', 'Looper', 'loop'],
-  ['studio', 'Nagrania', 'studio'],
-  ['zones', 'Strefy', 'zones']
-];

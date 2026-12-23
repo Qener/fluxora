@@ -4,6 +4,7 @@ import { HELP, type HelpId } from '../help/content.ts';
 import { CHAPTERS, GLOSSARY } from '../help/manual.ts';
 import { titleOf, type Topic } from '../help/system.ts';
 import { useApp } from './context.ts';
+import { fold } from './fold.ts';
 import { IconButton } from './Icon.tsx';
 import { CHOICES } from './params.ts';
 
@@ -135,8 +136,6 @@ const ALL: Hit[] = [
   })),
   ...GLOSSARY.map(([t, text]) => ({ key: 'g' + t, title: t, tag: 'Słownik', text }))
 ];
-/** Wyszukiwanie bez znaków diakrytycznych i wielkości liter. */
-export const fold = (s: string) => s.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[̀-ͯ]/g, '');
 const INDEX = ALL.map((h) => ({ h, title: fold(h.title), text: fold(h.tag + ' ' + h.text) }));
 
 export function Manual() {
