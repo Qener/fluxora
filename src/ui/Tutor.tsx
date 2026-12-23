@@ -9,7 +9,7 @@ const STEPS: { title: string; text: string; ghost?: string }[] = [
   { title: 'Zmień brzmienie', text: 'Otwórz „Brzmienia” na dole i dotykaj nazw. Każda od razu zagra.' },
   {
     title: 'Stwórz własne',
-    text: 'Dotknij czterech kwadratów w lewym górnym rogu, wybierz Kreator i zmień cokolwiek. Każdy wybór gra.'
+    text: 'Dotknij czterech kwadratów w lewym górnym rogu, wybierz stronę z rzędu Kreator i zmień cokolwiek. Każdy wybór gra.'
   },
   {
     title: 'Nagraj się',
@@ -27,7 +27,7 @@ const KEYS: Partial<Record<number, { title: string; text: string }>> = {
     title: 'Zmień brzmienie',
     text: 'Wstecz przenosi zaznaczenie na przyciski. Wybierz „Brzmienia” i dowolną nazwę.'
   },
-  4: { title: 'Stwórz własne', text: 'Wstecz, potem cztery kwadraty w rogu i Kreator. Każda zmiana od razu gra.' },
+  4: { title: 'Stwórz własne', text: 'Wstecz, potem cztery kwadraty w rogu i rząd Kreator. Każda zmiana od razu gra.' },
   5: { title: 'Nagraj się', text: 'Wybierz „Nagraj” albo „Pętla” i graj dalej. Ten sam przycisk kończy.' }
 };
 export const TUTOR_STEPS = STEPS.length;

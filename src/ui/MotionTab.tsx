@@ -70,7 +70,7 @@ interface KnobProps {
   onChange: (v: number) => void;
 }
 /** Suwak ustawienia kontrolera. Wygląda jak suwaki brzmienia, ale nie należy do parametrów syntezy. */
-function Knob({ id, label, value, min, max, show, onChange }: KnobProps) {
+export function Knob({ id, label, value, min, max, show, onChange }: KnobProps) {
   const u = clamp((value - min) / (max - min));
   return (
     <div className="sl">
@@ -211,7 +211,15 @@ export function PadsTab() {
         <Unit key={s.id} side={s.id} />
       ))}
       {live === 2 && (
-        <Button className="wide" onClick={() => d.assign(d.list.find((x) => x.saved.side === 'L')!, 'R')}>
+        <Button
+          className="wide"
+          onClick={() =>
+            d.assign(
+              d.list.find((x) => x.saved.side === 'L')!,
+              'R'
+            )
+          }
+        >
           <Icon name="swap" />
           Zamień lewy z prawym
         </Button>
@@ -242,26 +250,6 @@ export function PadCard() {
         </div>
       </div>
     </div>
-  );
-}
-/** Szybki panel nad instrumentem: stan, środek i tryb. Reszta jest na pełnej stronie. */
-export function QuickMotion() {
-  const app = useApp();
-  useRadio();
-  const { config } = app.core.motion;
-  return (
-    <>
-      <Found />
-      {SIDES.map((s) => (
-        <Unit key={s.id} side={s.id} />
-      ))}
-      <Head topic="motion.mode">Tryb gry</Head>
-      <ModeChips line />
-      <p>{modeOf(config.mode).d}</p>
-      <Button className="wide" onClick={() => app.show('pads', 'full')}>
-        Wszystkie ustawienia
-      </Button>
-    </>
   );
 }
 function Pad({ d }: { d: Device }) {
@@ -333,10 +321,10 @@ function SidePick() {
     </div>
   );
 }
-function ModeChips({ line }: { line?: boolean }) {
+function ModeChips() {
   const m = useApp().core.motion;
   return (
-    <div className={'chips' + (line ? ' line' : '')}>
+    <div className="chips line">
       {MOTION_MODES.map((x) => (
         <button
           key={x.id}
@@ -579,7 +567,7 @@ function Locks() {
           Samo przechylanie
         </Button>
       </div>
-      <div className="chips">
+      <div className="chips line">
         {list(LOCKS).map(([k, n]) => (
           <button
             key={k}
@@ -814,7 +802,7 @@ export function FeelTab() {
       </div>
       {!h.live && <p>Połącz kontroler z tej strony, żeby go skalibrować.</p>}
       <Head topic="motion.feel">Charakter ruchu</Head>
-      <div className="chips">
+      <div className="chips line">
         {(Object.keys(FEELS) as (keyof typeof FEELS)[]).map((k) => (
           <button
             key={k}

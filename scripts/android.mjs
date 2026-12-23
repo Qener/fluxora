@@ -53,6 +53,17 @@ if (!xml.includes('android.hardware.microphone'))
     '    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n</manifest>'
   );
 
+// Przedni aparat śledzi dłoń w trybie „Graj dłonią”. Obraz nie opuszcza telefonu, a zgoda pojawia się przy pierwszym użyciu.
+if (!xml.includes('android.permission.CAMERA"'))
+  xml = xml.replace(
+    '</manifest>',
+    `    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.front" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+</manifest>`
+  );
+
 // Kontrolery ruchu przez Bluetooth LE. Aplikacja nie ustala położenia, stąd neverForLocation; zgoda na lokalizację
 // dotyczy tylko Androida 11 i starszych, gdzie system wymaga jej do samego skanowania.
 const BLE = `    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />

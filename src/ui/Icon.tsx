@@ -95,6 +95,12 @@ const PATHS = {
       <path d="M12 11v.1M5 9a9 9 0 0 1 14 0M8 4.5a9 9 0 0 1 8 0" />
     </>
   ),
+  hand: (
+    <>
+      <path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V13" />
+      <path d="M17 9.5a1.5 1.5 0 0 1 3 0V15a6.5 6.5 0 0 1-12 3.4L4.4 13a1.6 1.6 0 0 1 2.6-1.8L8 13" />
+    </>
+  ),
   hide: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
   stop: <rect x="7" y="7" width={10} height={10} rx="1.5" fill="currentColor" />,
   play: <path d="M8 5l11 7-11 7z" fill="currentColor" />,

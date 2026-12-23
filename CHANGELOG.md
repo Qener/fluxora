@@ -1,5 +1,16 @@
 # Historia zmian
 
+## 0.12.0 (23.12.2026)
+
+- Menu, panele i listy nie zasłaniają już całego ekranu. Zajmują dolną część, a nad nimi widać obraz i można dalej grać.
+- Nowe menu: lista modułów, a przy każdym od razu wszystkie jego strony. Do każdej są najwyżej dwa dotknięcia.
+- Wyszukiwarka w menu: wpisz „pogłos”, „tempo” albo „harfa”. Suwaki i brzmienia działają prosto z wyników.
+- Jedna funkcja to jeden wiersz. Suwak zajmuje cały wiersz i reaguje na przesunięcie, więc przewijanie nic nie przestawia. Krótkie wybory są w przesuwanym rzędzie zamiast w osobnym oknie.
+- Przesunięcie palcem w bok przechodzi do sąsiedniej strony, a długie listy mają wyszukiwarkę.
+- Ustawienia podzielone na Granie, Dźwięk i obraz oraz Aplikację.
+- Graj dłonią (beta) w Motion → Dłoń: przedni aparat śledzi jedną lub dwie dłonie nad telefonem. W bok zmieniasz dźwięk, od siebie głośność, a pięść wycisza. Obraz z aparatu zostaje w telefonie. Plik APK jest większy o kilkanaście megabajtów.
+- Wersja testowa. Sprawdzona w przeglądarce, jeszcze nie na telefonie.
+
 ## 0.11.3 (20.12.2026)
 
 - Telefony z tanią grafiką, np. Redmi Note 9 (Mali-G52 MC2): aplikacja rozpoznaje układ graficzny i od pierwszego uruchomienia rysuje lżejszy obraz, zamiast czekać, aż klatki zaczną się spóźniać. Dźwięk dalej dobiera pomiar procesora.

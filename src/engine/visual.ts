@@ -190,7 +190,7 @@ export class VisualEngine {
       gl.linkProgram(p);
       if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p) || '');
       const u: GlProgram['u'] = {};
-      for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i--; ) {
+      for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i--;) {
         const a = gl.getActiveUniform(p, i)!;
         u[a.name.replace('[0]', '')] = { l: gl.getUniformLocation(p, a.name), t: a.type };
       }

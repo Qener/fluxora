@@ -8,7 +8,7 @@ import { ROOTS } from '../engine/util.ts';
 import type { HelpId } from '../help/content.ts';
 import type { Topic } from '../help/system.ts';
 import { useApp } from './context.ts';
-import { Button, Controls, Field, Head, Info, Item, Pick, Section, Slider, Switch } from './controls.tsx';
+import { Button, Field, Head, Info, Item, Pick, Section, Slider, Switch } from './controls.tsx';
 import { Icon, IconButton } from './Icon.tsx';
 import { EasyLook } from './Look.tsx';
 import { CHOICES, ENGINE_PARAMS, FEATURES, GROUPS, MOD_SOURCES, MOD_TARGETS } from './params.ts';
@@ -215,7 +215,7 @@ function StepPlay() {
         ))}
       </div>
       <Head topic="tonal.scale">Skala</Head>
-      <div className="chips">
+      <div className="chips line">
         {FEEL.map(([k, name]) => (
           <button
             key={k}
@@ -518,19 +518,6 @@ export function FxTab() {
       <Section title="Przestrzeń" ids={GROUPS.space} />
       <Section title="Kolor" ids={GROUPS.color} />
       <Section title="Wyjście" ids={['master']} />
-    </>
-  );
-}
-/** Szybkie efekty nad instrumentem: gotowy zestaw i cztery najważniejsze proporcje. */
-export function QuickFx() {
-  const app = useApp();
-  return (
-    <>
-      <RackChips />
-      <Controls ids={MAIN_FX} />
-      <Button className="wide" onClick={() => app.show('fx', 'full')}>
-        Wszystkie efekty
-      </Button>
     </>
   );
 }

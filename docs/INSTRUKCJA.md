@@ -15,12 +15,14 @@ Na górze są: **menu** (cztery kwadraty), nazwa brzmienia, stan kontrolerów i 
 | Przycisk | Do czego służy |
 |---|---|
 | **Brzmienia** | Biblioteka, ulubione, ostatnie, własne i generator |
-| **Efekty** | Gotowe zestawy i cztery najważniejsze suwaki |
+| **Efekty** | Gotowe zestawy i suwaki wszystkich efektów |
 | **Motion** | Kontrolery TRIKI i tryb gry |
 | **Pętla** | Nagrywa, zamyka, wyłącza i włącza pętlę |
 | **Nagraj** | Zaczyna i kończy nagranie |
 
-Panel otwiera się nad instrumentem, więc możesz dalej grać. Przeciągnij kreskę w górę, aby otworzyć pełną stronę, albo w dół, aby go schować. Wszystkie strony wymienia [drzewo menu](MENU_TREE.md). Przy każdej funkcji jest **ⓘ** z krótkim opisem.
+**Menu** to lista modułów z wszystkimi stronami i wyszukiwarka. Wpisz na przykład „pogłos”, „tempo” albo „harfa”: suwaki i brzmienia działają prosto z wyników.
+
+Panel zajmuje dolną część ekranu, a nad nim możesz dalej grać. Przesuń palcem w bok, aby przejść do sąsiedniej strony. Suwak zmieniasz, przesuwając palcem po całym jego wierszu; samo dotknięcie niczego nie zmienia. Kreska u góry zmienia wysokość panelu. Wszystkie strony wymienia [drzewo menu](MENU_TREE.md). Przy każdej funkcji jest **ⓘ** z krótkim opisem.
 
 **Menu → Schowaj przyciski** zostawia sam obraz. Przyciski wracają po dotknięciu ikony w prawym górnym rogu albo gestem wstecz.
 
@@ -83,6 +85,14 @@ Dotknij **Kalibruj** i rób to, co widzisz na ekranie: odłóż kontroler, weź 
 
 Przechylenie przesuwa punkt, przycisk gra. Tryby, nuty, akordy, przypisania i profile są w module Motion. Bez kontrolera wypróbujesz je, włączając **Symulator kontrolerów**.
 
+## Granie dłonią (beta)
+
+1. Połóż telefon na stole ekranem do góry, najlepiej w jasnym pokoju.
+2. Otwórz **Motion → Dłoń**, dotknij **Włącz aparat** i zezwól na dostęp.
+3. Trzymaj otwartą dłoń 20–40 cm nad ekranem. W bok zmieniasz dźwięk, od siebie robisz głośniej, pięść wycisza.
+
+**Sposób grania**: „Theremin” płynie bez skoków, „Jak palec” trzyma się skali i trybu gry. **Zasięg** ustala, jak daleko trzeba przesunąć dłoń, żeby dojść do brzegu ekranu.
+
 ## Ustawienia
 
 Zębatka w prawym górnym rogu: dźwięk, obraz, wielkość przycisków i tekstu, uruchamianie, pamięć, pomoc i informacje.
@@ -95,12 +105,13 @@ Na telewizorze gra się pilotem: strzałki przesuwają punkt, **OK** włącza i 
 
 | Objaw | Co zrobić |
 |---|---|
-| Brak dźwięku | Podgłośnij multimedia i sprawdź **Ustawienia → Dźwięk włączony** |
+| Brak dźwięku | Podgłośnij multimedia i sprawdź **Ustawienia → Dźwięk i obraz** |
 | Brak dźwięku przy starcie | Telefon jest całkiem wyciszony albo gra inna aplikacja |
 | Nieruchome tło startowe | W Androidzie wyłączono animacje |
-| Trzaski albo opóźnienie | **Ustawienia**: moc dźwięku „Oszczędna”, opóźnienie „Stabilne” |
+| Trzaski albo opóźnienie | **Ustawienia → Dźwięk i obraz**: moc dźwięku „Oszczędna”, opóźnienie „Stabilne” |
 | Nie widać TRIKI | Obudź go przyciskiem i rozłącz w Żappce. Na Androidzie 11 i starszym włącz lokalizację |
 | Punkt jedzie w złą stronę | Zrób kalibrację |
 | Bęben gra sam albo gubi uderzenia | **Tryb gry → Próg uderzenia** |
-| Za małe napisy | **Ustawienia → Wielkość przycisków i tekstu** |
-| Wolny obraz | **Ustawienia → Jakość grafiki** |
+| Za małe napisy | **Ustawienia → Aplikacja → Wielkość** |
+| Wolny obraz | **Ustawienia → Dźwięk i obraz → Grafika** |
+| Aplikacja gubi dłoń | Zapal światło nad telefonem, zmniejsz **Zasięg** albo ustaw jedną dłoń |

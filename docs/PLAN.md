@@ -1,6 +1,6 @@
 # FLUXORA: stan i plan
 
-## Działa w wersji 0.11.3
+## Działa w wersji 0.12.0
 
 - Instrument XY: wielodotyk, prędkość, kręcenie kółek, nacisk (gdy ekran go podaje), podtrzymanie nut. Trzy sposoby gry palcem: płynnie, każda nuta osobno, nuta do ponownego dotknięcia.
 - Przyciski na polu gry: oktawa, liczba oktaw na ekranie, sposób gry, układanie stref.
@@ -17,6 +17,7 @@
 - Studio: nagrywanie dźwięku, gestów i filmu, pauza, pętla, warstwy, zmiana brzmienia po nagraniu, cofanie.
 - Zapis do pamięci telefonu: WAV, plik skompresowany, osobne ścieżki, film, plik sesji. Udostępnianie.
 - FLUXORA Motion: dwa kontrolery TRIKI, 10 trybów, kalibracja krok po kroku, profile ruchu, akordy, własne gesty, strefy, przypisania, nagrywanie, symulator.
+- Granie dłonią (beta): jedna lub dwie dłonie przed przednim aparatem. Sprawdzone na nagraniach, bez telefonu.
 - Looper: ścieżki z głośnością, panoramą, wyciszeniem i solo, odliczanie, długość w taktach, wyrównanie nut, zapis do Studia. Metronom, Auto, tryb relaksacyjny, sam dźwięk, sam obraz.
 
 ## Wymaga sprawdzenia na telefonie
@@ -37,7 +38,9 @@ Interfejs i silnik przetestowano w Chromium z emulacją ekranu telefonu. Na fizy
 12. Aktualizacja z aplikacji: pierwsza zgoda na instalowanie, pobieranie przez sieć komórkową, instalacja na Androidzie 8 i 14. Działanie sprawdzono tylko na atrapie wtyczki.
 13. Redmi Note 9: płynność obrazu przy limicie z układu Mali-G52 MC2 i czy dźwięk się nie zacina.
 14. Wielkość przycisków 0.11.2 na S26 Ultra i na najmniejszym ekranie.
-15. Limity warstw loopera (3, 4, 6, 8) wynikają z klasy telefonu, nie z pomiaru na sprzęcie.
+15. Granie dłonią: cała procedura z `DLON.md`.
+16. Układ 0.12: suwaki w wierszu, przesuwanie między stronami i wyszukiwarka z klawiaturą ekranową.
+17. Limity warstw loopera (3, 4, 6, 8) wynikają z klasy telefonu, nie z pomiaru na sprzęcie.
 
 ## Przy każdym wydaniu
 

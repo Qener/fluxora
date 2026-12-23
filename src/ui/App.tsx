@@ -1,29 +1,20 @@
 import { StageTools, ZoneEdit } from './StageTools.tsx';
-import { type JSX, useEffect, useLayoutEffect, useRef } from 'react';
+import { type JSX, type PointerEvent, useEffect, useLayoutEffect, useRef } from 'react';
 import { Deck, Dock, usePanelDrag } from './Dock.tsx';
 import { AppContext, useApp, useFrame } from './context.ts';
 import type { AppController } from './controller.ts';
-import { Button, Menu, ValueEditor } from './controls.tsx';
-import { FxTab, LayersTab, ModTab, PlayTab, QuickFx, ShapeTab, SourceTab, Wizard } from './Creator.tsx';
+import { Menu, ValueEditor } from './controls.tsx';
+import { FxTab, LayersTab, ModTab, PlayTab, ShapeTab, SourceTab, Wizard } from './Creator.tsx';
 import { accent, orb } from './format.ts';
 import { HelpCard, Manual } from './HelpUi.tsx';
-import { IconButton } from './Icon.tsx';
+import { Icon, IconButton } from './Icon.tsx';
 import { ThemesTab, VisTab } from './Look.tsx';
+import { AirHandsView, HandTab } from './HandTab.tsx';
 import { LooperTab } from './LooperTab.tsx';
-import {
-  Diagnostics,
-  FeelTab,
-  GesturesTab,
-  MapTab,
-  ModeTab,
-  MotionCursors,
-  PadCard,
-  PadsTab,
-  QuickMotion
-} from './MotionTab.tsx';
+import { Diagnostics, FeelTab, GesturesTab, MapTab, ModeTab, MotionCursors, PadCard, PadsTab } from './MotionTab.tsx';
 import { NavCenter } from './NavCenter.tsx';
 import { MODULES, tabDef, type TabId, tabsOf } from './nav.ts';
-import { SettingsTab } from './Settings.tsx';
+import { AboutTab, AvTab, SettingsTab } from './Settings.tsx';
 import { FavsTab, LibraryTab, OwnTab, RandomTab, RecentTab } from './Sounds.tsx';
 import { StageOverlay } from './StageOverlay.tsx';
 import { StudioTab } from './StudioTab.tsx';
@@ -53,13 +44,14 @@ const VIEWS: Record<TabId, () => JSX.Element> = {
   gestures: GesturesTab,
   zones: ZonesTab,
   diag: Diagnostics,
+  hand: HandTab,
   look: ThemesTab,
   vis: VisTab,
   studio: StudioTab,
   looper: LooperTab,
   setup: SettingsTab,
-  qfx: QuickFx,
-  qmotion: QuickMotion
+  av: AvTab,
+  about: AboutTab
 };
 
 export function App({ app }: { app: AppController }) {
@@ -115,6 +107,7 @@ function Shell() {
       <StageTools />
       <ZoneEdit />
       <MotionCursors />
+      <AirHandsView />
       {app.keys && <RemoteCursor />}
       <div id="breath" aria-hidden="true" />
       <TopBar />
@@ -169,38 +162,56 @@ function IconBack() {
   );
 }
 
-/** Odsłuch: brzmienie sprzed ostatniej zmiany i bieżące, oraz podgląd po każdej zmianie. */
+/** Odsłuch w nagłówku: brzmienie sprzed ostatniej zmiany i bieżące. */
 function Listen() {
   const app = useApp();
-  const { help, settings, state } = app;
+  const { help } = app;
   const busy = !app.canHear;
   return (
-    <div id="listen" role="group" aria-label="Odsłuch">
-      <b>{app.soundName()}</b>
-      <Button
-        className={help.playing === 'Przed' ? 'on' : help.loading === 'Przed' ? 'wait' : ''}
-        disabled={!app.before || busy}
-        label="Zagraj brzmienie sprzed zmiany"
-        onClick={() => app.hearBefore()}
-      >
-        Przed
-      </Button>
-      <Button disabled={busy} label="Zagraj bieżące brzmienie" onClick={() => app.hear()}>
-        Teraz
-      </Button>
+    <>
       <IconButton
-        icon={state.preview ? 'ear' : 'mute'}
-        className={'del' + (state.preview ? ' lit' : '')}
-        label={state.preview ? 'Wyłącz podgląd po każdej zmianie' : 'Włącz podgląd po każdej zmianie'}
-        onClick={() => {
-          settings.set('preview', !state.preview);
-          app.toast(state.preview ? 'Każda zmiana od razu gra' : 'Zmiany są ciche');
-          if (state.preview) app.hear();
-          else app.audition.stop();
-        }}
+        icon="undo"
+        label="Cofnij zmianę"
+        disabled={!app.settings.canUndo}
+        onClick={() => app.settings.undo()}
       />
-    </div>
+      {app.settings.canRedo && <IconButton icon="redo" label="Ponów zmianę" onClick={() => app.settings.redo()} />}
+      {app.before && (
+        <button
+          type="button"
+          className={'was' + (help.playing === 'Przed' ? ' on' : help.loading === 'Przed' ? ' wait' : '')}
+          disabled={busy}
+          aria-label="Zagraj brzmienie sprzed zmiany"
+          onClick={() => app.hearBefore()}
+        >
+          Przed
+        </button>
+      )}
+      <IconButton icon="play" label="Zagraj bieżące brzmienie" disabled={busy} onClick={() => app.hear()} />
+    </>
   );
+}
+
+/** Przesunięcie palcem w bok po treści strony przechodzi do sąsiedniej zakładki. */
+function useSwipe(turn: (dir: 1 | -1) => void) {
+  const from = useRef<{ x: number; y: number } | null>(null);
+  return {
+    onPointerDown: (e: PointerEvent<HTMLElement>) => {
+      const t = e.target as Element;
+      const own = t.closest('input,canvas,video,audio,.sl,.macro,.line,.strip,.wave,.tl,.aim');
+      from.current = own || e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY };
+    },
+    onPointerUp: (e: PointerEvent<HTMLElement>) => {
+      const o = from.current;
+      from.current = null;
+      if (!o) return;
+      const dx = e.clientX - o.x;
+      if (Math.abs(dx) > 56 && Math.abs(dx) > 2 * Math.abs(e.clientY - o.y)) turn(dx < 0 ? 1 : -1);
+    },
+    onPointerCancel: () => {
+      from.current = null;
+    }
+  };
 }
 
 function Panel() {
@@ -208,79 +219,70 @@ function Panel() {
   const body = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
   const drag = usePanelDrag();
-  const { tab, full } = app;
+  const { tab, full, target } = app;
+  const def = tabDef(tab);
+  const list = tabsOf(def.module);
+  const swipe = useSwipe((dir) => {
+    const next = list[list.indexOf(tab) + dir];
+    if (next) app.show(next);
+  });
   useEffect(() => {
     if (body.current) body.current.scrollTop = 0;
   }, [tab, app.mood, app.view, app.step, app.family]);
   useEffect(() => {
     tabs.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [tab, full]);
-  const def = tabDef(tab);
-  const list = tabsOf(def.module);
+  // funkcja wybrana w wyszukiwarce: przewiń do niej i na chwilę podświetl
+  useEffect(() => {
+    if (!target) return;
+    const mark = [...(body.current?.querySelectorAll<HTMLElement>('[data-topic]') ?? [])].find(
+      (e) => e.dataset.topic === target
+    );
+    const row = mark?.closest('.sl,.se,.sw,.macro,.sec,.bar,.fold,h2') ?? mark;
+    app.target = null;
+    if (!row) return;
+    row.scrollIntoView({ block: 'center' });
+    row.classList.add('found');
+    setTimeout(() => row.classList.remove('found'), 1800);
+  }, [target, tab]);
   const View = VIEWS[tab];
   const inSession = tab === 'studio' && app.view !== null;
   return (
     <aside id="panel" className={full ? 'full' : 'sheet'} aria-label={MODULES[def.module].name} inert={!app.open}>
       {!full && <button id="grip" type="button" aria-label="Schowaj panel" {...drag} />}
       <div id="head">
-        {full && (
-          <IconButton
-            icon="back"
-            label={inSession ? 'Wszystkie nagrania' : 'Wróć do grania'}
-            onClick={() => (inSession ? app.openSession(null) : app.close())}
-          />
-        )}
-        <h1>{full ? MODULES[def.module].name : def.name}</h1>
-        {def.listen && (
-          <>
-            <IconButton
-              icon="undo"
-              label="Cofnij zmianę"
-              disabled={!app.settings.canUndo}
-              onClick={() => app.settings.undo()}
-            />
-            {full && (
-              <IconButton
-                icon="redo"
-                label="Ponów zmianę"
-                disabled={!app.settings.canRedo}
-                onClick={() => app.settings.redo()}
-              />
-            )}
-          </>
-        )}
-        {full ? (
-          <IconButton
-            icon="help"
-            label="Pomoc do tej strony"
-            onClick={() => (def.help ? app.info(def.help) : app.help.showManual(true))}
-          />
-        ) : (
-          <>
-            <IconButton icon="grow" label="Otwórz na pełnym ekranie" onClick={() => app.expand()} />
-            <IconButton icon="close" label="Schowaj panel" onClick={() => app.close()} />
-          </>
-        )}
+        {inSession && <IconButton icon="back" label="Wszystkie nagrania" onClick={() => app.openSession(null)} />}
+        <h1>
+          <button
+            type="button"
+            aria-label={`${MODULES[def.module].name}. Zmień moduł`}
+            onClick={() => app.setNav(true)}
+          >
+            <span>{MODULES[def.module].name}</span>
+            <Icon name="down" />
+          </button>
+        </h1>
+        {def.listen && <Listen />}
+        {def.help && <IconButton icon="help" label="Pomoc do tej strony" onClick={() => app.info(def.help!)} />}
+        <IconButton
+          icon={full ? 'shrink' : 'grow'}
+          label={full ? 'Zmniejsz panel' : 'Powiększ panel'}
+          onClick={() => app.expand(!full)}
+        />
+        <IconButton icon="close" label="Wróć do grania" onClick={() => app.close()} />
       </div>
-      {list.length > 1 && !def.quick && (
+      {list.length > 1 && (
         <div id="tabs" role="tablist" ref={tabs}>
           {list.map((id) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={id === tab}
-              onClick={() => app.show(id, full ? 'full' : 'sheet')}
-            >
+            <button key={id} type="button" role="tab" aria-selected={id === tab} onClick={() => app.show(id)}>
               {tabDef(id).name}
             </button>
           ))}
         </div>
       )}
-      <div id="body" ref={body}>
+      <div id="body" ref={body} {...swipe}>
         {app.open && <View />}
       </div>
-      {def.listen && <Listen />}
     </aside>
   );
 }

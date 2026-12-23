@@ -21,7 +21,7 @@ import type {
 } from '../engine/types.ts';
 import type { LoopOptions } from '../engine/looper.ts';
 import type { MenuState } from './controls.tsx';
-import { FULL, tabDef, type TabId } from './nav.ts';
+import { homeOf, tabDef, type TabId } from './nav.ts';
 import { Updates } from '../engine/update.ts';
 import { gpuCap } from '../engine/gpu.ts';
 import type { Tier } from '../engine/device.ts';
@@ -41,6 +41,7 @@ import {
   bluetooth,
   deviceAudio,
   exitInfo,
+  handPlatform,
   keepAwake,
   refreshRate,
   saveFile,
@@ -50,14 +51,12 @@ import {
 
 // Sterownik aplikacji: łączy silnik z interfejsem React. Komponenty tylko rysują jego stan i wołają metody.
 
-/** Strony, które mają sens nad instrumentem: zmieniają dźwięk i od razu go słychać. */
 /** Sposoby gry palcem: nazwa i podpowiedź. */
 export const TOUCH: Record<TouchMode, [string, string]> = {
   glide: ['Płynnie', 'Palec ślizga się między nutami'],
   notes: ['Każda nuta', 'Przesuwając palcem, zagrasz każdą nutę osobno'],
   latch: ['Do dotknięcia', 'Nuta gra, dopóki nie dotkniesz ekranu ponownie']
 };
-const SHEET = new Set<TabId>(['library', 'qfx', 'qmotion', 'looper']);
 
 export class AppController extends Emitter<{ change: void; frame: void }> {
   readonly lib: Library;
@@ -80,13 +79,17 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
 
   started = false;
   open = false;
-  /** Panel na cały ekran zamiast nad instrumentem. */
+  /** Panel powiększony na cały ekran. Zwykle zajmuje dolną część i widać pole gry. */
   full = false;
   /** Centrum nawigacji. */
   nav = false;
   clean = false;
   relax = false;
   tab: TabId = 'library';
+  /** Ostatnio otwarta strona Motion: klawisz na dole wraca do niej. */
+  private motionTab: TabId = 'pads';
+  /** Funkcja z wyszukiwarki, do której strona ma się przewinąć. */
+  target: string | null = null;
   mood = MOODS[0].id;
   /** Co pokazuje biblioteka. */
   kind: 'all' | 'sets' | 'inst' = 'all';
@@ -153,13 +156,15 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     this.visual = new VisualEngine(canvas, this.small);
     this.gpu = gpuCap(this.visual.renderer, (navigator as { deviceMemory?: number }).deviceMemory);
     this.core = new FluxoraCore(this.settings, this.visual, storage);
-    const { device, motion } = this.core;
+    const { device, motion, air } = this.core;
+    air.use(handPlatform);
     const radio = bluetooth();
     this.hasBluetooth = radio !== null;
     if (radio) motion.use(radio);
     this.core.busy = () =>
       this.fingers.size > 0 ||
       motion.engine.any ||
+      air.active ||
       ['waiting', 'playing'].includes(this.welcome.state) ||
       this.micFrom !== null;
     this.visual.onSlow = () => {
@@ -231,6 +236,10 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
         changed();
       }, 120);
     });
+    air.on('change', () => {
+      this.awake();
+      changed();
+    });
     motion.on('lost', (name) => this.toast(`Utracono połączenie: ${name}. Łączę ponownie`));
     motion.on('action', ({ action, side }) => this.motionAction(action, side));
     motion.on('custom', (name) => this.toast(name));
@@ -263,7 +272,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
           () =>
             void this.updates
               .quiet()
-              .then((r) => r && this.toast(`Jest nowa wersja ${r.version}. Ustawienia → Aktualizacja`)),
+              .then((r) => r && this.toast(`Jest nowa wersja ${r.version}. Ustawienia → Aplikacja`)),
           8000
         );
       });
@@ -302,6 +311,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     const { engine, devices } = this.core.motion;
     engine.pause(document.hidden || this.core.frozen);
     devices.sleep(document.hidden);
+    this.core.air.sleep(document.hidden);
     if (document.hidden) {
       this.remote.quiet();
       this.gestures.releaseAll();
@@ -572,11 +582,13 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     this.locks.clear();
     return this.roll();
   }
-  /** Otwiera stronę. `size`: nad instrumentem albo na cały ekran; bez niego panel zostaje, jaki jest. */
-  show(tab: TabId, size?: 'sheet' | 'full') {
-    const quick = tabDef(tab).quick;
+  /** Otwiera stronę nad polem gry. `target` to funkcja, do której strona się przewinie. */
+  show(tab: TabId, target: string | null = null) {
     this.tab = tab;
-    this.full = quick ? false : size ? size === 'full' : this.open ? this.full : !SHEET.has(tab);
+    if (tabDef(tab).module === 'motion') this.motionTab = tab;
+    // pilot nie gra pod otwartym panelem, a z kanapy lepiej widać duży
+    if (!this.open) this.full = this.tv;
+    this.target = target;
     this.open = true;
     this.nav = this.bars = false;
     if (this.clean) this.setClean(false);
@@ -587,14 +599,19 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     this.audition.stop();
     this.emit('change');
   }
-  /** Klawisz dolnego paska: otwiera szybki panel, a drugie dotknięcie go chowa. */
-  toggle(tab: TabId) {
-    if (this.open && !this.full && tabDef(this.tab).module === tabDef(tab).module) this.close();
-    else this.show(tab, 'sheet');
+  /** Czy otwarta strona należy do tego klawisza dolnego paska. Efekty to jedna strona, reszta to całe moduły. */
+  at(tab: TabId) {
+    const { module } = tabDef(tab);
+    return this.open && (tab === homeOf(module) ? tabDef(this.tab).module === module : this.tab === tab);
   }
-  /** Szybki panel na cały ekran. */
-  expand() {
-    this.show(FULL[this.tab] ?? this.tab, 'full');
+  /** Klawisz dolnego paska: otwiera panel, a drugie dotknięcie go chowa. */
+  toggle(tab: TabId) {
+    if (this.at(tab)) this.close();
+    else this.show(tab === 'pads' ? this.motionTab : tab);
+  }
+  expand(on: boolean) {
+    this.full = on;
+    this.emit('change');
   }
   setBars(on: boolean) {
     this.bars = on;
@@ -608,12 +625,11 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
   setNav(on: boolean) {
     this.nav = on;
     this.bars = false;
-    if (on && !this.full) this.open = false;
+    if (on) this.open = false;
     this.emit('change');
   }
   openSession(s: Session | null) {
     this.view = s;
-    if (s && this.open) this.full = true;
     this.emit('change');
   }
   setClean(on: boolean) {
@@ -808,7 +824,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
   addSampleFlow() {
     this.step = 0;
     this.family = 'Moje';
-    this.show('easy', 'full');
+    this.show('easy');
   }
   setSlot(i: number, slot: ModSlot | null) {
     const mx = this.state.patch.mx.map((m) => [...m] as ModSlot);
@@ -908,7 +924,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     const s = this.core.looper.toSession(times, 'Pętla ' + n);
     if (!s) return;
     this.view = await this.studio.add(s);
-    this.show('studio', 'full');
+    this.show('studio');
     this.toast('Pętla jest w Studio, każda warstwa na własnej ścieżce');
   }
   openLoop(s: Session) {
@@ -916,7 +932,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     this.studio.player.stop();
     if (!this.core.looper.load(s)) return;
     if (s.bpm !== this.state.bpm) this.settings.set('bpm', s.bpm);
-    this.show('looper', this.full ? 'full' : 'sheet');
+    this.show('looper');
   }
   /** Pętla istnieje albo się nagrywa: dolny pasek pokazuje wtedy jej rząd. */
   get looping() {
@@ -953,7 +969,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
     const s = await this.studio.stop();
     if (!s) return;
     this.view = s;
-    this.show('studio', 'full');
+    this.show('studio');
     if (over) this.toast('Warstwa dodana');
   }
   playPause() {
@@ -1013,8 +1029,20 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
         (s.mode !== 'idle' ||
           s.player.state === 'play' ||
           this.core.auto.on ||
+          this.core.air.active ||
           this.core.motion.devices.linked.length > 0)
     );
+  }
+  /** Granie dłonią przed aparatem. Po starcie menu się chowa, żeby było widać całe pole gry. */
+  async playAir(on: boolean) {
+    const { air } = this.core;
+    if (!on) return air.stop();
+    this.core.startAudio();
+    this.audition.stop();
+    await air.start();
+    if (air.state !== 'on') return;
+    if (this.open && this.tab === 'hand') this.close();
+    this.toast('Trzymaj otwartą dłoń 20–40 cm nad telefonem. Pięść wycisza');
   }
   setHand(side: SideId) {
     this.hand = side;
@@ -1046,7 +1074,7 @@ export class AppController extends Emitter<{ change: void; frame: void }> {
   calibrate(side: SideId) {
     this.hand = side;
     this.core.motion.engine.startCalibration(side);
-    this.show('feel', 'full');
+    this.show('feel');
   }
   /** Przerwana kalibracja niczego nie zmienia. */
   cancelCalibration(side: SideId) {
